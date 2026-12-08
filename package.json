@@ -1,0 +1,39 @@
+{
+  "name": "bloc-party",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "dev": "vite app",
+    "build": "vite build app",
+    "preview": "vite preview app",
+    "typecheck": "tsc -p app/tsconfig.json",
+    "test": "playwright test -c app/playwright.config.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.26.0",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.26.0",
+  "type": "module",
+  "dependencies": {
+    "@solidjs/web": "^2.0.4",
+    "@ui-sdk/core": "0.1.0-beta.23",
+    "@ui-sdk/solid": "0.1.0-beta.23",
+    "motion": "^15.0.1",
+    "solid-js": "^2.0.4"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.29.16",
+    "@playwright/test": "^1.65.2",
+    "@solidjs/babel-plugin": "^2.0.3",
+    "@solidjs/vite-plugin": "^3.0.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "figma-mcp-rust": {
+      "command": "npx",
+      "args": ["-y", "@alvinindra/figma-mcp-rust@latest"]
+    }
+  }
+}
