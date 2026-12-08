@@ -74,7 +74,20 @@ const venues: Venue[] = [
   },
 ]
 
-type Spot = { id: string; row: number; col: number; taken: boolean }
+// A taken spot knows who holds it and since when.
+type Holder = { name: string; since: Date }
+type Spot = { id: string; row: number; col: number; taken: boolean; holder?: Holder }
+
+const HOLDERS = [
+  "Northside Coffee",
+  "Queen St Barbers",
+  "Maple Leaf Dental",
+  "Kensington Bikes",
+  "Danforth Bakery",
+  "Harbour Yoga",
+  "Bloor Street Books",
+  "Ossington Tacos",
+]
 
 const WALL_ROWS = 4
 const WALL_COLS = 6
@@ -102,7 +115,16 @@ function spotsOf(wall: Wall, seed: string): Spot[] {
   })
   order.sort((a, b) => a.key - b.key)
   const taken = Math.max(0, spots.length - wall.spotsOpen)
-  for (const { spot } of order.slice(0, taken)) spot.taken = true
+  const now = new Date()
+  for (const { spot, key } of order.slice(0, taken)) {
+    spot.taken = true
+    // Held for 1 to 18 months, starting on the 1st like every install.
+    const months = 1 + (key % 18)
+    spot.holder = {
+      name: HOLDERS[(key >>> 8) % HOLDERS.length],
+      since: new Date(now.getFullYear(), now.getMonth() - months, 1),
+    }
+  }
   return spots
 }
 
@@ -118,4 +140,4 @@ const spotsOpen = (venue: Venue) => venue.walls.reduce((sum, wall) => sum + wall
 const findVenue = (id: string | null | undefined) => venues.find((venue) => venue.id === id)
 
 export { BIG_AD, fileOf, findVenue, rankOf, spotName, spotsOf, spotsOpen, venues, WALL_COLS, WALL_ROWS }
-export type { Spot, Venue, Wall }
+export type { Holder, Spot, Venue, Wall }

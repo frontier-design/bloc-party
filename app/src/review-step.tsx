@@ -49,6 +49,7 @@ function ReviewStep(props: {
   business: Business
   onEdit: () => void
   onPay: () => void
+  onSave: () => void
 }) {
   const term = () => props.bloc.term
   const price = () => priceOf(props.venue, term())
@@ -141,6 +142,9 @@ function ReviewStep(props: {
           Pay {money(price().total)}
         </Button>
         <p class="hint center">Secure checkout with Stripe</p>
+        <button class="link-button center" onClick={props.onSave}>
+          Save and continue later
+        </button>
       </div>
     </>
   )

@@ -9,6 +9,7 @@ import { Account } from "./account"
 import { Confirmation, type BookedBloc } from "./confirmation"
 import { easeOut } from "./motion-prefs"
 import { LandingInfo } from "./landing"
+import { OpenQuestions, type QuestionScreen } from "./open-questions"
 import { ReviewStep } from "./review-step"
 import { VenuePicker } from "./venue-picker"
 import { findVenue } from "./venues"
@@ -97,6 +98,14 @@ function App() {
   })
   const all = (selector: string) => [...main.querySelectorAll<HTMLElement>(selector)]
   const showsSteps = () => stepOf(stage()) !== undefined
+  // Which open questions sit beside the phone: picking a spot and holding one are told apart by the hold.
+  const questionScreen = (): QuestionScreen | null => {
+    const s = stage()
+    if (s === "venue") return "landing"
+    if (s === "bloc") return holdUntil() === null ? "spot" : "held"
+    if (s === "business") return "business"
+    return null
+  }
 
   // Swap the page around the venue card, then slide the card from where it was to where it lands.
   const swap = (next: Stage) => {
@@ -295,6 +304,7 @@ function App() {
           <button onClick={() => goHome(qr ?? { venueId: "rogers-centre", wallId: "1" })}>QR Home</button>
           <button onClick={autofill}>Autofill</button>
         </nav>
+        <OpenQuestions screen={questionScreen()} />
       </Portal>
       <Show when={stage() === "venue"}>
         <header class="top-bar wordmark">
@@ -429,6 +439,7 @@ function App() {
           business={business()!}
           onEdit={() => go("business")}
           onPay={startPay}
+          onSave={save}
         />
       </Show>
       <Show when={stage() === "booked" && booking() && bloc() ? true : false}>

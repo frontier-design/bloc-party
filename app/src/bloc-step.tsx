@@ -1,4 +1,5 @@
 import { Button } from "@ui-sdk/solid/button"
+import { Popover, PopoverArrow, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "@ui-sdk/solid/popover"
 import { Radio, RadioGroup } from "@ui-sdk/solid/radio"
 import { animate, stagger } from "motion"
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js"
@@ -12,6 +13,7 @@ import {
   spotsOf,
   WALL_COLS,
   WALL_ROWS,
+  type Holder,
   type Spot,
   type Venue,
   type Wall,
@@ -77,19 +79,62 @@ export function SpotGrid(props: {
         </For>
         <For each={props.spots}>
           {(s) => (
-            <Radio
-              value={s.id}
-              class="spot"
-              disabled={s.taken}
-              aria-label={`${spotName(s)}${s.taken ? ", taken" : ""}`}
-              style={{ "grid-row": `${s.row}`, "grid-column": `${s.col + 1}` }}
+            <Show
+              when={s.holder}
+              fallback={
+                <Radio
+                  value={s.id}
+                  class="spot"
+                  aria-label={spotName(s)}
+                  style={{ "grid-row": `${s.row}`, "grid-column": `${s.col + 1}` }}
+                >
+                  {props.value === s.id ? "You" : ""}
+                </Radio>
+              }
             >
-              {s.taken ? "Taken" : props.value === s.id ? "You" : ""}
-            </Radio>
+              {(holder) => <TakenSpot spot={s} holder={holder()} />}
+            </Show>
           )}
         </For>
       </RadioGroup>
     </div>
+  )
+}
+
+const monthsSince = (date: Date) => {
+  const now = new Date()
+  return (now.getFullYear() - date.getFullYear()) * 12 + now.getMonth() - date.getMonth()
+}
+
+// A taken spot isn't selectable; tapping it shows who holds it and for how long.
+function TakenSpot(props: { spot: Spot; holder: Holder }) {
+  const months = () => monthsSince(props.holder.since)
+  return (
+    <Popover>
+      <PopoverTrigger
+        class="spot"
+        data-taken=""
+        aria-label={`${spotName(props.spot)}, taken`}
+        style={{ "grid-row": `${props.spot.row}`, "grid-column": `${props.spot.col + 1}` }}
+      >
+        Taken
+      </PopoverTrigger>
+      {/* On the edge columns the card lines up with the spot's outer edge so it stays inside the phone. */}
+      <PopoverContent
+        class="taken-card"
+        side="top"
+        align={props.spot.col === 1 ? "start" : props.spot.col === WALL_COLS ? "end" : "center"}
+        sideOffset={8}
+        arrowPadding={8}
+      >
+        <PopoverArrow class="taken-arrow" />
+        <PopoverTitle class="taken-name">{props.holder.name}</PopoverTitle>
+        <PopoverDescription class="hint">
+          Since {props.holder.since.toLocaleDateString(undefined, { month: "long", year: "numeric" })} ·{" "}
+          {months()} {months() === 1 ? "month" : "months"}
+        </PopoverDescription>
+      </PopoverContent>
+    </Popover>
   )
 }
 
