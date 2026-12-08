@@ -1,11 +1,12 @@
 import { animate, stagger } from "motion"
 import { createMemo, createSignal, flush, For, Show } from "solid-js"
 import { BlocStep } from "./bloc-step"
+import { BusinessStep } from "./business-step"
 import { easeOut } from "./motion-prefs"
 import { VenuePicker } from "./venue-picker"
 import { findVenue } from "./venues"
 
-type Stage = "venue" | "bloc"
+type Stage = "venue" | "bloc" | "business"
 type Picked = { venueId: string; wallId: string }
 
 const STEPS = [
@@ -27,6 +28,7 @@ function App() {
   const [stage, setStage] = createSignal<Stage>(qr ? "bloc" : "venue")
   const [picked, setPicked] = createSignal<Picked | null>(qr)
   const [editingVenue, setEditingVenue] = createSignal(false)
+  const [blocName, setBlocName] = createSignal("")
   let main!: HTMLElement
   let card: HTMLElement | undefined
 
@@ -68,33 +70,55 @@ function App() {
     await animate(sections, { opacity: [0, 1], y: [12, 0] }, { ...easeOut(250), delay: stagger(0.08) })
   }
 
+  // Bloc done: the venue card and bloc sections lift away, the stepper moves on, the business sections stagger in.
+  const toBusiness = async (name: string) => {
+    setBlocName(name)
+    const leaving = [card, ...all(".bloc-section")].filter((el): el is HTMLElement => Boolean(el))
+    await animate(leaving, { opacity: 0, y: -12 }, { ...easeOut(200), delay: stagger(0.04) })
+    setStage("business")
+    flush()
+    main.parentElement?.scrollTo({ top: 0 })
+    const sections = all(".business-section")
+    for (const el of sections) el.style.opacity = "0"
+    await animate(sections, { opacity: [0, 1], y: [12, 0] }, { ...easeOut(250), delay: stagger(0.08) })
+  }
+
+  const current = () => (stage() === "business" ? 3 : 2)
+
   return (
     <main ref={main} class="landing">
       <Show
-        when={stage() === "bloc"}
+        when={stage() !== "venue"}
         fallback={<h1 class="wordmark">BLOC PARTY</h1>}
       >
         <ol class="steps" aria-label="Booking steps">
           <For each={STEPS}>
             {(step) => (
-              <li class="step" aria-current={step.n === 2 ? "step" : undefined}>
+              <li class="step" aria-current={step.n === current() ? "step" : undefined}>
                 {step.n} {step.label}
               </li>
             )}
           </For>
         </ol>
       </Show>
-      <VenuePicker
-        defaultVenueId={qr?.venueId}
-        defaultWallId={qr?.wallId}
-        fromQr={qr !== null}
-        folded={stage() === "bloc"}
-        cardRef={(el) => (card = el)}
-        onWallPicked={advance}
-        onEditingChange={setEditingVenue}
-      />
+      <Show when={stage() !== "business"}>
+        <VenuePicker
+          defaultVenueId={qr?.venueId}
+          defaultWallId={qr?.wallId}
+          fromQr={qr !== null}
+          folded={stage() === "bloc"}
+          cardRef={(el) => (card = el)}
+          onWallPicked={advance}
+          onEditingChange={setEditingVenue}
+        />
+      </Show>
       <Show when={stage() === "bloc" && booking()} keyed>
-        {(b) => <BlocStep venue={b.venue} wall={b.wall} collapsed={editingVenue()} />}
+        {(b) => (
+          <BlocStep venue={b.venue} wall={b.wall} collapsed={editingVenue()} onContinue={toBusiness} />
+        )}
+      </Show>
+      <Show when={stage() === "business"}>
+        <BusinessStep blocName={blocName()} />
       </Show>
     </main>
   )

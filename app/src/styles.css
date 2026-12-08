@@ -4,7 +4,14 @@
 ::-webkit-scrollbar { width: 6px; height: 6px; background: #fff; }
 ::-webkit-scrollbar-thumb { background: #000; }
 
-body { font-family: system-ui, sans-serif; max-width: 393px; margin: 0 auto; padding: 24px 16px; }
+body { font-family: system-ui, sans-serif; margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px 0; box-sizing: border-box; }
+
+/* An iPhone outline, so the page reads as a wireframe of the mobile flow. */
+.phone { position: relative; width: 393px; height: 852px; border: 1px solid; border-radius: 56px; outline: 1px solid; outline-offset: 8px; overflow: hidden; background: #fff; }
+.phone::before { content: ""; position: absolute; z-index: 1; top: 11px; left: 50%; translate: -50% 0; width: 124px; height: 36px; border: 1px solid; border-radius: 18px; background: #fff; }
+.phone::after { content: ""; position: absolute; z-index: 1; bottom: 8px; left: 50%; translate: -50% 0; width: 134px; height: 5px; border: 1px solid; border-radius: 3px; background: #fff; }
+#root { box-sizing: border-box; height: 100%; overflow-y: auto; scrollbar-width: none; padding: 62px 16px 34px; }
+#root::-webkit-scrollbar { display: none; }
 .venue-picker, .landing { display: flex; flex-direction: column; gap: 16px; }
 .stack { display: flex; flex-direction: column; }
 .hint { margin: 0; font-size: 12px; color: #555; }
@@ -88,3 +95,28 @@ button[data-disabled] { color: #999; border-color: #999; }
 .tick-box .icon { width: 12px; height: 12px; }
 .term-note { margin: 0; border: 1px solid; padding: 10px; font-size: 13px; }
 .continue { width: 100%; padding: 12px; }
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label, .field-label { font-size: 13px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.divided { border-top: 1px solid; padding-top: 16px; }
+.text-input, .select-trigger { box-sizing: border-box; width: 100%; min-width: 0; font: inherit; border: 1px solid; border-radius: 0; padding: 8px 10px; background: #fff; }
+.text-input:focus-visible, .select-trigger:focus-visible { outline: 1px dashed; outline-offset: 2px; }
+button.select-trigger { display: flex; align-items: center; justify-content: space-between; text-align: left; padding: 8px 10px; }
+button.select-trigger:hover { background: #fff; color: #000; }
+.select-trigger [data-placeholder] { color: #757575; }
+.select-content { box-sizing: border-box; width: var(--anchor-width); max-height: var(--available-height); overflow: auto; border: 1px solid; background: #fff; }
+.select-item { padding: 8px 10px; cursor: pointer; }
+.select-item[data-highlighted] { background: #eee; }
+.select-item[data-selected] { font-weight: bold; }
+.gap-6 { gap: 6px; }
+.dropzone { display: flex; flex-direction: column; align-items: center; gap: 4px; border: 1px dashed; padding: 24px 12px; text-align: center; cursor: pointer; }
+.dropzone:hover { background: #f2f2f2; }
+.dropzone:has(:focus-visible) { outline: 1px dashed; outline-offset: 2px; }
+button.link-button { border: 0; padding: 0; background: none; color: inherit; font-size: inherit; text-decoration: underline; }
+button.link-button:hover { background: none; color: inherit; }
+.logo-preview { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 160px; border: 1px solid; padding: 12px; box-sizing: border-box; }
+.logo-preview img { max-width: 100%; min-height: 0; flex: 1; object-fit: contain; }
+.preview-label { background: #fff; padding: 0 4px; font-size: 12px; }
+.preview-caption { font-size: 12px; }
+.counter { align-self: flex-end; }

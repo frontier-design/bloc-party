@@ -2,6 +2,7 @@ import { Button } from "@ui-sdk/solid/button"
 import { Radio, RadioGroup } from "@ui-sdk/solid/radio"
 import { animate, stagger } from "motion"
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js"
+import { closeFold, openFold } from "./folds"
 import { easeOut } from "./motion-prefs"
 import {
   BIG_AD,
@@ -42,18 +43,13 @@ function TickIcon() {
   )
 }
 
-// Open or close a fold by animating its height to its contents', or to nothing.
-const openFold = (el: HTMLElement) => {
-  const to = (el.firstElementChild as HTMLElement).offsetHeight
-  return animate(el, { height: [`${el.offsetHeight}px`, `${to}px`] }, easeOut(250)).then(() => {
-    el.style.height = "auto"
-  })
-}
-const closeFold = (el: HTMLElement) =>
-  animate(el, { height: [`${el.offsetHeight}px`, "0px"] }, easeOut(250))
-
 // Step 2 of booking: pick a spot on the wall, confirm it, then pick a term.
-function BlocStep(props: { venue: Venue; wall: Wall; collapsed?: boolean }) {
+function BlocStep(props: {
+  venue: Venue
+  wall: Wall
+  collapsed?: boolean
+  onContinue: (blocName: string) => void
+}) {
   const spots = createMemo(() => spotsOf(props.wall, `${props.venue.id}/${props.wall.id}`))
   const [spotId, setSpotId] = createSignal<string | null>(null)
   const [confirmed, setConfirmed] = createSignal(false)
@@ -251,7 +247,12 @@ function BlocStep(props: { venue: Venue; wall: Wall; collapsed?: boolean }) {
         </div>
       </section>
 
-      <Button class="continue bloc-section" disabled={!ready()} focusableWhenDisabled>
+      <Button
+        class="continue bloc-section"
+        disabled={!ready()}
+        focusableWhenDisabled
+        onClick={() => props.onContinue(spotName(spot()!))}
+      >
         Continue
       </Button>
       <p class="hint center bloc-section">Your spot is held for 10 minutes once selected</p>
