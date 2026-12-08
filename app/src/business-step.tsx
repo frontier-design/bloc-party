@@ -36,18 +36,36 @@ const sampleLogo = `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 80"><rect x="1" y="1" width="198" height="78" fill="#fff" stroke="#000" stroke-width="2"/><text x="100" y="50" font-family="system-ui,sans-serif" font-size="22" font-weight="700" text-anchor="middle">NORTHSIDE</text></svg>`,
 )}`
 
+type Business = {
+  legal: string
+  trading: string
+  number: string
+  website: string
+  address: string
+  category: string
+  logo: { name: string; url: string }
+  caption: string
+}
+
 // Step 3 of booking: business details, then the logo that goes on the bloc.
-function BusinessStep(props: { blocName: string }) {
-  const [legal, setLegal] = createSignal("")
-  const [trading, setTrading] = createSignal("")
-  const [number, setNumber] = createSignal("")
-  const [website, setWebsite] = createSignal("")
-  const [address, setAddress] = createSignal("")
-  const [category, setCategory] = createSignal<string | null>(null)
-  const [detailsDone, setDetailsDone] = createSignal(false)
-  const [logo, setLogo] = createSignal<{ name: string; url: string } | null>(null)
+// Coming back from Review, it opens on the logo with everything filled in.
+function BusinessStep(props: {
+  blocName: string
+  initial?: Business
+  onContinue: (business: Business) => void
+  onSave: () => void
+}) {
+  const init = props.initial
+  const [legal, setLegal] = createSignal(init?.legal ?? "")
+  const [trading, setTrading] = createSignal(init?.trading ?? "")
+  const [number, setNumber] = createSignal(init?.number ?? "")
+  const [website, setWebsite] = createSignal(init?.website ?? "")
+  const [address, setAddress] = createSignal(init?.address ?? "")
+  const [category, setCategory] = createSignal<string | null>(init?.category ?? null)
+  const [detailsDone, setDetailsDone] = createSignal(Boolean(init))
+  const [logo, setLogo] = createSignal<{ name: string; url: string } | null>(init?.logo ?? null)
   const [logoError, setLogoError] = createSignal("")
-  const [caption, setCaption] = createSignal("")
+  const [caption, setCaption] = createSignal(init?.caption ?? "")
   let detailsFold!: HTMLDivElement
   let logoFold!: HTMLDivElement
 
@@ -68,6 +86,18 @@ function BusinessStep(props: { blocName: string }) {
     await openFold(logoFold)
     animate(parts, { opacity: [0, 1], y: [12, 0] }, { ...easeOut(250), delay: stagger(0.06) })
   }
+
+  const finish = () =>
+    props.onContinue({
+      legal: legal().trim(),
+      trading: trading().trim(),
+      number: number(),
+      website: website().trim(),
+      address: address().trim(),
+      category: category()!,
+      logo: logo()!,
+      caption: caption().trim(),
+    })
 
   const editDetails = async () => {
     setDetailsDone(false)
@@ -126,7 +156,14 @@ function BusinessStep(props: { blocName: string }) {
             </Button>
           </Show>
         </div>
-        <div ref={detailsFold} class="step-fold" inert={detailsDone()}>
+        <div
+          ref={(el) => {
+            detailsFold = el
+            if (init) el.style.height = "0px"
+          }}
+          class="step-fold"
+          inert={detailsDone()}
+        >
           <div class="step-body">
             <Field class="field">
               <FieldLabel>Legal business name</FieldLabel>
@@ -219,7 +256,7 @@ function BusinessStep(props: { blocName: string }) {
         <div
           ref={(el) => {
             logoFold = el
-            el.style.height = "0px"
+            if (!init) el.style.height = "0px"
           }}
           class="step-fold"
           inert={!detailsDone()}
@@ -291,13 +328,16 @@ function BusinessStep(props: { blocName: string }) {
         focusableWhenDisabled
         onClick={() => {
           if (!detailsDone()) toLogo()
+          else finish()
         }}
       >
         Continue
       </Button>
-      <button class="link-button center business-section">Save and continue later</button>
+      <button class="link-button center business-section" onClick={props.onSave}>
+        Save and continue later
+      </button>
     </>
   )
 }
 
-export { BusinessStep }
+export { BusinessStep, type Business }

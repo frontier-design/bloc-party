@@ -16,7 +16,7 @@ import {
   type Wall,
 } from "./venues"
 
-type Term = { id: string; label: string; months: number; price: number; best?: boolean }
+export type Term = { id: string; label: string; months: number; price: number; best?: boolean }
 
 const TERMS: Term[] = [
   { id: "1m", label: "1 month", months: 1, price: 150 },
@@ -28,14 +28,14 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1)
 
 // Installs happen on the 1st of each month, so every term starts on the next one.
 const now = new Date()
-const installDate = new Date(now.getFullYear(), now.getMonth() + 1, 1)
-const termEnd = (months: number) =>
+export const installDate = new Date(now.getFullYear(), now.getMonth() + 1, 1)
+export const termEnd = (months: number) =>
   new Date(installDate.getFullYear(), installDate.getMonth() + months, 0)
-const shortDate = (date: Date) => date.toLocaleDateString(undefined, { month: "short", day: "numeric" })
-const longDate = (date: Date) =>
+export const shortDate = (date: Date) => date.toLocaleDateString(undefined, { month: "short", day: "numeric" })
+export const longDate = (date: Date) =>
   date.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })
 
-function TickIcon() {
+export function TickIcon() {
   return (
     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
       <path d="m5 12.5 4.5 4.5L19 7.5" />
@@ -48,12 +48,16 @@ function BlocStep(props: {
   venue: Venue
   wall: Wall
   collapsed?: boolean
-  onContinue: (blocName: string) => void
+  /** Coming back to this step: the spot stays confirmed and the term picked. */
+  initial?: { spotId: string; termId: string }
+  onConfirm?: () => void
+  onContinue: (bloc: { name: string; spotId: string; term: Term }) => void
 }) {
+  const init = props.initial
   const spots = createMemo(() => spotsOf(props.wall, `${props.venue.id}/${props.wall.id}`))
-  const [spotId, setSpotId] = createSignal<string | null>(null)
-  const [confirmed, setConfirmed] = createSignal(false)
-  const [termId, setTermId] = createSignal<string | null>(null)
+  const [spotId, setSpotId] = createSignal<string | null>(init?.spotId ?? null)
+  const [confirmed, setConfirmed] = createSignal(Boolean(init))
+  const [termId, setTermId] = createSignal<string | null>(init?.termId ?? null)
   const spot = () => spots().find((s) => s.id === spotId())
   const ready = () => confirmed() && termId() !== null
   let spotFold!: HTMLDivElement
@@ -83,6 +87,7 @@ function BlocStep(props: {
 
   // The spot section folds into its header, then the term section opens and its cards stagger in.
   const confirm = async () => {
+    props.onConfirm?.()
     await closeFold(spotFold)
     setConfirmed(true)
     const cards = [...termFold.querySelectorAll<HTMLElement>(".term-card")]
@@ -122,7 +127,14 @@ function BlocStep(props: {
             </Button>
           </Show>
         </div>
-        <div ref={spotFold} class="step-fold" inert={confirmed() || props.collapsed}>
+        <div
+          ref={(el) => {
+            spotFold = el
+            if (init) el.style.height = "0px"
+          }}
+          class="step-fold"
+          inert={confirmed() || props.collapsed}
+        >
           <div class="step-body">
             <div class="wall-frame">
               <span class="hint">{props.wall.location}</span>
@@ -202,7 +214,7 @@ function BlocStep(props: {
         <div
           ref={(el) => {
             termFold = el
-            el.style.height = "0px"
+            if (!init) el.style.height = "0px"
           }}
           class="step-fold"
           inert={!confirmed() || props.collapsed}
@@ -248,13 +260,15 @@ function BlocStep(props: {
       </section>
 
       <Button
-        class="continue bloc-section"
-        disabled={!ready()}
-        focusableWhenDisabled
-        onClick={() => props.onContinue(spotName(spot()!))}
-      >
-        Continue
-      </Button>
+          class="continue bloc-section"
+          disabled={!ready()}
+          focusableWhenDisabled
+          onClick={() =>
+            props.onContinue({ name: spotName(spot()!), spotId: spotId()!, term: TERMS.find((t) => t.id === termId())! })
+          }
+        >
+          Continue
+        </Button>
       <p class="hint center bloc-section">Your spot is held for 10 minutes once selected</p>
     </>
   )

@@ -36,6 +36,8 @@ type VenuePickerProps = {
   onWallPicked?: (venueId: string, wallId: string) => void
   /** True while Change has the card unfolded inside the booking. */
   onEditingChange?: (editing: boolean) => void
+  /** Hands over a way to open the folded card, as Change does. */
+  controls?: (api: { unfold: () => void; find: () => void }) => void
 }
 
 const NEARBY_KM = 50
@@ -111,11 +113,32 @@ function VenuePicker(props: VenuePickerProps) {
     setArea(null)
   }
 
+  // Arriving from a venue's QR code, venue and wall are already chosen: Find your bloc
+  // opens the card on that wall to confirm it, or Change goes back to searching.
+  const [qrReview, setQrReview] = createSignal(false)
+  let findButton: HTMLElement | undefined
+  const findBloc = async () => {
+    if (findButton) await animate(findButton, { opacity: 0 }, easeOut(120))
+    setQrReview(true)
+    lift(true)
+  }
+
   const change = () => {
     setFromQr(false)
+    setQrReview(false)
     search.focus()
     search.setQuery("")
     search.setOpen(true)
+  }
+
+  // Find your Bloc elsewhere on the page: open the QR wall, or start the search.
+  const find = () => {
+    card.scrollIntoView({ block: "nearest", behavior: reducedMotion.matches ? "auto" : "smooth" })
+    if (fromQr() && wall()) {
+      if (!qrReview()) void findBloc()
+    } else if (!venue()) {
+      change()
+    }
   }
 
   // In the booking, Change unfolds the card in place; it folds again once a wall is picked,
@@ -125,7 +148,7 @@ function VenuePicker(props: VenuePickerProps) {
   let committed = { venueId: venueId(), wallId: wallId() }
   let folding = false
 
-  const expanded = () => Boolean(venue() && !fromQr() && !folded())
+  const expanded = () => Boolean(venue() && (!fromQr() || qrReview()) && !folded())
 
   // Picking a wall folds the card: the section fades, the body closes, then the bar's contents go.
   const fold = async () => {
@@ -158,6 +181,7 @@ function VenuePicker(props: VenuePickerProps) {
     flush()
     change()
   }
+  props.controls?.({ unfold, find })
 
   const dismiss = async () => {
     if (!editing() || folding) return
@@ -392,6 +416,44 @@ function VenuePicker(props: VenuePickerProps) {
           </div>
           <div ref={body} class="venue-card-body">
             <div class="venue-card-inner">
+            <Show when={fromQr() && wall()}>
+              {(w) => (
+                <>
+                  <span id="qr-wall-label" class="section-title">
+                    Pick a wall
+                  </span>
+                  <RadioGroup
+                    class="wall-cards"
+                    aria-labelledby="qr-wall-label"
+                    value={wallId()}
+                    onValueChange={(next) => next && setWallId(next)}
+                  >
+                    <For each={venue()!.walls}>
+                      {(option) => (
+                        <label class="wall-card" data-sold-out={option.spotsOpen === 0 ? "" : undefined}>
+                          <span class="placeholder-img iso" aria-hidden="true">
+                            <span>Isometric</span>
+                          </span>
+                          <span class="wall-card-name">{option.location}</span>
+                          <span class="hint" aria-hidden="true">
+                            {option.spotsOpen === 0 ? "Sold out" : `${plural(option.spotsOpen, "spot")} open`}
+                          </span>
+                          <Radio
+                            value={option.id}
+                            class="radio visually-hidden"
+                            disabled={option.spotsOpen === 0}
+                            aria-label={option.location}
+                          />
+                        </label>
+                      )}
+                    </For>
+                  </RadioGroup>
+                  <Button class="continue" onClick={() => void pickWall(w().id)}>
+                    Confirm
+                  </Button>
+                </>
+              )}
+            </Show>
             <Show when={venue() && !fromQr()}>
               <SegmentedControl
                 class="segmented"
@@ -514,6 +576,15 @@ function VenuePicker(props: VenuePickerProps) {
           </ComboboxList>
         </ComboboxContent>
       </Combobox>
+      <Show when={fromQr() && wall() && !qrReview() && !folded()}>
+        <Button
+          ref={(el: HTMLElement) => (findButton = el)}
+          class="find-button"
+          onClick={findBloc}
+        >
+          Find your bloc
+        </Button>
+      </Show>
     </section>
   )
 }

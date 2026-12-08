@@ -1,0 +1,113 @@
+import {
+  Accordion,
+  AccordionHeader,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from "@ui-sdk/solid/accordion"
+import { Button } from "@ui-sdk/solid/button"
+import { For } from "solid-js"
+
+const HOW = [
+  { title: "Pick your spot + term", text: "Choose a bloc on the wall and how long." },
+  { title: "Add your business + logo", text: "Tell us who you are, upload your mark." },
+  { title: "Venue approves, we install", text: "Full refund if it isn't approved." },
+]
+
+const FAQ = [
+  {
+    q: "What is Bloc Party?",
+    a: "A way to put your business's logo on a wall at a stadium or venue near you.",
+  },
+  { q: "How long does a term last?", a: "1, 3 or 6 months. Installs happen on the 1st of each month." },
+  {
+    q: "What if my bloc isn't approved?",
+    a: "The venue reviews your mark within 5 business days. If it isn't approved, you get a full refund.",
+  },
+  { q: "Can I have multiple blocs?", a: "Yes. Book each one on its own, at the same venue or another." },
+]
+
+// The rest of the landing page, under the venue search.
+function LandingInfo(props: { onSignUp: () => void; onFind: () => void }) {
+  return (
+    <>
+      <div class="placeholder-img x-box hero landing-section">
+        <span class="preview-label">Hero — photo of the wall / blocs</span>
+      </div>
+      <div class="hero-actions landing-section">
+        <Button class="strong" onClick={props.onSignUp}>
+          SIGN UP
+        </Button>
+        <Button class="strong" onClick={props.onFind}>
+          Find your Bloc
+        </Button>
+      </div>
+
+      <hr class="rule landing-section" />
+
+      <section class="stack gap-16 landing-section" aria-labelledby="how-title">
+        <h2 id="how-title" class="landing-title">
+          How does this work?
+        </h2>
+        <ol class="how-steps">
+          <For each={HOW}>
+            {(step, i) => (
+              <li>
+                <span class="step-num">{i() + 1}</span>
+                <span class="stack">
+                  <strong>{step.title}</strong>
+                  <span class="hint">{step.text}</span>
+                </span>
+              </li>
+            )}
+          </For>
+        </ol>
+        <div class="placeholder-img x-box how-graphic">
+          <span class="preview-label">Graphic — how it works</span>
+        </div>
+      </section>
+
+      <hr class="rule landing-section" />
+
+      <section class="stack gap-16 landing-section" aria-labelledby="faq-title">
+        <h2 id="faq-title" class="landing-title">
+          FAQ
+        </h2>
+        <Accordion class="faq">
+          <For each={FAQ}>
+            {(item) => (
+              <AccordionItem value={item.q} class="faq-item">
+                <AccordionHeader class="faq-header">
+                  <AccordionTrigger class="faq-trigger">
+                    {item.q}
+                    <span class="faq-toggle hint" aria-hidden="true" />
+                  </AccordionTrigger>
+                </AccordionHeader>
+                <AccordionPanel class="faq-panel">
+                  <p class="hint">{item.a}</p>
+                </AccordionPanel>
+              </AccordionItem>
+            )}
+          </For>
+        </Accordion>
+      </section>
+
+      <section class="step-card pad stack gap-6 landing-section" aria-labelledby="questions-title">
+        <h2 id="questions-title" class="step-title">
+          Still have questions?
+        </h2>
+        <p class="hint">Contact us · hello@blocparty.ca</p>
+      </section>
+
+      <Button class="continue strong landing-section" onClick={props.onSignUp}>
+        SIGN UP
+      </Button>
+
+      <footer class="site-footer hint landing-section">
+        © Bloc Party · <button class="link-button">Terms</button> · <button class="link-button">Privacy</button>
+      </footer>
+    </>
+  )
+}
+
+export { LandingInfo }
