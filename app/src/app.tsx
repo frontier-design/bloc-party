@@ -292,6 +292,7 @@ function App() {
         <nav class="dev-panel" aria-label="Prototype controls">
           <button onClick={restart}>Home screen</button>
           <button
+            class="flow-toggle"
             onClick={() => {
               goHome(null, () => {
                 setFlow((f) => (f === "primary" ? "alt" : "primary"))

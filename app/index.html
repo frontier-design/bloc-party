@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Bloc Party</title>
   </head>
   <body>
@@ -12,7 +12,9 @@
       // 50px covers the body padding and the outline around the frame.
       const fitPhone = () => {
         const phone = document.querySelector(".phone")
-        const zoom = Math.min(1, (innerHeight - 50) / 852, (innerWidth - 50) / 393)
+        // On a real phone the app fills the screen, so there's nothing to shrink.
+        const mobile = matchMedia("(max-width: 600px)").matches
+        const zoom = mobile ? 1 : Math.min(1, (innerHeight - 50) / 852, (innerWidth - 50) / 393)
         phone.style.zoom = zoom
         document.documentElement.style.setProperty("--phone-zoom", zoom)
       }
