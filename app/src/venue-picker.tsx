@@ -19,7 +19,7 @@ import {
   SegmentedControlItem,
 } from "@ui-sdk/solid/segmented-control"
 import { animate, stagger } from "motion"
-import { createEffect, createSignal, createUniqueId, For, onCleanup, Show } from "solid-js"
+import { createEffect, createSignal, createUniqueId, flush, For, onCleanup, Show } from "solid-js"
 import { easeOut, pause, reducedMotion } from "./motion-prefs"
 import { findVenue, spotsOpen, venues, type Venue } from "./venues"
 
@@ -34,8 +34,8 @@ type VenuePickerProps = {
   cardRef?: (el: HTMLDivElement) => void
   /** Called once a wall is picked and the card has folded. */
   onWallPicked?: (venueId: string, wallId: string) => void
-  /** Called by Change on the folded row; resolves once the page is ready to unfold. */
-  onUnfold?: () => Promise<void>
+  /** True while Change has the card unfolded inside the booking. */
+  onEditingChange?: (editing: boolean) => void
 }
 
 const NEARBY_KM = 50
@@ -118,7 +118,14 @@ function VenuePicker(props: VenuePickerProps) {
     search.setOpen(true)
   }
 
-  const expanded = () => Boolean(venue() && !fromQr() && !props.folded)
+  // In the booking, Change unfolds the card in place; it folds again once a wall is picked,
+  // or on Escape / a press outside, which puts back the venue and wall it had.
+  const [editing, setEditing] = createSignal(false)
+  const folded = () => Boolean(props.folded) && !editing()
+  let committed = { venueId: venueId(), wallId: wallId() }
+  let folding = false
+
+  const expanded = () => Boolean(venue() && !fromQr() && !folded())
 
   // Picking a wall folds the card: the section fades, the body closes, then the bar's contents go.
   const fold = async () => {
@@ -132,22 +139,41 @@ function VenuePicker(props: VenuePickerProps) {
   const pickWall = async (id: string | null) => {
     setWallId(id)
     const v = venueId()
-    if (!id || !v || !props.onWallPicked) return
+    if (!id || !v || !props.onWallPicked || folding) return
+    folding = true
     await pause(150)
     await fold()
+    committed = { venueId: v, wallId: id }
+    const wasEditing = editing()
+    setEditing(false)
+    folding = false
     props.onWallPicked(v, id)
+    if (wasEditing) props.onEditingChange?.(false)
   }
 
-  const unfold = async () => {
-    await props.onUnfold?.()
+  const unfold = () => {
+    setEditing(true)
+    props.onEditingChange?.(true)
     setWallId(null)
+    flush()
     change()
   }
 
+  const dismiss = async () => {
+    if (!editing() || folding) return
+    folding = true
+    props.onEditingChange?.(false)
+    await fold()
+    setVenueId(committed.venueId)
+    setWallId(committed.wallId)
+    setEditing(false)
+    folding = false
+  }
+
   // The folded row's contents fade in once the page has swapped around it.
-  let wasFolded = Boolean(props.folded)
+  let wasFolded = folded()
   createEffect(
-    () => Boolean(props.folded),
+    folded,
     (folded) => {
       if (folded && !wasFolded) {
         animate([...(bar()?.children ?? [])] as HTMLElement[], { opacity: [0, 1] }, easeOut(200))
@@ -257,6 +283,7 @@ function VenuePicker(props: VenuePickerProps) {
   // a press outside it, or tabbing out of it lowers it.
   let raised = false
   const lift = (next: boolean) => {
+    // Only the home page lifts the card; inside the booking it stays flat.
     if (next && props.folded) return
     if (next === raised) return
     raised = next
@@ -270,15 +297,17 @@ function VenuePicker(props: VenuePickerProps) {
   }
   const inPicker = (target: EventTarget | null) =>
     target instanceof Node && (card.contains(target) || Boolean(list?.contains(target)))
-  const pressed = (event: PointerEvent) => lift(inPicker(event.target))
+  const leave = () => {
+    lift(false)
+    void dismiss()
+  }
+  const pressed = (event: PointerEvent) => (inPicker(event.target) ? lift(true) : leave())
   const keyed = (event: KeyboardEvent) => {
     if (!inPicker(event.target)) return
-    lift(event.key !== "Escape")
+    if (event.key === "Escape") leave()
+    else lift(true)
   }
-  const focused = (event: FocusEvent) => {
-    if (inPicker(event.target)) lift(true)
-    else if (event.type === "focusin") lift(false)
-  }
+  const focused = (event: FocusEvent) => (inPicker(event.target) ? lift(true) : leave())
   document.addEventListener("pointerdown", pressed, true)
   document.addEventListener("keydown", keyed, true)
   document.addEventListener("focusin", focused)
@@ -333,7 +362,7 @@ function VenuePicker(props: VenuePickerProps) {
         >
           <div ref={setBar} class="venue-bar">
             <Show
-              when={!props.folded}
+              when={!folded()}
               fallback={
                 <>
                   <span class="step-num">1</span>

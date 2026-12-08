@@ -1,7 +1,7 @@
 import { Button } from "@ui-sdk/solid/button"
 import { Radio, RadioGroup } from "@ui-sdk/solid/radio"
 import { animate, stagger } from "motion"
-import { createMemo, createSignal, For, Show } from "solid-js"
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js"
 import { easeOut } from "./motion-prefs"
 import {
   BIG_AD,
@@ -53,7 +53,7 @@ const closeFold = (el: HTMLElement) =>
   animate(el, { height: [`${el.offsetHeight}px`, "0px"] }, easeOut(250))
 
 // Step 2 of booking: pick a spot on the wall, confirm it, then pick a term.
-function BlocStep(props: { venue: Venue; wall: Wall }) {
+function BlocStep(props: { venue: Venue; wall: Wall; collapsed?: boolean }) {
   const spots = createMemo(() => spotsOf(props.wall, `${props.venue.id}/${props.wall.id}`))
   const [spotId, setSpotId] = createSignal<string | null>(null)
   const [confirmed, setConfirmed] = createSignal(false)
@@ -62,6 +62,26 @@ function BlocStep(props: { venue: Venue; wall: Wall }) {
   const ready = () => confirmed() && termId() !== null
   let spotFold!: HTMLDivElement
   let termFold!: HTMLDivElement
+
+  // While the venue card is open for a change, both sections fold to their headers,
+  // then the one that was open reopens.
+  let wasCollapsed = Boolean(props.collapsed)
+  createEffect(
+    () => Boolean(props.collapsed),
+    (collapsed) => {
+      if (collapsed === wasCollapsed) {
+        if (collapsed) spotFold.style.height = "0px"
+        return
+      }
+      wasCollapsed = collapsed
+      if (collapsed) {
+        closeFold(spotFold)
+        closeFold(termFold)
+      } else {
+        openFold(confirmed() ? termFold : spotFold)
+      }
+    },
+  )
 
   const appear = (el: HTMLElement) => animate(el, { opacity: [0, 1], y: [6, 0] }, easeOut(200))
 
@@ -106,7 +126,7 @@ function BlocStep(props: { venue: Venue; wall: Wall }) {
             </Button>
           </Show>
         </div>
-        <div ref={spotFold} class="step-fold" inert={confirmed()}>
+        <div ref={spotFold} class="step-fold" inert={confirmed() || props.collapsed}>
           <div class="step-body">
             <div class="wall-frame">
               <span class="hint">{props.wall.location}</span>
@@ -189,7 +209,7 @@ function BlocStep(props: { venue: Venue; wall: Wall }) {
             el.style.height = "0px"
           }}
           class="step-fold"
-          inert={!confirmed()}
+          inert={!confirmed() || props.collapsed}
         >
           <div class="step-body">
             <RadioGroup
