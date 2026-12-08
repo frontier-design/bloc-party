@@ -195,7 +195,6 @@ button.icon-button { display: grid; place-items: center; width: 36px; height: 36
 .sheet-success { position: absolute; z-index: 1; inset: 0; display: grid; place-items: center; background: #fff; }
 .success-mark { width: 64px; height: 64px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .success-mark circle { transform: rotate(-90deg); transform-origin: center; }
-.spot-logo { width: 100%; height: 100%; padding: 2px; box-sizing: border-box; object-fit: contain; }
 /* filter, not opacity: the cards' entrance animation leaves an inline opacity. */
 .qr-walls .wall-card { transition: filter 0.15s ease-out; }
 .qr-walls .wall-card:not(:has([data-checked])) { filter: opacity(0.3); }

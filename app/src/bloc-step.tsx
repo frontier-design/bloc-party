@@ -36,14 +36,13 @@ export const shortDate = (date: Date) => date.toLocaleDateString(undefined, { mo
 export const longDate = (date: Date) =>
   date.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })
 
-// The wall as a grid of spots around the big ad; the chosen spot shows "You", or the logo when there is one.
+// The wall as a grid of spots around the big ad; the chosen spot says "You".
 export function SpotGrid(props: {
   wall: Wall
   spots: Spot[]
   labelledBy: string
   value: string | null
   onChange: (id: string) => void
-  logoUrl?: string
 }) {
   return (
     <div class="wall-frame">
@@ -85,7 +84,7 @@ export function SpotGrid(props: {
               aria-label={`${spotName(s)}${s.taken ? ", taken" : ""}`}
               style={{ "grid-row": `${s.row}`, "grid-column": `${s.col + 1}` }}
             >
-              {s.taken ? "Taken" : props.value !== s.id ? "" : props.logoUrl ? <img class="spot-logo" src={props.logoUrl} alt="" /> : "You"}
+              {s.taken ? "Taken" : props.value === s.id ? "You" : ""}
             </Radio>
           )}
         </For>

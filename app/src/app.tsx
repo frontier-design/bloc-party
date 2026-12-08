@@ -3,8 +3,8 @@ import { animate, stagger } from "motion"
 import { createMemo, createSignal, flush, For, onCleanup, Show, untrack } from "solid-js"
 import { AccountSheet } from "./account-sheet"
 import { BlocStep, type Term } from "./bloc-step"
-import { BusinessStep, type Business, type Mark } from "./business-step"
-import { DetailsTermStep, LogoSpotStep } from "./logo-first"
+import { BusinessStep, type Business } from "./business-step"
+import { DetailsStep, SpotStep } from "./logo-first"
 import { Account } from "./account"
 import { Confirmation, type BookedBloc } from "./confirmation"
 import { easeOut } from "./motion-prefs"
@@ -15,13 +15,12 @@ import { findVenue } from "./venues"
 
 type Stage = "venue" | "bloc" | "business" | "review" | "booked" | "account"
 type Picked = { venueId: string; wallId: string }
-// Primary: logo and spot first, then details and term. Alt: spot and term first, then business and logo.
+// Primary: spot first, then details, logo and term. Alt: spot and term first, then business and logo.
 type Flow = "primary" | "alt"
 type Spot = { name: string; spotId: string }
 type Draft = {
   flow: Flow
   spot: Spot | null
-  mark: Mark | null
   picked: Picked
   stage: "bloc" | "business" | "review"
   bloc: { name: string; spotId: string; term: Term } | null
@@ -78,9 +77,8 @@ function App() {
   // Bumped on restart so the venue card is built fresh for a new booking.
   const [run, setRun] = createSignal(1)
   const [business, setBusiness] = createSignal<Business | null>(null)
-  // Primary flow only: the spot and logo from its first step, before the term is picked.
+  // Primary flow only: the spot from its first step, before the term is picked.
   const [spot, setSpot] = createSignal<Spot | null>(null)
-  const [mark, setMark] = createSignal<Mark | null>(null)
   const [paidOn, setPaidOn] = createSignal(new Date())
   const [signedIn, setSignedIn] = createSignal(false)
   // Why the account sheet is up: to pay, to save and come back later, or to leave the booking.
@@ -219,7 +217,6 @@ function App() {
       setBloc(null)
       setBusiness(null)
       setSpot(null)
-      setMark(null)
       setHoldUntil(null)
       setSheet(null)
       setEditingVenue(false)
@@ -232,7 +229,7 @@ function App() {
     const where = picked()
     const step = stage()
     if (where && (step === "bloc" || step === "business" || step === "review")) {
-      setDraft({ flow: flow(), spot: spot(), mark: mark(), picked: where, stage: step, bloc: bloc(), business: business() })
+      setDraft({ flow: flow(), spot: spot(), picked: where, stage: step, bloc: bloc(), business: business() })
     }
     restart()
   }
@@ -262,7 +259,6 @@ function App() {
       setPicked(d.picked)
       setFlow(d.flow)
       setSpot(d.spot)
-      setMark(d.mark)
       setBloc(d.bloc)
       setBusiness(d.business)
       setHoldUntil(null)
@@ -361,38 +357,39 @@ function App() {
       </Show>
       <Show when={stage() === "bloc" && flow() === "primary" && booking()} keyed>
         {(b) => (
-          <LogoSpotStep
+          <SpotStep
             venue={b.venue}
             wall={b.wall}
             collapsed={editingVenue()}
             initial={untrack(() => {
               const s = spot()
-              const m = mark()
-              return s && m ? { mark: m, spotId: s.spotId } : undefined
+              return s ? { spotId: s.spotId } : undefined
             })}
-            onConfirm={startHold}
+            onPick={startHold}
             onContinue={(next) => {
-              setSpot({ name: next.name, spotId: next.spotId })
-              setMark(next.mark)
+              setSpot(next)
               go("business")
             }}
             onSave={save}
           />
         )}
       </Show>
-      <Show when={stage() === "business" && flow() === "primary" && spot() && mark() ? true : false}>
-        <DetailsTermStep
-          initial={untrack(() => {
-            const b = business()
-            return b ? { details: b, termId: bloc()?.term.id ?? null } : undefined
-          })}
-          onContinue={(next) => {
-            setBloc({ ...spot()!, term: next.term })
-            setBusiness({ ...next.details, ...mark()! })
-            go("review")
-          }}
-          onSave={save}
-        />
+      <Show when={stage() === "business" && flow() === "primary" && spot()}>
+        {(s) => (
+          <DetailsStep
+            blocName={s().name}
+            initial={untrack(() => {
+              const b = business()
+              return b ? { business: b, termId: bloc()?.term.id ?? null } : undefined
+            })}
+            onContinue={(next) => {
+              setBloc({ ...s(), term: next.term })
+              setBusiness(next.business)
+              go("review")
+            }}
+            onSave={save}
+          />
+        )}
       </Show>
       <Show when={stage() === "bloc" && flow() === "alt" && booking()} keyed>
         {(b) => (
