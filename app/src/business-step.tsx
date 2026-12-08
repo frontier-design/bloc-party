@@ -6,6 +6,7 @@ import { animate, stagger } from "motion"
 import { createSignal, For, onCleanup, Show } from "solid-js"
 import { closeFold, openFold } from "./folds"
 import { easeOut } from "./motion-prefs"
+import { SaveButton } from "./save-button"
 
 const CATEGORIES = [
   "Restaurant & food",
@@ -370,9 +371,7 @@ function BusinessStep(props: {
       >
         Continue
       </Button>
-      <button class="link-button center business-section" onClick={props.onSave}>
-        Save and continue later
-      </button>
+      <SaveButton class="business-section" onClick={props.onSave} />
     </>
   )
 }

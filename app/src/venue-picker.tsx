@@ -38,6 +38,8 @@ type VenuePickerProps = {
   onEditingChange?: (editing: boolean) => void
   /** Hands over a way to open the folded card, as Change does. */
   controls?: (api: { unfold: () => void; find: () => void }) => void
+  /** A booking saved for later: the card shows its venue and wall like a QR scan, and Continue picks it back up. */
+  saved?: { label: string; onContinue: () => void }
 }
 
 const NEARBY_KM = 50
@@ -359,6 +361,7 @@ function VenuePicker(props: VenuePickerProps) {
     const v = venue()
     if (!v) return ""
     const w = wall()
+    if (fromQr() && w && props.saved) return `${w.location} · ${props.saved.label}`
     if (fromQr() && w) return `${v.city} · ${w.location} · from QR code`
     return ""
   }
@@ -584,9 +587,9 @@ function VenuePicker(props: VenuePickerProps) {
         <Button
           ref={(el: HTMLElement) => (findButton = el)}
           class="find-button"
-          onClick={findBloc}
+          onClick={() => (props.saved ? props.saved.onContinue() : void findBloc())}
         >
-          Find your bloc
+          {props.saved ? "Continue" : "Find your bloc"}
         </Button>
       </Show>
     </section>

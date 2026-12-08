@@ -2,6 +2,7 @@ import { Button } from "@ui-sdk/solid/button"
 import { For } from "solid-js"
 import { installDate, shortDate, termEnd, type Term } from "./bloc-step"
 import type { Business } from "./business-step"
+import { SaveButton } from "./save-button"
 import type { Venue } from "./venues"
 
 const FAB_FEE = 60
@@ -142,9 +143,7 @@ function ReviewStep(props: {
           Pay {money(price().total)}
         </Button>
         <p class="hint center">Secure checkout with Stripe</p>
-        <button class="link-button center" onClick={props.onSave}>
-          Save and continue later
-        </button>
+        <SaveButton onClick={props.onSave} />
       </div>
     </>
   )

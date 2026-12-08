@@ -10,6 +10,7 @@ import { Confirmation, type BookedBloc } from "./confirmation"
 import { easeOut } from "./motion-prefs"
 import { LandingInfo } from "./landing"
 import { OpenQuestions, type QuestionScreen } from "./open-questions"
+import { setSignedIn, signedIn } from "./session"
 import { ReviewStep } from "./review-step"
 import { VenuePicker } from "./venue-picker"
 import { findVenue } from "./venues"
@@ -81,7 +82,6 @@ function App() {
   // Primary flow only: the spot from its first step, before the term is picked.
   const [spot, setSpot] = createSignal<Spot | null>(null)
   const [paidOn, setPaidOn] = createSignal(new Date())
-  const [signedIn, setSignedIn] = createSignal(false)
   // Why the account sheet is up: to pay, to save and come back later, or to leave the booking.
   const [sheet, setSheet] = createSignal<"pay" | "save" | "cancel" | "signup" | null>(null)
   // A booking saved for later, and the blocs already paid for.
@@ -131,7 +131,7 @@ function App() {
     } else {
       flush()
     }
-    const steps = first ? all(".cancel-x, .step") : []
+    const steps = first ? all(".step-bar, .step") : []
     const sections = all(".bloc-section")
     for (const el of [...steps, ...sections]) el.style.opacity = "0"
     if (first) {
@@ -151,7 +151,7 @@ function App() {
           ? [card!, ...all(".bloc-section")]
           : all(`.${from}-section`)
     const stepsLeave = showsSteps() && stepOf(next) === undefined
-    if (stepsLeave) leaving.unshift(...all(".cancel-x, .step, .hold"))
+    if (stepsLeave) leaving.unshift(...all(".step-bar, .step, .hold"))
     await animate(leaving, { opacity: 0, y: -12 }, { ...easeOut(200), delay: stagger(0.04) })
     beforeSwap?.()
     setStage(next)
@@ -245,6 +245,9 @@ function App() {
 
   const save = () => (signedIn() ? saveForLater() : setSheet("save"))
 
+  // A saved booking shows on the home card, unless a QR scan or a picked venue is already there.
+  const homeDraft = () => (stage() === "venue" && !picked() ? draft() : null)
+
   const draftSummary = () => {
     const d = draft()
     const venue = findVenue(d?.picked.venueId)
@@ -256,6 +259,7 @@ function App() {
     return {
       title: `${name ? `Bloc ${name}` : wall.name} at ${venue.name}`,
       step: `Step ${label.n} of ${steps.length} · ${label.label}`,
+      short: `${name ? `Bloc ${name} · ` : ""}Step ${label.n} of ${steps.length}`,
     }
   }
 
@@ -318,11 +322,17 @@ function App() {
         </header>
       </Show>
       <Show when={showsSteps()}>
-        <button class="cancel-x" aria-label="Cancel booking" onClick={() => (signedIn() ? saveForLater() : setSheet("cancel"))}>
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 6l12 12M18 6 6 18" />
-          </svg>
-        </button>
+        {/* The wordmark takes you home; the booking is kept so home can pick it back up. */}
+        <div class="top-bar step-bar">
+          <button class="logo-button" aria-label="Bloc Party home, saves your booking" onClick={saveForLater}>
+            BLOC PARTY
+          </button>
+          <Show when={!signedIn()}>
+            <button class="account-button save-top" onClick={() => setSheet("signup")}>
+              Save
+            </button>
+          </Show>
+        </div>
         <ol class="steps" aria-label="Booking steps">
           <For each={STEPS[flow()]}>
             {(step) => (
@@ -353,9 +363,13 @@ function App() {
       </Show>
       <Show when={stage() === "venue" || stage() === "bloc" ? run() : false} keyed>
         <VenuePicker
-          defaultVenueId={untrack(() => picked()?.venueId)}
-          defaultWallId={untrack(() => picked()?.wallId)}
-          fromQr={untrack(() => start() !== null)}
+          defaultVenueId={untrack(() => (picked() ?? homeDraft()?.picked)?.venueId)}
+          defaultWallId={untrack(() => (picked() ?? homeDraft()?.picked)?.wallId)}
+          fromQr={untrack(() => start() !== null || homeDraft() !== null)}
+          saved={untrack(() => {
+            const summary = homeDraft() && draftSummary()
+            return summary ? { label: summary.short, onContinue: resume } : undefined
+          })}
           folded={stage() === "bloc"}
           cardRef={(el) => (card = el)}
           onWallPicked={advance}
@@ -376,7 +390,10 @@ function App() {
               const s = spot()
               return s ? { spotId: s.spotId } : undefined
             })}
-            onPick={startHold}
+            onPick={(next) => {
+              setSpot(next)
+              startHold()
+            }}
             onContinue={(next) => {
               setSpot(next)
               go("business")
@@ -417,6 +434,7 @@ function App() {
               setBloc(next)
               go("business")
             }}
+            onSave={save}
           />
         )}
       </Show>

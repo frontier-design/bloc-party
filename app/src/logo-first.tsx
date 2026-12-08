@@ -11,6 +11,7 @@ import {
   type Business,
 } from "./business-step"
 import { closeFold, openFold } from "./folds"
+import { SaveButton } from "./save-button"
 import { easeOut } from "./motion-prefs"
 import { spotName, spotsOf, type Venue, type Wall } from "./venues"
 
@@ -35,7 +36,7 @@ function SpotStep(props: {
   wall: Wall
   collapsed?: boolean
   initial?: { spotId: string }
-  onPick?: () => void
+  onPick?: (next: { name: string; spotId: string }) => void
   onContinue: (next: { name: string; spotId: string }) => void
   onSave: () => void
 }) {
@@ -60,7 +61,9 @@ function SpotStep(props: {
 
   const pick = (id: string) => {
     setSpotId(id)
-    props.onPick?.()
+    // The new id isn't readable until the next flush, so look the spot up directly.
+    const picked = spots().find((s) => s.id === id)
+    if (picked) props.onPick?.({ name: spotName(picked), spotId: id })
   }
 
   return (
@@ -94,9 +97,7 @@ function SpotStep(props: {
       >
         Continue
       </Button>
-      <button class="link-button center bloc-section" onClick={props.onSave}>
-        Save and continue later
-      </button>
+      <SaveButton class="bloc-section" onClick={props.onSave} />
     </>
   )
 }
@@ -236,9 +237,7 @@ function DetailsStep(props: {
       >
         Continue
       </Button>
-      <button class="link-button center business-section" onClick={props.onSave}>
-        Save and continue later
-      </button>
+      <SaveButton class="business-section" onClick={props.onSave} />
     </>
   )
 }

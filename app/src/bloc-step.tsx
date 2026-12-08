@@ -5,6 +5,7 @@ import { animate, stagger } from "motion"
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js"
 import { closeFold, openFold } from "./folds"
 import { easeOut } from "./motion-prefs"
+import { SaveButton } from "./save-button"
 import {
   BIG_AD,
   fileOf,
@@ -196,6 +197,7 @@ function BlocStep(props: {
   initial?: { spotId: string; termId: string }
   onConfirm?: () => void
   onContinue: (bloc: { name: string; spotId: string; term: Term }) => void
+  onSave: () => void
 }) {
   const init = props.initial
   const spots = createMemo(() => spotsOf(props.wall, `${props.venue.id}/${props.wall.id}`))
@@ -339,6 +341,7 @@ function BlocStep(props: {
         >
           Continue
         </Button>
+      <SaveButton class="bloc-section" onClick={props.onSave} />
       <p class="hint center bloc-section">Your spot is held for 10 minutes once selected</p>
     </>
   )
