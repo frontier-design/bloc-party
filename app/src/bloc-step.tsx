@@ -12,13 +12,14 @@ import {
   spotsOf,
   WALL_COLS,
   WALL_ROWS,
+  type Spot,
   type Venue,
   type Wall,
 } from "./venues"
 
 export type Term = { id: string; label: string; months: number; price: number; best?: boolean }
 
-const TERMS: Term[] = [
+export const TERMS: Term[] = [
   { id: "1m", label: "1 month", months: 1, price: 150 },
   { id: "3m", label: "3 months", months: 3, price: 420 },
   { id: "6m", label: "6 months", months: 6, price: 780, best: true },
@@ -34,6 +35,105 @@ export const termEnd = (months: number) =>
 export const shortDate = (date: Date) => date.toLocaleDateString(undefined, { month: "short", day: "numeric" })
 export const longDate = (date: Date) =>
   date.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })
+
+// The wall as a grid of spots around the big ad; the chosen spot shows "You", or the logo when there is one.
+export function SpotGrid(props: {
+  wall: Wall
+  spots: Spot[]
+  labelledBy: string
+  value: string | null
+  onChange: (id: string) => void
+  logoUrl?: string
+}) {
+  return (
+    <div class="wall-frame">
+      <span class="hint">{props.wall.location}</span>
+      <RadioGroup
+        class="spot-grid"
+        aria-labelledby={props.labelledBy}
+        value={props.value}
+        onValueChange={(next) => next && props.onChange(next)}
+      >
+        <span
+          class="placeholder-img x-box"
+          aria-hidden="true"
+          style={{
+            "grid-row": `${BIG_AD.row} / span ${BIG_AD.rows}`,
+            "grid-column": `${BIG_AD.col + 1} / span ${BIG_AD.cols}`,
+          }}
+        />
+        <For each={range(WALL_ROWS)}>
+          {(row) => (
+            <span class="axis" aria-hidden="true" style={{ "grid-row": `${row}`, "grid-column": "1" }}>
+              {rankOf(row)}
+            </span>
+          )}
+        </For>
+        <For each={range(WALL_COLS)}>
+          {(col) => (
+            <span class="axis" aria-hidden="true" style={{ "grid-row": `${WALL_ROWS + 1}`, "grid-column": `${col + 1}` }}>
+              {fileOf(col)}
+            </span>
+          )}
+        </For>
+        <For each={props.spots}>
+          {(s) => (
+            <Radio
+              value={s.id}
+              class="spot"
+              disabled={s.taken}
+              aria-label={`${spotName(s)}${s.taken ? ", taken" : ""}`}
+              style={{ "grid-row": `${s.row}`, "grid-column": `${s.col + 1}` }}
+            >
+              {s.taken ? "Taken" : props.value !== s.id ? "" : props.logoUrl ? <img class="spot-logo" src={props.logoUrl} alt="" /> : "You"}
+            </Radio>
+          )}
+        </For>
+      </RadioGroup>
+    </div>
+  )
+}
+
+// The three terms as cards, then when the term starts.
+export function TermCards(props: { labelledBy: string; value: string | null; onChange: (id: string) => void }) {
+  return (
+    <>
+      <RadioGroup
+        class="term-cards"
+        aria-labelledby={props.labelledBy}
+        value={props.value}
+        onValueChange={(next) => next && props.onChange(next)}
+      >
+        <For each={TERMS}>
+          {(term) => (
+            <label class="term-card">
+              <Show when={term.best}>
+                <span class="term-badge">Best value</span>
+              </Show>
+              <span class="term-text">
+                <strong>{term.label}</strong>
+                <strong class="term-price">${term.price}</strong>
+                <span class="hint">
+                  {shortDate(installDate)} – {shortDate(termEnd(term.months))}
+                </span>
+              </span>
+              <span class="term-pick" aria-hidden="true">
+                <span class="tick-box">
+                  <Show when={props.value === term.id}>
+                    <TickIcon />
+                  </Show>
+                </span>
+                {props.value === term.id ? "Selected" : "Select"}
+              </span>
+              <Radio value={term.id} class="radio visually-hidden" aria-label={term.label} />
+            </label>
+          )}
+        </For>
+      </RadioGroup>
+      <p class="term-note">Installs happen monthly. Your term starts {longDate(installDate)}.</p>
+    </>
+  )
+}
 
 export function TickIcon() {
   return (
@@ -122,8 +222,10 @@ function BlocStep(props: {
             </Show>
           </span>
           <Show when={confirmed()}>
-            <Button class="text-button" onClick={changeSpot}>
-              Change
+            <Button class="icon-button" aria-label="Change spot" onClick={changeSpot}>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+              </svg>
             </Button>
           </Show>
         </div>
@@ -136,55 +238,13 @@ function BlocStep(props: {
           inert={confirmed() || props.collapsed}
         >
           <div class="step-body">
-            <div class="wall-frame">
-              <span class="hint">{props.wall.location}</span>
-              <RadioGroup
-                class="spot-grid"
-                aria-labelledby="spot-title"
-                value={spotId()}
-                onValueChange={(next) => setSpotId(next)}
-              >
-                <span
-                  class="placeholder-img x-box"
-                  aria-hidden="true"
-                  style={{
-                    "grid-row": `${BIG_AD.row} / span ${BIG_AD.rows}`,
-                    "grid-column": `${BIG_AD.col + 1} / span ${BIG_AD.cols}`,
-                  }}
-                />
-                <For each={range(WALL_ROWS)}>
-                  {(row) => (
-                    <span class="axis" aria-hidden="true" style={{ "grid-row": `${row}`, "grid-column": "1" }}>
-                      {rankOf(row)}
-                    </span>
-                  )}
-                </For>
-                <For each={range(WALL_COLS)}>
-                  {(col) => (
-                    <span
-                      class="axis"
-                      aria-hidden="true"
-                      style={{ "grid-row": `${WALL_ROWS + 1}`, "grid-column": `${col + 1}` }}
-                    >
-                      {fileOf(col)}
-                    </span>
-                  )}
-                </For>
-                <For each={spots()}>
-                  {(s) => (
-                    <Radio
-                      value={s.id}
-                      class="spot"
-                      disabled={s.taken}
-                      aria-label={`${spotName(s)}${s.taken ? ", taken" : ""}`}
-                      style={{ "grid-row": `${s.row}`, "grid-column": `${s.col + 1}` }}
-                    >
-                      {s.taken ? "Taken" : spotId() === s.id ? "You" : ""}
-                    </Radio>
-                  )}
-                </For>
-              </RadioGroup>
-            </div>
+            <SpotGrid
+              wall={props.wall}
+              spots={spots()}
+              labelledBy="spot-title"
+              value={spotId()}
+              onChange={setSpotId}
+            />
             <Show when={spot()}>
               {(s) => (
                 <div ref={appear} class="bloc-summary">
@@ -220,41 +280,7 @@ function BlocStep(props: {
           inert={!confirmed() || props.collapsed}
         >
           <div class="step-body">
-            <RadioGroup
-              class="term-cards"
-              aria-labelledby="term-title"
-              value={termId()}
-              onValueChange={(next) => setTermId(next)}
-            >
-              <For each={TERMS}>
-                {(term) => (
-                  <label class="term-card">
-                    <Show when={term.best}>
-                      <span class="term-badge">Best value</span>
-                    </Show>
-                    <span class="term-text">
-                      <strong>{term.label}</strong>
-                      <strong class="term-price">${term.price}</strong>
-                      <span class="hint">
-                        {shortDate(installDate)} – {shortDate(termEnd(term.months))}
-                      </span>
-                    </span>
-                    <span class="term-pick" aria-hidden="true">
-                      <span class="tick-box">
-                        <Show when={termId() === term.id}>
-                          <TickIcon />
-                        </Show>
-                      </span>
-                      {termId() === term.id ? "Selected" : "Select"}
-                    </span>
-                    <Radio value={term.id} class="radio visually-hidden" aria-label={term.label} />
-                  </label>
-                )}
-              </For>
-            </RadioGroup>
-            <p class="term-note">
-              Installs happen monthly. Your term starts {longDate(installDate)}.
-            </p>
+            <TermCards labelledBy="term-title" value={termId()} onChange={setTermId} />
           </div>
         </div>
       </section>

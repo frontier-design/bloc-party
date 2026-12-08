@@ -47,6 +47,212 @@ type Business = {
   caption: string
 }
 
+
+type Details = Omit<Business, "logo" | "caption">
+type Mark = Pick<Business, "logo" | "caption">
+
+const isAutofill = (event: KeyboardEvent) =>
+  (event.metaKey || event.ctrlKey) && event.shiftKey && event.key === "Enter"
+
+// The business details form's state, filled in when coming back to it.
+function createDetails(init?: Partial<Details> | null) {
+  const [legal, setLegal] = createSignal(init?.legal ?? "")
+  const [trading, setTrading] = createSignal(init?.trading ?? "")
+  const [number, setNumber] = createSignal(init?.number ?? "")
+  const [website, setWebsite] = createSignal(init?.website ?? "")
+  const [address, setAddress] = createSignal(init?.address ?? "")
+  const [category, setCategory] = createSignal<string | null>(init?.category ?? null)
+  const valid = () =>
+    legal().trim() !== "" && trading().trim() !== "" && number().length === 9 && address().trim() !== "" && category() !== null
+  const value = (): Details => ({
+    legal: legal().trim(),
+    trading: trading().trim(),
+    number: number(),
+    website: website().trim(),
+    address: address().trim(),
+    category: category()!,
+  })
+  const fill = () => {
+    setLegal(SAMPLE.legal)
+    setTrading(SAMPLE.trading)
+    setNumber(SAMPLE.number)
+    setWebsite(SAMPLE.website)
+    setAddress(SAMPLE.address)
+    setCategory(SAMPLE.category)
+  }
+  return {
+    legal, setLegal, trading, setTrading, number, setNumber, website, setWebsite,
+    address, setAddress, category, setCategory, valid, value, fill,
+  }
+}
+
+// The logo and the line under it.
+function createMark(init?: Partial<Mark> | null) {
+  const [logo, setLogo] = createSignal<{ name: string; url: string } | null>(init?.logo ?? null)
+  const [error, setError] = createSignal("")
+  const [caption, setCaption] = createSignal(init?.caption ?? "")
+  const takeFile = (file: File | undefined) => {
+    if (!file) return
+    if (!LOGO_TYPES.includes(file.type)) return setError("Use a PNG, SVG or JPG")
+    if (file.size > MAX_MB * 1024 * 1024) return setError(`Max ${MAX_MB} MB`)
+    setError("")
+    const old = logo()
+    if (old?.url.startsWith("blob:")) URL.revokeObjectURL(old.url)
+    setLogo({ name: file.name, url: URL.createObjectURL(file) })
+  }
+  const value = (): Mark => ({ logo: logo()!, caption: caption().trim() })
+  const fill = () => {
+    setError("")
+    setLogo({ name: "northside-logo.svg", url: sampleLogo })
+    setCaption(SAMPLE.caption)
+  }
+  return { logo, error, caption, setCaption, takeFile, value, fill }
+}
+
+function DetailsFields(props: { details: ReturnType<typeof createDetails> }) {
+  const d = props.details
+  return (
+    <>
+      <Field class="field">
+        <FieldLabel>Legal business name</FieldLabel>
+        <Input
+          class="text-input"
+          placeholder="Northside Coffee Inc."
+          autocomplete="organization"
+          value={d.legal()}
+          onValueChange={d.setLegal}
+        />
+      </Field>
+      <Field class="field">
+        <FieldLabel>Name on your storefront</FieldLabel>
+        <Input class="text-input" placeholder="Northside Coffee" value={d.trading()} onValueChange={d.setTrading} />
+      </Field>
+      <div class="field-row">
+        <Field class="field">
+          <FieldLabel>Business number</FieldLabel>
+          <Input
+            class="text-input"
+            placeholder="9 digits"
+            inputmode="numeric"
+            maxlength={9}
+            value={d.number()}
+            onValueChange={(value) => d.setNumber(value.replace(/\D/g, "").slice(0, 9))}
+          />
+        </Field>
+        <Field class="field">
+          <FieldLabel>Website</FieldLabel>
+          <Input
+            class="text-input"
+            placeholder="yourshop.ca"
+            autocomplete="url"
+            value={d.website()}
+            onValueChange={d.setWebsite}
+          />
+        </Field>
+      </div>
+      <Field class="field">
+        <FieldLabel>Business address</FieldLabel>
+        <Input
+          class="text-input"
+          placeholder="Street, city, postal code"
+          autocomplete="street-address"
+          value={d.address()}
+          onValueChange={d.setAddress}
+        />
+      </Field>
+      <Field class="field divided">
+        <FieldLabel>What kind of business?</FieldLabel>
+        <Select
+          items={CATEGORIES}
+          placeholder="Select a category"
+          value={d.category()}
+          onValueChange={(next) => d.setCategory(next)}
+        >
+          <SelectTrigger class="select-trigger">
+            <SelectValue />
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </SelectTrigger>
+          <SelectContent class="select-content" sideOffset={-1}>
+            <For each={CATEGORIES}>
+              {(item) => (
+                <SelectItem class="select-item" value={item}>
+                  {item}
+                </SelectItem>
+              )}
+            </For>
+          </SelectContent>
+        </Select>
+      </Field>
+    </>
+  )
+}
+
+function MarkFields(props: { mark: ReturnType<typeof createMark>; previewLabel: string }) {
+  const m = props.mark
+  return (
+    <>
+      <div class="stack gap-6">
+        <label
+          class="dropzone"
+          onDragOver={(event) => event.preventDefault()}
+          onDrop={(event) => {
+            event.preventDefault()
+            m.takeFile(event.dataTransfer?.files[0])
+          }}
+        >
+          <input
+            class="visually-hidden"
+            type="file"
+            accept={LOGO_TYPES.join(",")}
+            onChange={(event) => {
+              m.takeFile(event.currentTarget.files?.[0])
+              event.currentTarget.value = ""
+            }}
+          />
+          <strong>{m.logo()?.name ?? "Tap to upload or drag a file"}</strong>
+          <span class="hint">{m.error() || `PNG, SVG or JPG · max ${MAX_MB} MB`}</span>
+        </label>
+        <p class="hint">
+          Don't have a logo? <button class="link-button">Use the logo maker</button>
+        </p>
+      </div>
+      <div class="stack gap-6">
+        <span class="field-label">Preview on your bloc</span>
+        <div class={["logo-preview", { "x-box": !m.logo() }]}>
+          <Show
+            when={m.logo()}
+            fallback={<span class="preview-label">{props.previewLabel}</span>}
+          >
+            {(l) => (
+              <>
+                <img src={l().url} alt={props.previewLabel} />
+                <Show when={m.caption()}>
+                  <span class="preview-caption">{m.caption()}</span>
+                </Show>
+              </>
+            )}
+          </Show>
+        </div>
+      </div>
+      <Field class="field">
+        <FieldLabel>Website or address under your mark (optional)</FieldLabel>
+        <Input
+          class="text-input"
+          placeholder="yourshop.ca · 123 Queen St"
+          maxlength={CAPTION_MAX}
+          value={m.caption()}
+          onValueChange={m.setCaption}
+        />
+        <span class="hint counter">
+          {m.caption().length} / {CAPTION_MAX} characters
+        </span>
+      </Field>
+    </>
+  )
+}
+
 // Step 3 of booking: business details, then the logo that goes on the bloc.
 // Coming back from Review, it opens on the logo with everything filled in.
 function BusinessStep(props: {
@@ -56,26 +262,13 @@ function BusinessStep(props: {
   onSave: () => void
 }) {
   const init = props.initial
-  const [legal, setLegal] = createSignal(init?.legal ?? "")
-  const [trading, setTrading] = createSignal(init?.trading ?? "")
-  const [number, setNumber] = createSignal(init?.number ?? "")
-  const [website, setWebsite] = createSignal(init?.website ?? "")
-  const [address, setAddress] = createSignal(init?.address ?? "")
-  const [category, setCategory] = createSignal<string | null>(init?.category ?? null)
+  const details = createDetails(init)
+  const mark = createMark(init)
   const [detailsDone, setDetailsDone] = createSignal(Boolean(init))
-  const [logo, setLogo] = createSignal<{ name: string; url: string } | null>(init?.logo ?? null)
-  const [logoError, setLogoError] = createSignal("")
-  const [caption, setCaption] = createSignal(init?.caption ?? "")
   let detailsFold!: HTMLDivElement
   let logoFold!: HTMLDivElement
 
-  const detailsValid = () =>
-    legal().trim() !== "" &&
-    trading().trim() !== "" &&
-    number().length === 9 &&
-    address().trim() !== "" &&
-    category() !== null
-  const ready = () => (detailsDone() ? logo() !== null : detailsValid())
+  const ready = () => (detailsDone() ? mark.logo() !== null : details.valid())
 
   // Details fold into their header, then the logo section opens and its parts stagger in.
   const toLogo = async () => {
@@ -87,17 +280,7 @@ function BusinessStep(props: {
     animate(parts, { opacity: [0, 1], y: [12, 0] }, { ...easeOut(250), delay: stagger(0.06) })
   }
 
-  const finish = () =>
-    props.onContinue({
-      legal: legal().trim(),
-      trading: trading().trim(),
-      number: number(),
-      website: website().trim(),
-      address: address().trim(),
-      category: category()!,
-      logo: logo()!,
-      caption: caption().trim(),
-    })
+  const finish = () => props.onContinue({ ...details.value(), ...mark.value() })
 
   const editDetails = async () => {
     setDetailsDone(false)
@@ -105,32 +288,12 @@ function BusinessStep(props: {
     await openFold(detailsFold)
   }
 
-  const takeFile = (file: File | undefined) => {
-    if (!file) return
-    if (!LOGO_TYPES.includes(file.type)) return setLogoError("Use a PNG, SVG or JPG")
-    if (file.size > MAX_MB * 1024 * 1024) return setLogoError(`Max ${MAX_MB} MB`)
-    setLogoError("")
-    const old = logo()
-    if (old?.url.startsWith("blob:")) URL.revokeObjectURL(old.url)
-    setLogo({ name: file.name, url: URL.createObjectURL(file) })
-  }
-
   // Cmd/Ctrl+Shift+Enter fills whichever section is open.
   const autofill = (event: KeyboardEvent) => {
-    if (!(event.metaKey || event.ctrlKey) || !event.shiftKey || event.key !== "Enter") return
+    if (!isAutofill(event)) return
     event.preventDefault()
-    if (!detailsDone()) {
-      setLegal(SAMPLE.legal)
-      setTrading(SAMPLE.trading)
-      setNumber(SAMPLE.number)
-      setWebsite(SAMPLE.website)
-      setAddress(SAMPLE.address)
-      setCategory(SAMPLE.category)
-    } else {
-      setLogoError("")
-      setLogo({ name: "northside-logo.svg", url: sampleLogo })
-      setCaption(SAMPLE.caption)
-    }
+    if (!detailsDone()) details.fill()
+    else mark.fill()
   }
   document.addEventListener("keydown", autofill)
   onCleanup(() => document.removeEventListener("keydown", autofill))
@@ -146,7 +309,7 @@ function BusinessStep(props: {
             </h2>
             <Show when={detailsDone()}>
               <span class="hint">
-                {trading()} · {category()}
+                {details.trading()} · {details.category()}
               </span>
             </Show>
           </span>
@@ -165,78 +328,7 @@ function BusinessStep(props: {
           inert={detailsDone()}
         >
           <div class="step-body">
-            <Field class="field">
-              <FieldLabel>Legal business name</FieldLabel>
-              <Input
-                class="text-input"
-                placeholder="Northside Coffee Inc."
-                autocomplete="organization"
-                value={legal()}
-                onValueChange={setLegal}
-              />
-            </Field>
-            <Field class="field">
-              <FieldLabel>Name on your storefront</FieldLabel>
-              <Input class="text-input" placeholder="Northside Coffee" value={trading()} onValueChange={setTrading} />
-            </Field>
-            <div class="field-row">
-              <Field class="field">
-                <FieldLabel>Business number</FieldLabel>
-                <Input
-                  class="text-input"
-                  placeholder="9 digits"
-                  inputmode="numeric"
-                  maxlength={9}
-                  value={number()}
-                  onValueChange={(value) => setNumber(value.replace(/\D/g, "").slice(0, 9))}
-                />
-              </Field>
-              <Field class="field">
-                <FieldLabel>Website</FieldLabel>
-                <Input
-                  class="text-input"
-                  placeholder="yourshop.ca"
-                  autocomplete="url"
-                  value={website()}
-                  onValueChange={setWebsite}
-                />
-              </Field>
-            </div>
-            <Field class="field">
-              <FieldLabel>Business address</FieldLabel>
-              <Input
-                class="text-input"
-                placeholder="Street, city, postal code"
-                autocomplete="street-address"
-                value={address()}
-                onValueChange={setAddress}
-              />
-            </Field>
-            <Field class="field divided">
-              <FieldLabel>What kind of business?</FieldLabel>
-              <Select
-                items={CATEGORIES}
-                placeholder="Select a category"
-                value={category()}
-                onValueChange={(next) => setCategory(next)}
-              >
-                <SelectTrigger class="select-trigger">
-                  <SelectValue />
-                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="m6 9 6 6 6-6" />
-                  </svg>
-                </SelectTrigger>
-                <SelectContent class="select-content" sideOffset={-1}>
-                  <For each={CATEGORIES}>
-                    {(item) => (
-                      <SelectItem class="select-item" value={item}>
-                        {item}
-                      </SelectItem>
-                    )}
-                  </For>
-                </SelectContent>
-              </Select>
-            </Field>
+            <DetailsFields details={details} />
           </div>
         </div>
       </section>
@@ -262,62 +354,7 @@ function BusinessStep(props: {
           inert={!detailsDone()}
         >
           <div class="step-body">
-            <div class="stack gap-6">
-              <label
-                class="dropzone"
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={(event) => {
-                  event.preventDefault()
-                  takeFile(event.dataTransfer?.files[0])
-                }}
-              >
-                <input
-                  class="visually-hidden"
-                  type="file"
-                  accept={LOGO_TYPES.join(",")}
-                  onChange={(event) => {
-                    takeFile(event.currentTarget.files?.[0])
-                    event.currentTarget.value = ""
-                  }}
-                />
-                <strong>{logo()?.name ?? "Tap to upload or drag a file"}</strong>
-                <span class="hint">{logoError() || `PNG, SVG or JPG · max ${MAX_MB} MB`}</span>
-              </label>
-              <p class="hint">
-                Don't have a logo? <button class="link-button">Use the logo maker</button>
-              </p>
-            </div>
-            <div class="stack gap-6">
-              <span class="field-label">Preview on your bloc</span>
-              <div class={["logo-preview", { "x-box": !logo() }]}>
-                <Show
-                  when={logo()}
-                  fallback={<span class="preview-label">Your logo on Bloc {props.blocName}</span>}
-                >
-                  {(l) => (
-                    <>
-                      <img src={l().url} alt={`Your logo on Bloc ${props.blocName}`} />
-                      <Show when={caption()}>
-                        <span class="preview-caption">{caption()}</span>
-                      </Show>
-                    </>
-                  )}
-                </Show>
-              </div>
-            </div>
-            <Field class="field">
-              <FieldLabel>Website or address under your mark (optional)</FieldLabel>
-              <Input
-                class="text-input"
-                placeholder="yourshop.ca · 123 Queen St"
-                maxlength={CAPTION_MAX}
-                value={caption()}
-                onValueChange={setCaption}
-              />
-              <span class="hint counter">
-                {caption().length} / {CAPTION_MAX} characters
-              </span>
-            </Field>
+            <MarkFields mark={mark} previewLabel={`Your logo on Bloc ${props.blocName}`} />
           </div>
         </div>
       </section>
@@ -340,4 +377,14 @@ function BusinessStep(props: {
   )
 }
 
-export { BusinessStep, type Business }
+export {
+  BusinessStep,
+  createDetails,
+  createMark,
+  DetailsFields,
+  isAutofill,
+  MarkFields,
+  type Business,
+  type Details,
+  type Mark,
+}

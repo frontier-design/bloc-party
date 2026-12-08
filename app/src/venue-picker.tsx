@@ -394,8 +394,10 @@ function VenuePicker(props: VenuePickerProps) {
                     <span class="step-title">Venue</span>
                     <span class="hint">{venue()?.name}</span>
                   </span>
-                  <Button class="text-button" onClick={unfold}>
-                    Change
+                  <Button class="icon-button" aria-label="Change venue" onClick={unfold}>
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+                    </svg>
                   </Button>
                 </>
               }
@@ -408,8 +410,10 @@ function VenuePicker(props: VenuePickerProps) {
                 </Show>
               </div>
               <Show when={venue() && !open()}>
-                <Button class="text-button" onClick={change}>
-                  Change
+                <Button class="icon-button" aria-label="Change venue" onClick={change}>
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+                  </svg>
                 </Button>
               </Show>
             </Show>
@@ -423,7 +427,7 @@ function VenuePicker(props: VenuePickerProps) {
                     Pick a wall
                   </span>
                   <RadioGroup
-                    class="wall-cards"
+                    class="wall-cards qr-walls"
                     aria-labelledby="qr-wall-label"
                     value={wallId()}
                     onValueChange={(next) => next && setWallId(next)}

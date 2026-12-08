@@ -3,24 +3,48 @@ import { animate, stagger } from "motion"
 import { createMemo, createSignal, flush, For, onCleanup, Show, untrack } from "solid-js"
 import { AccountSheet } from "./account-sheet"
 import { BlocStep, type Term } from "./bloc-step"
-import { BusinessStep, type Business } from "./business-step"
-import { Confirmation } from "./confirmation"
+import { BusinessStep, type Business, type Mark } from "./business-step"
+import { DetailsTermStep, LogoSpotStep } from "./logo-first"
+import { Account } from "./account"
+import { Confirmation, type BookedBloc } from "./confirmation"
 import { easeOut } from "./motion-prefs"
 import { LandingInfo } from "./landing"
 import { ReviewStep } from "./review-step"
 import { VenuePicker } from "./venue-picker"
 import { findVenue } from "./venues"
 
-type Stage = "venue" | "bloc" | "business" | "review" | "booked"
+type Stage = "venue" | "bloc" | "business" | "review" | "booked" | "account"
 type Picked = { venueId: string; wallId: string }
+// Primary: logo and spot first, then details and term. Alt: spot and term first, then business and logo.
+type Flow = "primary" | "alt"
+type Spot = { name: string; spotId: string }
+type Draft = {
+  flow: Flow
+  spot: Spot | null
+  mark: Mark | null
+  picked: Picked
+  stage: "bloc" | "business" | "review"
+  bloc: { name: string; spotId: string; term: Term } | null
+  business: Business | null
+}
 
-const STEPS = [
-  { n: 1, label: "Venue" },
-  { n: 2, label: "Bloc" },
-  { n: 3, label: "Business" },
-  { n: 4, label: "Review" },
-]
-const STEP_OF: Partial<Record<Stage, number>> = { bloc: 2, business: 3, review: 4 }
+const STEPS: Record<Flow, { n: number; label: string }[]> = {
+  primary: [
+    { n: 1, label: "Your Bloc" },
+    { n: 2, label: "Details" },
+    { n: 3, label: "Review" },
+  ],
+  alt: [
+    { n: 1, label: "Venue" },
+    { n: 2, label: "Bloc" },
+    { n: 3, label: "Business" },
+    { n: 4, label: "Review" },
+  ],
+}
+const STEP_OF: Record<Flow, Partial<Record<Stage, number>>> = {
+  primary: { bloc: 1, business: 2, review: 3 },
+  alt: { bloc: 2, business: 3, review: 4 },
+}
 const HOLD_MS = 10 * 60 * 1000
 
 const clock = (ms: number) => {
@@ -37,6 +61,8 @@ function qrSelection(): Picked | null {
 
 function App() {
   const qr = qrSelection()
+  const [flow, setFlow] = createSignal<Flow>("primary")
+  const stepOf = (s: Stage) => STEP_OF[flow()][s]
   const [start, setStart] = createSignal(qr)
   const [stage, setStage] = createSignal<Stage>("venue")
   const [picked, setPicked] = createSignal<Picked | null>(qr)
@@ -52,10 +78,16 @@ function App() {
   // Bumped on restart so the venue card is built fresh for a new booking.
   const [run, setRun] = createSignal(1)
   const [business, setBusiness] = createSignal<Business | null>(null)
+  // Primary flow only: the spot and logo from its first step, before the term is picked.
+  const [spot, setSpot] = createSignal<Spot | null>(null)
+  const [mark, setMark] = createSignal<Mark | null>(null)
   const [paidOn, setPaidOn] = createSignal(new Date())
   const [signedIn, setSignedIn] = createSignal(false)
   // Why the account sheet is up: to pay, to save and come back later, or to leave the booking.
   const [sheet, setSheet] = createSignal<"pay" | "save" | "cancel" | "signup" | null>(null)
+  // A booking saved for later, and the blocs already paid for.
+  const [draft, setDraft] = createSignal<Draft | null>(null)
+  const [booked, setBooked] = createSignal<BookedBloc[]>([])
   let main!: HTMLElement
   let card: HTMLElement | undefined
 
@@ -66,7 +98,7 @@ function App() {
     return venue && wall ? { venue, wall } : null
   })
   const all = (selector: string) => [...main.querySelectorAll<HTMLElement>(selector)]
-  const showsSteps = () => STEP_OF[stage()] !== undefined
+  const showsSteps = () => stepOf(stage()) !== undefined
 
   // Swap the page around the venue card, then slide the card from where it was to where it lands.
   const swap = (next: Stage) => {
@@ -83,6 +115,7 @@ function App() {
     const first = stage() === "venue"
     setPicked({ venueId, wallId })
     setBloc(null)
+    setSpot(null)
     setHoldUntil(null)
     if (first) {
       const leaving = all(".wordmark, .landing-section")
@@ -110,7 +143,7 @@ function App() {
         : from === "bloc"
           ? [card!, ...all(".bloc-section")]
           : all(`.${from}-section`)
-    const stepsLeave = showsSteps() && STEP_OF[next] === undefined
+    const stepsLeave = showsSteps() && stepOf(next) === undefined
     if (stepsLeave) leaving.unshift(...all(".cancel-x, .step, .hold"))
     await animate(leaving, { opacity: 0, y: -12 }, { ...easeOut(200), delay: stagger(0.04) })
     beforeSwap?.()
@@ -145,14 +178,19 @@ function App() {
 
   // Earlier steps in the stepper take you back; the venue step opens the venue card.
   const goToStep = async (n: number) => {
+    if (flow() === "primary") return go(n === 1 ? "bloc" : "business")
     if (n === 1 && editingVenue()) return
     if (stage() !== "bloc") await go(n === 3 ? "business" : "bloc")
     if (n === 1) venueControls?.unfold()
   }
 
   const pay = () => {
+    const b = booking()
+    const held = bloc()
     setHoldUntil(null)
     setPaidOn(new Date())
+    if (b && held) setBooked((list) => [{ venue: b.venue, bloc: held, paidOn: paidOn() }, ...list])
+    setDraft(null)
     go("booked")
   }
 
@@ -164,7 +202,7 @@ function App() {
     setSignedIn(true)
     setSheet(null)
     if (reason === "pay") pay()
-    if (reason === "cancel" || reason === "save") restart()
+    if (reason === "cancel" || reason === "save") saveForLater()
   }
 
   const discard = () => {
@@ -173,18 +211,71 @@ function App() {
   }
 
   // Back to the start for another booking, optionally as if a venue's QR code was scanned.
-  const goHome = (from: Picked | null) =>
+  const goHome = (from: Picked | null, also?: () => void) =>
     go("venue", () => {
+      also?.()
       setStart(from)
       setPicked(from)
       setBloc(null)
       setBusiness(null)
+      setSpot(null)
+      setMark(null)
       setHoldUntil(null)
       setSheet(null)
       setEditingVenue(false)
       setRun((n) => n + 1)
     })
   const restart = () => goHome(null)
+
+  // Keep the booking as it stands so it can be picked up from the account page.
+  const saveForLater = () => {
+    const where = picked()
+    const step = stage()
+    if (where && (step === "bloc" || step === "business" || step === "review")) {
+      setDraft({ flow: flow(), spot: spot(), mark: mark(), picked: where, stage: step, bloc: bloc(), business: business() })
+    }
+    restart()
+  }
+
+  const save = () => (signedIn() ? saveForLater() : setSheet("save"))
+
+  const draftSummary = () => {
+    const d = draft()
+    const venue = findVenue(d?.picked.venueId)
+    const wall = venue?.walls.find((w) => w.id === d?.picked.wallId)
+    if (!d || !venue || !wall) return null
+    const steps = STEPS[d.flow]
+    const label = steps.find((s) => s.n === STEP_OF[d.flow][d.stage])!
+    const name = d.bloc?.name ?? d.spot?.name
+    return {
+      title: `${name ? `Bloc ${name}` : wall.name} at ${venue.name}`,
+      step: `Step ${label.n} of ${steps.length} · ${label.label}`,
+    }
+  }
+
+  // Back into the saved booking, at the step it was left on.
+  const resume = () => {
+    const d = draft()
+    if (!d) return
+    go(d.stage, () => {
+      setStart(null)
+      setPicked(d.picked)
+      setFlow(d.flow)
+      setSpot(d.spot)
+      setMark(d.mark)
+      setBloc(d.bloc)
+      setBusiness(d.business)
+      setHoldUntil(null)
+      setEditingVenue(false)
+      setDraft(null)
+      setRun((n) => n + 1)
+    })
+  }
+
+  const findFromAccount = async () => {
+    await restart()
+    venueControls?.find()
+  }
 
   // Same as pressing Cmd+Shift+Enter: fills whatever form is open.
   const autofill = () =>
@@ -195,28 +286,45 @@ function App() {
       <Portal>
         <nav class="dev-panel" aria-label="Prototype controls">
           <button onClick={restart}>Home screen</button>
+          <button
+            onClick={() => {
+              goHome(null, () => {
+                setFlow((f) => (f === "primary" ? "alt" : "primary"))
+                setDraft(null)
+              })
+            }}
+          >
+            {flow() === "primary" ? "Primary flow" : "Alt flow"}
+          </button>
           <button onClick={() => goHome(qr ?? { venueId: "rogers-centre", wallId: "1" })}>QR Home</button>
           <button onClick={autofill}>Autofill</button>
         </nav>
       </Portal>
       <Show when={stage() === "venue"}>
-        <h1 class="wordmark">BLOC PARTY</h1>
+        <header class="top-bar wordmark">
+          <h1 class="wordmark-title">BLOC PARTY</h1>
+          <Show when={signedIn()}>
+            <button class="account-button" onClick={() => go("account")}>
+              Account
+            </button>
+          </Show>
+        </header>
       </Show>
       <Show when={showsSteps()}>
-        <button class="cancel-x" aria-label="Cancel booking" onClick={() => setSheet("cancel")}>
+        <button class="cancel-x" aria-label="Cancel booking" onClick={() => (signedIn() ? saveForLater() : setSheet("cancel"))}>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M6 6l12 12M18 6 6 18" />
           </svg>
         </button>
         <ol class="steps" aria-label="Booking steps">
-          <For each={STEPS}>
+          <For each={STEPS[flow()]}>
             {(step) => (
               <li
                 class="step"
-                aria-current={step.n === STEP_OF[stage()] ? "step" : undefined}
-                data-later={step.n > STEP_OF[stage()]! ? "" : undefined}
+                aria-current={step.n === stepOf(stage()) ? "step" : undefined}
+                data-later={step.n > stepOf(stage())! ? "" : undefined}
               >
-                <Show when={step.n < STEP_OF[stage()]!} fallback={`${step.n} ${step.label}`}>
+                <Show when={step.n < stepOf(stage())!} fallback={`${step.n} ${step.label}`}>
                   <button class="step-link" onClick={() => goToStep(step.n)}>
                     {step.n} {step.label}
                   </button>
@@ -251,7 +359,42 @@ function App() {
       <Show when={stage() === "venue"}>
         <LandingInfo onSignUp={() => setSheet("signup")} onFind={() => venueControls?.find()} />
       </Show>
-      <Show when={stage() === "bloc" && booking()} keyed>
+      <Show when={stage() === "bloc" && flow() === "primary" && booking()} keyed>
+        {(b) => (
+          <LogoSpotStep
+            venue={b.venue}
+            wall={b.wall}
+            collapsed={editingVenue()}
+            initial={untrack(() => {
+              const s = spot()
+              const m = mark()
+              return s && m ? { mark: m, spotId: s.spotId } : undefined
+            })}
+            onConfirm={startHold}
+            onContinue={(next) => {
+              setSpot({ name: next.name, spotId: next.spotId })
+              setMark(next.mark)
+              go("business")
+            }}
+            onSave={save}
+          />
+        )}
+      </Show>
+      <Show when={stage() === "business" && flow() === "primary" && spot() && mark() ? true : false}>
+        <DetailsTermStep
+          initial={untrack(() => {
+            const b = business()
+            return b ? { details: b, termId: bloc()?.term.id ?? null } : undefined
+          })}
+          onContinue={(next) => {
+            setBloc({ ...spot()!, term: next.term })
+            setBusiness({ ...next.details, ...mark()! })
+            go("review")
+          }}
+          onSave={save}
+        />
+      </Show>
+      <Show when={stage() === "bloc" && flow() === "alt" && booking()} keyed>
         {(b) => (
           <BlocStep
             venue={b.venue}
@@ -269,7 +412,7 @@ function App() {
           />
         )}
       </Show>
-      <Show when={stage() === "business" && bloc()}>
+      <Show when={stage() === "business" && flow() === "alt" && bloc()}>
         {(b) => (
           <BusinessStep
             blocName={b().name}
@@ -278,7 +421,7 @@ function App() {
               setBusiness(next)
               go("review")
             }}
-            onSave={() => (signedIn() ? restart() : setSheet("save"))}
+            onSave={save}
           />
         )}
       </Show>
@@ -297,6 +440,15 @@ function App() {
           bloc={bloc()!}
           paidOn={paidOn()}
           onDone={restart}
+        />
+      </Show>
+      <Show when={stage() === "account"}>
+        <Account
+          draft={draftSummary()}
+          booked={booked()}
+          onResume={resume}
+          onFind={findFromAccount}
+          onClose={restart}
         />
       </Show>
       <AccountSheet
