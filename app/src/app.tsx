@@ -10,6 +10,7 @@ import { Confirmation, type BookedBloc } from "./confirmation"
 import { easeOut } from "./motion-prefs"
 import { LandingInfo } from "./landing"
 import { OpenQuestions, type QuestionScreen } from "./open-questions"
+import { ProcessView, type ProcessContext } from "./process-view"
 import { setSignedIn, signedIn } from "./session"
 import { ReviewStep } from "./review-step"
 import { VenuePicker } from "./venue-picker"
@@ -105,6 +106,21 @@ function App() {
     if (s === "bloc") return holdUntil() === null ? "spot" : "held"
     if (s === "business") return "business"
     return null
+  }
+
+  // Beside the phone: open questions, or earlier versions of what's on screen.
+  const [sideView, setSideView] = createSignal<"process" | "questions">("questions")
+  const processContext = (): ProcessContext => {
+    const b = booking()
+    const open = b?.wall.spotsOpen ?? 0
+    return {
+      venue: b?.venue.name ?? "Rogers Centre",
+      wall: b?.wall.location ?? "North concourse",
+      spotsOpen: open === 0 ? "Sold out" : `${open} ${open === 1 ? "spot" : "spots"} open`,
+      spot: spot()?.name ?? bloc()?.name ?? null,
+      steps: STEPS[flow()],
+      current: stepOf(stage()),
+    }
   }
 
   // Swap the page around the venue card, then slide the card from where it was to where it lands.
@@ -309,7 +325,17 @@ function App() {
           <button onClick={() => goHome(qr ?? { venueId: "rogers-centre", wallId: "1" })}>QR Home</button>
           <button onClick={autofill}>Autofill</button>
         </nav>
-        <OpenQuestions screen={questionScreen()} />
+        <Show when={sideView() === "questions"} fallback={<ProcessView ctx={processContext()} />}>
+          <OpenQuestions screen={questionScreen()} />
+        </Show>
+        <div class="view-toggle" role="group" aria-label="Beside the phone">
+          <button aria-pressed={sideView() === "process" ? "true" : "false"} onClick={() => setSideView("process")}>
+            Process
+          </button>
+          <button aria-pressed={sideView() === "questions" ? "true" : "false"} onClick={() => setSideView("questions")}>
+            Questions
+          </button>
+        </div>
       </Portal>
       <Show when={stage() === "venue"}>
         <header class="top-bar wordmark">

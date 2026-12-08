@@ -168,7 +168,7 @@ function DetailsStep(props: {
         <div ref={foldRef("details")} class="step-fold" inert={phase() !== "details"}>
           <div class="step-body">
             <DetailsFields details={details} />
-            <Button class="continue" disabled={!details.valid()} focusableWhenDisabled onClick={() => moveTo("logo")}>
+            <Button class="continue details-next" disabled={!details.valid()} focusableWhenDisabled onClick={() => moveTo("logo")}>
               Next
             </Button>
           </div>
