@@ -20,6 +20,7 @@ import {
 } from "@ui-sdk/solid/segmented-control"
 import { animate, stagger } from "motion"
 import { createEffect, createSignal, createUniqueId, For, onCleanup, Show } from "solid-js"
+import { easeOut, pause, reducedMotion } from "./motion-prefs"
 import { findVenue, spotsOpen, venues, type Venue } from "./venues"
 
 type View = "walls" | "map"
@@ -28,6 +29,13 @@ type VenuePickerProps = {
   defaultVenueId?: string
   defaultWallId?: string
   fromQr?: boolean
+  /** Shown as the booking's "1 Venue" row instead of the search. */
+  folded?: boolean
+  cardRef?: (el: HTMLDivElement) => void
+  /** Called once a wall is picked and the card has folded. */
+  onWallPicked?: (venueId: string, wallId: string) => void
+  /** Called by Change on the folded row; resolves once the page is ready to unfold. */
+  onUnfold?: () => Promise<void>
 }
 
 const NEARBY_KM = 50
@@ -39,12 +47,6 @@ const elsewhere = venues.filter((venue) => venue.distanceKm > NEARBY_KM).sort(by
 const venueName = (id: string) => findVenue(id)?.name ?? id
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`
 const areasOf = (venue: Venue) => [...new Set(venue.walls.map((wall) => wall.area))]
-
-const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)")
-const easeOut = (ms: number) => ({
-  duration: reducedMotion.matches ? 0 : ms / 1000,
-  ease: "easeOut" as const,
-})
 
 const LIST_SHUT = "inset(0px -24px 100% -24px)"
 const LIST_OPEN = "inset(0px -24px -24px -24px)"
@@ -116,7 +118,43 @@ function VenuePicker(props: VenuePickerProps) {
     search.setOpen(true)
   }
 
-  const expanded = () => Boolean(venue() && !fromQr())
+  const expanded = () => Boolean(venue() && !fromQr() && !props.folded)
+
+  // Picking a wall folds the card: the section fades, the body closes, then the bar's contents go.
+  const fold = async () => {
+    lift(false)
+    await animate(body.firstElementChild as HTMLElement, { opacity: 0 }, easeOut(120))
+    await animate(body, { height: [`${body.offsetHeight}px`, "0px"] }, easeOut(250))
+    const bits = [...(bar()?.children ?? [])] as HTMLElement[]
+    await animate(bits, { opacity: 0 }, easeOut(120))
+  }
+
+  const pickWall = async (id: string | null) => {
+    setWallId(id)
+    const v = venueId()
+    if (!id || !v || !props.onWallPicked) return
+    await pause(150)
+    await fold()
+    props.onWallPicked(v, id)
+  }
+
+  const unfold = async () => {
+    await props.onUnfold?.()
+    setWallId(null)
+    change()
+  }
+
+  // The folded row's contents fade in once the page has swapped around it.
+  let wasFolded = Boolean(props.folded)
+  createEffect(
+    () => Boolean(props.folded),
+    (folded) => {
+      if (folded && !wasFolded) {
+        animate([...(bar()?.children ?? [])] as HTMLElement[], { opacity: [0, 1] }, easeOut(200))
+      }
+      wasFolded = folded
+    },
+  )
 
   // The picked venue's name flies from the list up into the search field; its details fade out.
   let flight: PromiseLike<unknown> | undefined
@@ -182,6 +220,7 @@ function VenuePicker(props: VenuePickerProps) {
       animate(body, { height: [from, "0px"] }, easeOut(250))
       return
     }
+    animate(body.firstElementChild as HTMLElement, { opacity: 1 }, { duration: 0 })
     const cards = [...body.querySelectorAll<HTMLElement>(".wall-card")]
     const rest = [...body.querySelectorAll<HTMLElement>(".venue-card-inner > *")].filter(
       (el) => !el.classList.contains("wall-cards"),
@@ -218,6 +257,7 @@ function VenuePicker(props: VenuePickerProps) {
   // a press outside it, or tabbing out of it lowers it.
   let raised = false
   const lift = (next: boolean) => {
+    if (next && props.folded) return
     if (next === raised) return
     raised = next
     animate(
@@ -283,26 +323,42 @@ function VenuePicker(props: VenuePickerProps) {
       >
         <ComboboxLabel class="visually-hidden">Venue</ComboboxLabel>
         <div
-          ref={card}
+          ref={(el) => {
+            card = el
+            props.cardRef?.(el)
+          }}
           class="venue-card"
           data-open={open() ? "" : undefined}
           data-expanded={expanded() ? "" : undefined}
         >
           <div ref={setBar} class="venue-bar">
-            <SearchIcon />
-            <div class="venue-bar-text">
-              <ComboboxInput
-                class="venue-input"
-                placeholder="Search venues or cities"
-              />
-              <Show when={!open() && meta()}>
-                <span class="hint">{meta()}</span>
+            <Show
+              when={!props.folded}
+              fallback={
+                <>
+                  <span class="step-num">1</span>
+                  <span class="venue-bar-text">
+                    <span class="step-title">Venue</span>
+                    <span class="hint">{venue()?.name}</span>
+                  </span>
+                  <Button class="text-button" onClick={unfold}>
+                    Change
+                  </Button>
+                </>
+              }
+            >
+              <SearchIcon />
+              <div class="venue-bar-text">
+                <ComboboxInput class="venue-input" placeholder="Search venues or cities" />
+                <Show when={!open() && meta()}>
+                  <span class="hint">{meta()}</span>
+                </Show>
+              </div>
+              <Show when={venue() && !open()}>
+                <Button class="text-button" onClick={change}>
+                  Change
+                </Button>
               </Show>
-            </div>
-            <Show when={venue() && !open()}>
-              <Button class="text-button" onClick={change}>
-                Change
-              </Button>
             </Show>
           </div>
           <div ref={body} class="venue-card-body">
@@ -341,7 +397,7 @@ function VenuePicker(props: VenuePickerProps) {
                   class="wall-cards"
                   aria-labelledby="pick-wall-label"
                   value={wallId()}
-                  onValueChange={(next) => setWallId(next)}
+                  onValueChange={(next) => void pickWall(next)}
                 >
                   <For each={shownWalls()}>
                     {(w) => {

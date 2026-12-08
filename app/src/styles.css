@@ -30,7 +30,8 @@ body { font-family: system-ui, sans-serif; max-width: 393px; margin: 0 auto; pad
 
 .placeholder-img { display: block; border: 1px solid; }
 .thumb { width: 32px; height: 32px; flex: none; }
-.iso { height: 120px; display: grid; place-items: center; background: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)), linear-gradient(to bottom right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
+.x-box, .iso { background: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)), linear-gradient(to bottom right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
+.iso { height: 120px; display: grid; place-items: center; }
 .iso > span { background: #fff; padding: 0 4px; font-size: 12px; }
 .plan { height: 160px; }
 
@@ -45,6 +46,45 @@ body { font-family: system-ui, sans-serif; max-width: 393px; margin: 0 auto; pad
 .radio-indicator::before { content: "●"; }
 
 button:not([data-slot="radio"]) { font: inherit; color: #000; background: #fff; border: 1px solid #000; border-radius: 0; padding: 6px 12px; }
-button:not([data-slot="radio"], :disabled):hover { background: #000; color: #fff; }
+button:not([data-slot="radio"], :disabled, [data-disabled]):hover { background: #000; color: #fff; }
 
-button:not(:disabled), label:has([data-slot="radio"]:not([data-disabled])), .venue-option { cursor: pointer; }
+button:not(:disabled, [data-disabled]), label:has([data-slot="radio"]:not([data-disabled])), .venue-option { cursor: pointer; }
+
+button[data-disabled] { color: #999; border-color: #999; }
+.center { text-align: center; }
+
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.step { border: 1px solid; padding: 8px 2px; text-align: center; font-size: 13px; }
+.step[aria-current] { border-width: 2px; padding: 7px 1px; font-weight: bold; }
+
+.step-card { border: 1px solid; }
+.step-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.step-num { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border: 1px solid; font-size: 13px; }
+.step-title { margin: 0; font-size: 16px; font-weight: bold; }
+.step-body { display: flex; flex-direction: column; gap: 16px; padding: 0 14px 14px; }
+.step-fold { overflow: hidden; }
+
+.wall-frame { display: flex; flex-direction: column; gap: 8px; border: 1px solid; padding: 10px; }
+.spot-grid { display: grid; grid-template-columns: 12px repeat(6, 1fr); gap: 6px; }
+.axis { display: grid; place-items: center; font-size: 10px; color: #555; }
+.spot { all: unset; box-sizing: border-box; display: grid; place-items: center; aspect-ratio: 1; border: 1px solid; font-size: 10px; cursor: pointer; }
+.spot[data-disabled] { color: #555; cursor: default; }
+.spot:not([data-disabled]):hover { background: #f2f2f2; }
+.spot[data-checked] { border-width: 2px; font-weight: bold; }
+.spot:focus-visible { outline: 1px dashed; outline-offset: 2px; }
+.bloc-summary { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid; padding-top: 14px; }
+.tick-button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; }
+
+.term-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-items: end; }
+.term-card { position: relative; display: flex; flex-direction: column; gap: 12px; border: 1px solid; padding: 10px; }
+.term-card:hover { background: #f2f2f2; }
+.term-card:has([data-checked]) { box-shadow: inset 0 0 0 1px; }
+.term-card:has(:focus-visible) { outline: 1px dashed; outline-offset: -5px; }
+.term-badge { margin: -10px -10px 0; border-bottom: 1px solid; padding: 4px; text-align: center; font-size: 11px; font-weight: bold; }
+.term-text { display: flex; flex-direction: column; }
+.term-price { font-size: 18px; }
+.term-pick { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.tick-box { display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid; }
+.tick-box .icon { width: 12px; height: 12px; }
+.term-note { margin: 0; border: 1px solid; padding: 10px; font-size: 13px; }
+.continue { width: 100%; padding: 12px; }

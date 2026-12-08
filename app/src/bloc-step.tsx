@@ -1,0 +1,242 @@
+import { Button } from "@ui-sdk/solid/button"
+import { Radio, RadioGroup } from "@ui-sdk/solid/radio"
+import { animate, stagger } from "motion"
+import { createMemo, createSignal, For, Show } from "solid-js"
+import { easeOut } from "./motion-prefs"
+import {
+  BIG_AD,
+  fileOf,
+  rankOf,
+  spotName,
+  spotsOf,
+  WALL_COLS,
+  WALL_ROWS,
+  type Venue,
+  type Wall,
+} from "./venues"
+
+type Term = { id: string; label: string; months: number; price: number; best?: boolean }
+
+const TERMS: Term[] = [
+  { id: "1m", label: "1 month", months: 1, price: 150 },
+  { id: "3m", label: "3 months", months: 3, price: 420 },
+  { id: "6m", label: "6 months", months: 6, price: 780, best: true },
+]
+
+const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1)
+
+// Installs happen on the 1st of each month, so every term starts on the next one.
+const now = new Date()
+const installDate = new Date(now.getFullYear(), now.getMonth() + 1, 1)
+const termEnd = (months: number) =>
+  new Date(installDate.getFullYear(), installDate.getMonth() + months, 0)
+const shortDate = (date: Date) => date.toLocaleDateString(undefined, { month: "short", day: "numeric" })
+const longDate = (date: Date) =>
+  date.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })
+
+function TickIcon() {
+  return (
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </svg>
+  )
+}
+
+// Open or close a fold by animating its height to its contents', or to nothing.
+const openFold = (el: HTMLElement) => {
+  const to = (el.firstElementChild as HTMLElement).offsetHeight
+  return animate(el, { height: [`${el.offsetHeight}px`, `${to}px`] }, easeOut(250)).then(() => {
+    el.style.height = "auto"
+  })
+}
+const closeFold = (el: HTMLElement) =>
+  animate(el, { height: [`${el.offsetHeight}px`, "0px"] }, easeOut(250))
+
+// Step 2 of booking: pick a spot on the wall, confirm it, then pick a term.
+function BlocStep(props: { venue: Venue; wall: Wall }) {
+  const spots = createMemo(() => spotsOf(props.wall, `${props.venue.id}/${props.wall.id}`))
+  const [spotId, setSpotId] = createSignal<string | null>(null)
+  const [confirmed, setConfirmed] = createSignal(false)
+  const [termId, setTermId] = createSignal<string | null>(null)
+  const spot = () => spots().find((s) => s.id === spotId())
+  const ready = () => confirmed() && termId() !== null
+  let spotFold!: HTMLDivElement
+  let termFold!: HTMLDivElement
+
+  const appear = (el: HTMLElement) => animate(el, { opacity: [0, 1], y: [6, 0] }, easeOut(200))
+
+  // The spot section folds into its header, then the term section opens and its cards stagger in.
+  const confirm = async () => {
+    await closeFold(spotFold)
+    setConfirmed(true)
+    const cards = [...termFold.querySelectorAll<HTMLElement>(".term-card")]
+    const note = termFold.querySelector<HTMLElement>(".term-note")!
+    for (const el of [...cards, note]) el.style.opacity = "0"
+    await openFold(termFold)
+    await animate(cards, { opacity: [0, 1], y: [12, 0] }, { ...easeOut(250), delay: stagger(0.06) })
+    animate(note, { opacity: [0, 1] }, easeOut(200))
+  }
+
+  const changeSpot = async () => {
+    setConfirmed(false)
+    await closeFold(termFold)
+    await openFold(spotFold)
+  }
+
+  return (
+    <>
+      <section class="step-card bloc-section" aria-labelledby="spot-title">
+        <div class="step-head">
+          <span class="step-num">2</span>
+          <span class="venue-bar-text">
+            <h2 id="spot-title" class="step-title">
+              Select a spot
+            </h2>
+            <Show when={confirmed() && spot()}>
+              {(s) => (
+                <span ref={appear} class="hint">
+                  Bloc {spotName(s())}
+                </span>
+              )}
+            </Show>
+          </span>
+          <Show when={confirmed()}>
+            <Button class="text-button" onClick={changeSpot}>
+              Change
+            </Button>
+          </Show>
+        </div>
+        <div ref={spotFold} class="step-fold" inert={confirmed()}>
+          <div class="step-body">
+            <div class="wall-frame">
+              <span class="hint">{props.wall.location}</span>
+              <RadioGroup
+                class="spot-grid"
+                aria-labelledby="spot-title"
+                value={spotId()}
+                onValueChange={(next) => setSpotId(next)}
+              >
+                <span
+                  class="placeholder-img x-box"
+                  aria-hidden="true"
+                  style={{
+                    "grid-row": `${BIG_AD.row} / span ${BIG_AD.rows}`,
+                    "grid-column": `${BIG_AD.col + 1} / span ${BIG_AD.cols}`,
+                  }}
+                />
+                <For each={range(WALL_ROWS)}>
+                  {(row) => (
+                    <span class="axis" aria-hidden="true" style={{ "grid-row": `${row}`, "grid-column": "1" }}>
+                      {rankOf(row)}
+                    </span>
+                  )}
+                </For>
+                <For each={range(WALL_COLS)}>
+                  {(col) => (
+                    <span
+                      class="axis"
+                      aria-hidden="true"
+                      style={{ "grid-row": `${WALL_ROWS + 1}`, "grid-column": `${col + 1}` }}
+                    >
+                      {fileOf(col)}
+                    </span>
+                  )}
+                </For>
+                <For each={spots()}>
+                  {(s) => (
+                    <Radio
+                      value={s.id}
+                      class="spot"
+                      disabled={s.taken}
+                      aria-label={`${spotName(s)}${s.taken ? ", taken" : ""}`}
+                      style={{ "grid-row": `${s.row}`, "grid-column": `${s.col + 1}` }}
+                    >
+                      {s.taken ? "Taken" : spotId() === s.id ? "You" : ""}
+                    </Radio>
+                  )}
+                </For>
+              </RadioGroup>
+            </div>
+            <Show when={spot()}>
+              {(s) => (
+                <div ref={appear} class="bloc-summary">
+                  <strong>Bloc {spotName(s())}</strong>
+                  <Button class="tick-button" aria-label={`Confirm bloc ${spotName(s())}`} onClick={confirm}>
+                    <TickIcon />
+                  </Button>
+                </div>
+              )}
+            </Show>
+          </div>
+        </div>
+      </section>
+
+      <section class="step-card bloc-section" aria-labelledby="term-title">
+        <div class="step-head">
+          <span class="step-num">3</span>
+          <span class="venue-bar-text">
+            <h2 id="term-title" class="step-title">
+              Select a term
+            </h2>
+            <Show when={!confirmed()}>
+              <span class="hint">Pick a spot first</span>
+            </Show>
+          </span>
+        </div>
+        <div
+          ref={(el) => {
+            termFold = el
+            el.style.height = "0px"
+          }}
+          class="step-fold"
+          inert={!confirmed()}
+        >
+          <div class="step-body">
+            <RadioGroup
+              class="term-cards"
+              aria-labelledby="term-title"
+              value={termId()}
+              onValueChange={(next) => setTermId(next)}
+            >
+              <For each={TERMS}>
+                {(term) => (
+                  <label class="term-card">
+                    <Show when={term.best}>
+                      <span class="term-badge">Best value</span>
+                    </Show>
+                    <span class="term-text">
+                      <strong>{term.label}</strong>
+                      <strong class="term-price">${term.price}</strong>
+                      <span class="hint">
+                        {shortDate(installDate)} – {shortDate(termEnd(term.months))}
+                      </span>
+                    </span>
+                    <span class="term-pick" aria-hidden="true">
+                      <span class="tick-box">
+                        <Show when={termId() === term.id}>
+                          <TickIcon />
+                        </Show>
+                      </span>
+                      {termId() === term.id ? "Selected" : "Select"}
+                    </span>
+                    <Radio value={term.id} class="radio visually-hidden" aria-label={term.label} />
+                  </label>
+                )}
+              </For>
+            </RadioGroup>
+            <p class="term-note">
+              Installs happen monthly. Your term starts {longDate(installDate)}.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <Button class="continue bloc-section" disabled={!ready()} focusableWhenDisabled>
+        Continue
+      </Button>
+      <p class="hint center bloc-section">Your spot is held for 10 minutes once selected</p>
+    </>
+  )
+}
+
+export { BlocStep }

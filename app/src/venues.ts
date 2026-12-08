@@ -74,9 +74,48 @@ const venues: Venue[] = [
   },
 ]
 
+type Spot = { id: string; row: number; col: number; taken: boolean }
+
+const WALL_ROWS = 4
+const WALL_COLS = 6
+// A large ad already on every wall covers these cells (rows 1-3, columns 3-4).
+const BIG_AD = { row: 1, col: 3, rows: 3, cols: 2 }
+
+const underBigAd = (row: number, col: number) =>
+  row >= BIG_AD.row &&
+  row < BIG_AD.row + BIG_AD.rows &&
+  col >= BIG_AD.col &&
+  col < BIG_AD.col + BIG_AD.cols
+
+// Mock layout: the same seed always takes the same spots, leaving `spotsOpen` free.
+function spotsOf(wall: Wall, seed: string): Spot[] {
+  const spots: Spot[] = []
+  for (let row = 1; row <= WALL_ROWS; row++) {
+    for (let col = 1; col <= WALL_COLS; col++) {
+      if (!underBigAd(row, col)) spots.push({ id: `${row}-${col}`, row, col, taken: false })
+    }
+  }
+  let hash = [...seed].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
+  const order = spots.map((spot) => {
+    hash = (hash * 1103515245 + 12345) >>> 0
+    return { spot, key: hash }
+  })
+  order.sort((a, b) => a.key - b.key)
+  const taken = Math.max(0, spots.length - wall.spotsOpen)
+  for (const { spot } of order.slice(0, taken)) spot.taken = true
+  return spots
+}
+
+const FILES = "abcdefgh"
+
+// Chess-style names: files a, b, c… left to right, ranks 1, 2, 3… from the bottom row up.
+const fileOf = (col: number) => FILES[col - 1]
+const rankOf = (row: number) => WALL_ROWS - row + 1
+const spotName = (spot: Spot) => `${fileOf(spot.col)}${rankOf(spot.row)}`
+
 const spotsOpen = (venue: Venue) => venue.walls.reduce((sum, wall) => sum + wall.spotsOpen, 0)
 
 const findVenue = (id: string | null | undefined) => venues.find((venue) => venue.id === id)
 
-export { findVenue, spotsOpen, venues }
-export type { Venue, Wall }
+export { BIG_AD, fileOf, findVenue, rankOf, spotName, spotsOf, spotsOpen, venues, WALL_COLS, WALL_ROWS }
+export type { Spot, Venue, Wall }
