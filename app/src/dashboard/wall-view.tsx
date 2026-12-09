@@ -11,53 +11,20 @@ const LEGEND: BlocStatus[] = ["open", "review", "approved", "installed", "remova
 
 export function WallView(props: { id: string }) {
   const wall = () => findWall(props.id)
-  const [panel, setPanel] = createSignal<PanelState>(null)
+  // The open panel belongs to one wall, so moving to another wall starts with none.
+  const [opened, setOpened] = createSignal<{ id: string; panel: PanelState }>({ id: props.id, panel: null })
+  const panel = () => (opened().id === props.id ? opened().panel : null)
+  const setPanel = (next: PanelState) => setOpened({ id: props.id, panel: next })
   return (
     <Show when={wall()} fallback={<p class="page">That wall doesn't exist. <a href="#/walls">Back to Walls</a></p>}>
       {(w) => (
-        <div class="with-panel" data-open={panel() ? "" : undefined}>
-          <main class="page wall-page">
+        <div class="wall-layout">
+          <main class="wall-main">
             <a class="back-link" href="#/walls">
               ← Walls
             </a>
-            <div class="wall-head">
-              <h1 class="page-title">{w().name}</h1>
-              <Show when={w().state === "draft"}>
-                <span class="pill">Draft</span>
-              </Show>
-              <div class="wall-actions">
-                <Show
-                  when={w().state === "draft"}
-                  fallback={
-                    <Button aria-pressed={panel()?.kind === "settings" ? "true" : "false"} onClick={() => setPanel({ kind: "settings" })}>
-                      <Lock /> Wall settings
-                    </Button>
-                  }
-                >
-                  <Button onClick={() => setPanel({ kind: "settings" })}>Edit wall</Button>
-                  <Button
-                    class="strong"
-                    data-primary=""
-                    disabled={!(w().checks.measurements && w().checks.layout)}
-                    onClick={() => {
-                      updateWall(w().id, { state: "live", edited: `You · ${today()}` })
-                      setPanel(null)
-                    }}
-                  >
-                    Publish
-                  </Button>
-                </Show>
-              </div>
-            </div>
-
-            <Show when={w().state === "draft"} fallback={<LiveSummary wall={w()} />}>
-              <Checks wall={w()} />
-            </Show>
-
             <div class="wall-frame">
-              <span class="hint">
-                {[w().name, w().location].filter(Boolean).join(" · ")}
-              </span>
+              <span class="hint">{[w().name, w().location].filter(Boolean).join(" · ")}</span>
               <BrickMap
                 wall={w()}
                 bare={w().state === "draft"}
@@ -65,45 +32,84 @@ export function WallView(props: { id: string }) {
                 onSelect={(code) => setPanel({ kind: "bloc", code })}
               />
             </div>
-            <Show when={w().state === "draft"}>
+            <Show
+              when={w().state === "draft"}
+              fallback={
+                <ul class="legend">
+                  <For each={LEGEND}>
+                    {(status) => (
+                      <li>
+                        <span class="swatch-brick" data-status={status} aria-hidden="true" />
+                        {STATUS_LABEL[status]}
+                      </li>
+                    )}
+                  </For>
+                </ul>
+              }
+            >
               <p class="hint">All {blocCount(w())} Blocs open once published</p>
             </Show>
           </main>
 
-          <Switch>
-            <Match when={panel()?.kind === "settings"}>
-              <WallSettings wall={w()} onClose={() => setPanel(null)} />
-            </Match>
-            <Match when={panel()?.kind === "bloc" && (panel() as { code: string })}>
-              {(p) => <BlocDetail wall={w()} code={p().code} onClose={() => setPanel(null)} />}
-            </Match>
-          </Switch>
+          {/* Everything about the wall sits beside it; settings and Bloc detail open underneath. */}
+          <aside class="wall-side">
+            <div class="wall-head">
+              <h1 class="page-title">{w().name}</h1>
+              <Show when={w().state === "draft"}>
+                <span class="pill">Draft</span>
+              </Show>
+            </div>
+            <div class="wall-actions">
+              <Show
+                when={w().state === "draft"}
+                fallback={
+                  <Button aria-pressed={panel()?.kind === "settings" ? "true" : "false"} onClick={() => setPanel({ kind: "settings" })}>
+                    <Lock /> Wall settings
+                  </Button>
+                }
+              >
+                <Button onClick={() => setPanel({ kind: "settings" })}>Edit wall</Button>
+                <Button
+                  class="strong"
+                  data-primary=""
+                  disabled={!(w().checks.measurements && w().checks.layout)}
+                  onClick={() => {
+                    updateWall(w().id, { state: "live", edited: `You · ${today()}` })
+                    setPanel(null)
+                  }}
+                >
+                  Publish
+                </Button>
+              </Show>
+            </div>
+
+            <Show when={w().state === "draft"} fallback={<Stats wall={w()} />}>
+              <Checks wall={w()} />
+            </Show>
+
+            <Switch>
+              <Match when={panel()?.kind === "settings"}>
+                <WallSettings wall={w()} onClose={() => setPanel(null)} />
+              </Match>
+              <Match when={panel()?.kind === "bloc" && (panel() as { code: string })}>
+                {(p) => <BlocDetail wall={w()} code={p().code} onClose={() => setPanel(null)} />}
+              </Match>
+            </Switch>
+          </aside>
         </div>
       )}
     </Show>
   )
 }
 
-function LiveSummary(props: { wall: Wall }) {
+function Stats(props: { wall: Wall }) {
   const t = () => totals(props.wall)
   return (
-    <>
-      <div class="stats">
-        <Stat label="On the wall" value={t().installed} />
-        <Stat label="Approved, awaiting install" value={t().approved} />
-        <Stat label="Open" value={t().open} />
-      </div>
-      <ul class="legend">
-        <For each={LEGEND}>
-          {(status) => (
-            <li>
-              <span class="swatch-brick" data-status={status} aria-hidden="true" />
-              {STATUS_LABEL[status]}
-            </li>
-          )}
-        </For>
-      </ul>
-    </>
+    <div class="stats">
+      <Stat label="On the wall" value={t().installed} />
+      <Stat label="Approved, awaiting install" value={t().approved} />
+      <Stat label="Open" value={t().open} />
+    </div>
   )
 }
 
