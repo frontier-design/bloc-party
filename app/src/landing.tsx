@@ -16,7 +16,7 @@ const HOW = [
 
 const FAQ = [
   {
-    q: "What is Bloc Party?",
+    q: "What is Blocparty?",
     a: "A way to put your business's logo on a wall at a stadium or venue near you.",
   },
   { q: "How long does a term last?", a: "1, 3 or 6 months. Installs happen on the 1st of each month." },
@@ -104,7 +104,7 @@ function LandingInfo(props: { onSignUp: () => void; onFind: () => void }) {
       </Button>
 
       <footer class="site-footer hint landing-section">
-        © Bloc Party · <button class="link-button">Terms</button> · <button class="link-button">Privacy</button>
+        © Blocparty · <button class="link-button">Terms</button> · <button class="link-button">Privacy</button>
       </footer>
     </>
   )

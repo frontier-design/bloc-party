@@ -339,7 +339,7 @@ function App() {
       </Portal>
       <Show when={stage() === "venue"}>
         <header class="top-bar wordmark">
-          <h1 class="wordmark-title">BLOC PARTY</h1>
+          <h1 class="wordmark-title">BLOCPARTY</h1>
           <Show when={signedIn()}>
             <button class="account-button" onClick={() => go("account")}>
               Account
@@ -350,8 +350,8 @@ function App() {
       <Show when={showsSteps()}>
         {/* The wordmark takes you home; the booking is kept so home can pick it back up. */}
         <div class="top-bar step-bar">
-          <button class="logo-button" aria-label="Bloc Party home, saves your booking" onClick={saveForLater}>
-            BLOC PARTY
+          <button class="logo-button" aria-label="Blocparty home, saves your booking" onClick={saveForLater}>
+            BLOCPARTY
           </button>
           <Show when={!signedIn()}>
             <button class="account-button save-top" onClick={() => setSheet("signup")}>

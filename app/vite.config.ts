@@ -1,8 +1,21 @@
 import solid from "@solidjs/vite-plugin"
 import { defineConfig } from "vite"
 
+// Absolute paths to each page, without needing Node types here.
+const page = (path: string) => decodeURIComponent(new URL(path, import.meta.url).pathname)
+
 export default defineConfig({
   plugins: [solid()],
   optimizeDeps: { exclude: ["@ui-sdk/core"] },
   server: { port: 5173, strictPort: true },
+  // One page each: / redirects, /app is the booking app, /dashboard is the venue panel.
+  build: {
+    rollupOptions: {
+      input: {
+        index: page("index.html"),
+        app: page("app/index.html"),
+        dashboard: page("dashboard/index.html"),
+      },
+    },
+  },
 })

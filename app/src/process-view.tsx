@@ -78,7 +78,7 @@ const ITEMS: Item[] = [
         </button>
       </div>),
       v("Renamed Register to Save", <div class="top-bar">
-        <button class="logo-button">BLOC PARTY</button>
+        <button class="logo-button">BLOCPARTY</button>
         <button class="account-button">Register</button>
       </div>),
     ],

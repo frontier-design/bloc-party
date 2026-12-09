@@ -2,25 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Bloc Party</title>
+    <title>Blocparty</title>
+    <!-- The booking app lives at /app; keep any QR query string on the way. -->
+    <script>location.replace("/app/" + location.search)</script>
   </head>
   <body>
-    <div class="phone"><div id="root"></div></div>
-    <script>
-      // Shrink the phone to fit a short window; never grow it past its real size.
-      // 50px covers the body padding and the outline around the frame.
-      const fitPhone = () => {
-        const phone = document.querySelector(".phone")
-        // On a real phone the app fills the screen, so there's nothing to shrink.
-        const mobile = matchMedia("(max-width: 600px)").matches
-        const zoom = mobile ? 1 : Math.min(1, (innerHeight - 50) / 852, (innerWidth - 50) / 393)
-        phone.style.zoom = zoom
-        document.documentElement.style.setProperty("--phone-zoom", zoom)
-      }
-      fitPhone()
-      addEventListener("resize", fitPhone)
-    </script>
-    <script type="module" src="/src/main.tsx"></script>
+    <a href="/app/">Blocparty</a> · <a href="/dashboard/">Dashboard</a>
   </body>
 </html>
