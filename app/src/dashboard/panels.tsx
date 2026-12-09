@@ -7,14 +7,16 @@ import { AFFILIATIONS, blocAt, blocCount, COLOURS, PATTERNS, STATUS_LABEL, today
 import { ChoiceField, Lock, Rows, Swatch, TextField } from "./fields"
 import { createWallForm, patchOf } from "./form"
 
-function Panel(props: { title: string; onClose: () => void; children: JSX.Element }) {
+function Panel(props: { title: string; onClose?: () => void; children: JSX.Element }) {
   return (
     <aside class="panel" aria-label={props.title}>
       <div class="panel-head">
         <h2 class="panel-title">{props.title}</h2>
-        <Button class="icon-button" aria-label="Close" onClick={props.onClose}>
-          ×
-        </Button>
+        <Show when={props.onClose}>
+          <Button class="icon-button" aria-label="Close" onClick={props.onClose}>
+            ×
+          </Button>
+        </Show>
       </div>
       {props.children}
     </aside>
@@ -89,40 +91,42 @@ export function BlocDetail(props: { wall: Wall; code: string; onClose: () => voi
 
 // ---------- Wall settings ----------
 
-// Live walls: locked, read-only; a password unlocks editing and saving locks again.
-// Draft walls: nothing locks until the wall is published, so they open ready to edit.
-export function WallSettings(props: { wall: Wall; onClose: () => void }) {
-  const draft = props.wall.state === "draft"
-  const [mode, setMode] = createSignal<"locked" | "unlock" | "edit">(draft ? "edit" : "locked")
+// Always shown, read-only. Live walls are locked: a password unlocks editing and saving locks again.
+// Draft walls don't lock until they're published, so Edit needs no password.
+export function WallSettings(props: { wall: Wall }) {
+  const draft = () => props.wall.state === "draft"
+  const [mode, setMode] = createSignal<"locked" | "unlock" | "edit">("locked")
   const [password, setPassword] = createSignal("")
   const form = createWallForm(props.wall)
   const v = form.values
 
+  const edit = () => {
+    form.reset(props.wall)
+    setPassword("")
+    setMode("edit")
+  }
   const save = () => {
     updateWall(props.wall.id, { ...patchOf(v()), edited: `You · ${today()}` })
-    if (draft) props.onClose()
-    else setMode("locked")
+    setMode("locked")
   }
 
   return (
-    <Panel title="Wall settings" onClose={props.onClose}>
-      <Show when={!draft}>
-        <div class="lock-row">
-          <Lock open={mode() === "edit"} />
-          <strong>{mode() === "edit" ? "Editing" : "Locked"}</strong>
-          <Show when={mode() === "locked"}>
-            <Button class="lock-action" onClick={() => setMode("unlock")}>
-              Unlock
-            </Button>
-          </Show>
-        </div>
-      </Show>
+    <Panel title="Wall settings">
+      <div class="lock-row">
+        <Lock open={draft() || mode() === "edit"} />
+        <strong>{mode() === "edit" ? "Editing" : draft() ? "Locks when published" : "Locked"}</strong>
+        <Show when={mode() === "locked"}>
+          <Button class="lock-action" onClick={() => (draft() ? edit() : setMode("unlock"))}>
+            {draft() ? "Edit" : "Unlock"}
+          </Button>
+        </Show>
+      </div>
       <Show when={mode() === "unlock"}>
         <form
           class="unlock"
           onSubmit={(event) => {
             event.preventDefault()
-            if (password()) setMode("edit")
+            if (password()) edit()
           }}
         >
           <Field class="field">
@@ -208,9 +212,9 @@ export function WallSettings(props: { wall: Wall; onClose: () => void }) {
         </Section>
         <div class="panel-actions">
           <Button class="strong" data-primary="" onClick={save}>
-            {draft ? "Save" : "Save and lock"}
+            {draft() ? "Save" : "Save and lock"}
           </Button>
-          <Button onClick={() => (draft ? props.onClose() : setMode("locked"))}>Cancel</Button>
+          <Button onClick={() => setMode("locked")}>Cancel</Button>
         </div>
       </Show>
     </Panel>

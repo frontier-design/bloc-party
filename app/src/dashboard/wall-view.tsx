@@ -1,11 +1,10 @@
 import { Button } from "@ui-sdk/solid/button"
-import { createSignal, For, Match, Show, Switch } from "solid-js"
+import { createSignal, For, Show } from "solid-js"
 import { BrickMap } from "./brick-map"
 import { blocCount, findWall, STATUS_LABEL, today, totals, updateWall, type BlocStatus, type Wall } from "./data"
-import { Lock } from "./fields"
 import { BlocDetail, WallSettings } from "./panels"
 
-type PanelState = { kind: "bloc"; code: string } | { kind: "settings" } | null
+type PanelState = { kind: "bloc"; code: string } | null
 
 const LEGEND: BlocStatus[] = ["open", "review", "approved", "installed", "removal"]
 
@@ -28,7 +27,7 @@ export function WallView(props: { id: string }) {
               <BrickMap
                 wall={w()}
                 bare={w().state === "draft"}
-                selected={panel()?.kind === "bloc" ? (panel() as { code: string }).code : null}
+                selected={panel()?.code ?? null}
                 onSelect={(code) => setPanel({ kind: "bloc", code })}
               />
             </div>
@@ -59,16 +58,8 @@ export function WallView(props: { id: string }) {
                 <span class="pill">Draft</span>
               </Show>
             </div>
-            <div class="wall-actions">
-              <Show
-                when={w().state === "draft"}
-                fallback={
-                  <Button aria-pressed={panel()?.kind === "settings" ? "true" : "false"} onClick={() => setPanel({ kind: "settings" })}>
-                    <Lock /> Wall settings
-                  </Button>
-                }
-              >
-                <Button onClick={() => setPanel({ kind: "settings" })}>Edit wall</Button>
+            <Show when={w().state === "draft"}>
+              <div class="wall-actions">
                 <Button
                   class="strong"
                   data-primary=""
@@ -80,21 +71,21 @@ export function WallView(props: { id: string }) {
                 >
                   Publish
                 </Button>
-              </Show>
-            </div>
+              </div>
+            </Show>
 
             <Show when={w().state === "draft"} fallback={<Stats wall={w()} />}>
               <Checks wall={w()} />
             </Show>
 
-            <Switch>
-              <Match when={panel()?.kind === "settings"}>
-                <WallSettings wall={w()} onClose={() => setPanel(null)} />
-              </Match>
-              <Match when={panel()?.kind === "bloc" && (panel() as { code: string })}>
-                {(p) => <BlocDetail wall={w()} code={p().code} onClose={() => setPanel(null)} />}
-              </Match>
-            </Switch>
+            {/* A clicked Bloc takes the settings' place until it's closed. Keyed on the wall so its
+                settings start fresh. */}
+            <Show
+              when={panel()}
+              fallback={<For each={[w().id]}>{() => <WallSettings wall={w()} />}</For>}
+            >
+              {(p) => <BlocDetail wall={w()} code={p().code} onClose={() => setPanel(null)} />}
+            </Show>
           </aside>
         </div>
       )}

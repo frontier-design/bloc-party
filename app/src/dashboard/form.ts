@@ -83,5 +83,6 @@ export function createWallForm(from?: Wall) {
     }),
     ...patchOf(values()),
   }) as Wall
-  return { values, set, preview }
+  const reset = (wall: Wall) => setValues(valuesOf(wall))
+  return { values, set, preview, reset }
 }
