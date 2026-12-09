@@ -38,7 +38,6 @@ export function BlocDetail(props: { wall: Wall; code: string; onClose: () => voi
       <span class="pill">{STATUS_LABEL[bloc().status]}</span>
       <Show when={bloc().business}>
         <section class="panel-section">
-          <h3 class="eyebrow">Business</h3>
           <p class="strong">{bloc().business}</p>
           <p class="hint">
             {bloc().legal} · {bloc().category} · {bloc().website}
@@ -51,11 +50,9 @@ export function BlocDetail(props: { wall: Wall; code: string; onClose: () => voi
       <Switch>
         <Match when={bloc().status === "installed"}>
           <section class="panel-section">
-            <h3 class="eyebrow">Term</h3>
             <Rows pairs={[["Start", d().start], ["End", d().end], ["Renewal", "Saved card · renews automatically"]]} />
           </section>
           <section class="panel-section">
-            <h3 class="eyebrow">Install</h3>
             <Rows pairs={[["Installed", d().installed]]} />
             <div class="placeholder-img x-box mark-preview">
               <span class="preview-label">Install photo</span>
@@ -64,7 +61,6 @@ export function BlocDetail(props: { wall: Wall; code: string; onClose: () => voi
         </Match>
         <Match when={bloc().status === "review"}>
           <section class="panel-section">
-            <h3 class="eyebrow">Term</h3>
             <Rows pairs={[["Paid", d().paid], ["Decision due", d().due], ["Length", d().length]]} />
           </section>
           <Button class="wide strong" data-primary="">
@@ -74,13 +70,11 @@ export function BlocDetail(props: { wall: Wall; code: string; onClose: () => voi
         </Match>
         <Match when={bloc().status === "approved"}>
           <section class="panel-section">
-            <h3 class="eyebrow">Term</h3>
             <Rows pairs={[["Installs", d().install], ["Length", d().length]]} />
           </section>
         </Match>
         <Match when={bloc().status === "removal"}>
           <section class="panel-section">
-            <h3 class="eyebrow">Removal</h3>
             <Rows pairs={[["Term ended", d().ended], ["Remove by", d().remove], ["Removed by", "Fabricator"]]} />
           </section>
         </Match>
@@ -144,10 +138,10 @@ export function WallSettings(props: { wall: Wall }) {
         when={mode() === "edit"}
         fallback={
           <>
-            <Section title="Wall">
+            <Section>
               <Rows pairs={[["Name", props.wall.name], ["Location", props.wall.location]]} />
             </Section>
-            <Section title="Look">
+            <Section>
               <dl class="rows">
                 <div>
                   <dt>Wall colour</dt>
@@ -161,7 +155,7 @@ export function WallSettings(props: { wall: Wall }) {
                 </div>
               </dl>
             </Section>
-            <Section title="Layout">
+            <Section>
               <Rows
                 pairs={[
                   ["Rows", String(props.wall.rows)],
@@ -171,7 +165,7 @@ export function WallSettings(props: { wall: Wall }) {
                 ]}
               />
             </Section>
-            <Section title="Pricing">
+            <Section>
               <Rows
                 pairs={[
                   ["1 month", `$${props.wall.prices["1"]}`],
@@ -180,34 +174,34 @@ export function WallSettings(props: { wall: Wall }) {
                 ]}
               />
             </Section>
-            <Section title="Blocs">
+            <Section>
               <Rows pairs={[["Blocs on this wall", String(blocCount(props.wall))]]} />
             </Section>
             <p class="hint">Last edited by {props.wall.edited}</p>
           </>
         }
       >
-        <Section title="Wall">
+        <Section>
           <TextField inline label="Name" value={v().name} onChange={form.set("name")} />
           <TextField inline label="Location" value={v().location} onChange={form.set("location")} />
         </Section>
-        <Section title="Look">
+        <Section>
           <ChoiceField inline colour label="Wall colour" items={Object.keys(COLOURS)} value={v().colour} onChange={form.set("colour")} />
           <ChoiceField inline label="Affiliation" items={AFFILIATIONS} value={v().affiliation} onChange={form.set("affiliation")} />
         </Section>
-        <Section title="Layout">
+        <Section>
           <TextField inline numeric label="Rows" value={v().rows} onChange={form.set("rows")} />
           <TextField inline numeric label="Bricks per row" value={v().perRow} onChange={form.set("perRow")} />
           <TextField inline numeric label="Brick width" suffix="cm" value={v().brickWidth} onChange={form.set("brickWidth")} />
           <TextField inline numeric label="Brick height" suffix="cm" value={v().brickHeight} onChange={form.set("brickHeight")} />
           <ChoiceField inline label="Pattern" items={PATTERNS} value={v().pattern} onChange={(p) => form.set("pattern")(p as Wall["pattern"])} />
         </Section>
-        <Section title="Pricing">
+        <Section>
           <TextField inline numeric label="1 month" prefix="$" value={v().p1} onChange={form.set("p1")} />
           <TextField inline numeric label="3 months" prefix="$" value={v().p3} onChange={form.set("p3")} />
           <TextField inline numeric label="6 months" prefix="$" value={v().p6} onChange={form.set("p6")} />
         </Section>
-        <Section title="Blocs">
+        <Section>
           <Rows pairs={[["Blocs on this wall", String(blocCount(form.preview()))]]} />
         </Section>
         <div class="panel-actions">
@@ -221,10 +215,9 @@ export function WallSettings(props: { wall: Wall }) {
   )
 }
 
-function Section(props: { title: string; children: JSX.Element }) {
+function Section(props: { children: JSX.Element }) {
   return (
     <section class="panel-section">
-      <h3 class="eyebrow">{props.title}</h3>
       {props.children}
     </section>
   )

@@ -97,9 +97,9 @@ function Stats(props: { wall: Wall }) {
   const t = () => totals(props.wall)
   return (
     <div class="stats">
-      <Stat label="On the wall" value={t().installed} />
-      <Stat label="Approved, awaiting install" value={t().approved} />
-      <Stat label="Open" value={t().open} />
+      <Stat label="Approved" value={t().approved} />
+      <Stat label="Awaiting" value={t().review} />
+      <Stat label="Installed" value={t().installed} />
     </div>
   )
 }
@@ -120,7 +120,6 @@ function Checks(props: { wall: Wall }) {
   ] as const
   return (
     <section class="checks">
-      <h2 class="eyebrow">Before you can publish</h2>
       <ul class="progress">
         <For each={items()}>
           {([label, done]) => (
