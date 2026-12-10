@@ -18,12 +18,12 @@ export function Review(props: { wall: Wall; code: string }) {
     ["Category open", "Pass"],
     others().length ? [`Already on this wall · ${others().join(", ")}`, "Flag"] : ["Not on this wall yet", "Pass"],
   ]
-  // Approving can be undone for 8 seconds.
-  const approve = () => {
+  // Either decision can be undone for 8 seconds.
+  const choose = (decision: "Approved" | "Declined") => {
     const { wall, code } = props
     const before = blocAt(wall, code)
-    decide(wall, code, "Approved")
-    toaster(`Approved ${before.business} · ${code}`, {
+    decide(wall, code, decision)
+    toaster(`${decision} ${before.business} · ${code}`, {
       action: { label: "Undo", onAction: () => restoreBloc(wall.id, code, before) },
     })
   }
@@ -48,10 +48,10 @@ export function Review(props: { wall: Wall; code: string }) {
         <Timeline start={d().start ?? ""} end={d().end ?? ""} label={(d().length ?? "").split(" · ")[0]} />
       </section>
       <div class="review-actions">
-        <Button class="strong" data-primary="" onClick={approve}>
+        <Button class="strong" data-primary="" onClick={() => choose("Approved")}>
           Approve
         </Button>
-        <Button onClick={() => decide(props.wall, props.code, "Declined")}>Decline</Button>
+        <Button onClick={() => choose("Declined")}>Decline</Button>
       </div>
       <p class="hint">Declining refunds in full</p>
     </>
