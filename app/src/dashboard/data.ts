@@ -181,20 +181,7 @@ export const today = () => new Date().toLocaleDateString(undefined, { month: "sh
 export const slug = (name: string) =>
   `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "wall"}-${Date.now().toString(36)}`
 
-// ---------- Queue ----------
-
-export type Waiting = { wall: Wall; code: string; bloc: Bloc }
-export type Decision = { business: string; wall: string; code: string; decision: "Approved" | "Declined"; on: string }
-
-// Every mark awaiting approval, oldest payment first.
-export const queue = (): Waiting[] =>
-  walls()
-    .flatMap((wall) =>
-      Object.entries(wall.blocs)
-        .filter(([, bloc]) => bloc.status === "review")
-        .map(([code, bloc]) => ({ wall, code, bloc })),
-    )
-    .sort((a, b) => Date.parse(`${a.bloc.dates?.paid} 2026`) - Date.parse(`${b.bloc.dates?.paid} 2026`))
+// ---------- Review ----------
 
 // Other Blocs this business already has on the same wall.
 export const sameBusiness = (wall: Wall, code: string) =>
@@ -202,27 +189,22 @@ export const sameBusiness = (wall: Wall, code: string) =>
     .filter(([c, b]) => c !== code && b.status !== "open" && b.business === wall.blocs[code]?.business)
     .map(([c]) => c)
 
-export const [decided, setDecided] = createSignal<Decision[]>([])
-
-const setBloc = (wall: Wall, code: string, bloc: Bloc | null) => {
-  const blocs = { ...wall.blocs }
-  if (bloc) blocs[code] = bloc
-  else delete blocs[code]
-  updateWall(wall.id, { blocs })
+// Puts a Bloc back as it was, for Undo.
+export const restoreBloc = (wallId: string, code: string, bloc: Bloc) => {
+  const wall = findWall(wallId)
+  if (wall) updateWall(wallId, { blocs: { ...wall.blocs, [code]: bloc } })
 }
 
 // Approve sends it to fabrication; decline refunds in full and opens the Bloc again.
-export const decide = (item: Waiting, decision: Decision["decision"]) => {
-  const d = item.bloc.dates ?? {}
-  setBloc(
-    item.wall,
-    item.code,
-    decision === "Approved"
-      ? { ...item.bloc, status: "approved", dates: { install: "Jan 1", length: (d.length ?? "").split(" · ")[0] } }
-      : null,
-  )
-  setDecided((list) => [
-    { business: item.bloc.business ?? "", wall: item.wall.name, code: item.code, decision, on: today() },
-    ...list,
-  ])
+export const decide = (wall: Wall, code: string, decision: "Approved" | "Declined") => {
+  const bloc = blocAt(wall, code)
+  const blocs = { ...wall.blocs }
+  if (decision === "Approved")
+    blocs[code] = {
+      ...bloc,
+      status: "approved",
+      dates: { install: "Jan 1", length: (bloc.dates?.length ?? "").split(" · ")[0] },
+    }
+  else delete blocs[code]
+  updateWall(wall.id, { blocs })
 }

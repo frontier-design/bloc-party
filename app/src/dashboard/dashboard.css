@@ -89,9 +89,10 @@ button.icon-button { display: grid; place-items: center; width: 32px; height: 32
 .swatch-brick[data-status="removal"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
 
 /* The wall */
-.wall-frame { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; border: 1px solid; padding: 10px; }
-.brick-viewport { overflow: auto; flex: 1; min-height: 0; }
-.brick-wall { position: relative; }
+.wall-frame { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; min-height: 0; border: 1px solid; padding: 10px; }
+.brick-viewport { display: flex; overflow: auto; flex: 1; min-height: 0; }
+/* Centred top to bottom when there is room; margins fall back to the top when it scrolls. */
+.brick-wall { position: relative; flex: none; margin: auto 0; }
 .brick { all: unset; position: absolute; box-sizing: border-box; display: flex; flex-direction: column; gap: 3px; border: 1px solid; padding: 6px 8px; overflow: hidden; font-size: 10px; background: #fff; cursor: pointer; }
 .brick[data-status]:hover { background-color: #f2f2f2; color: #000; }
 .brick[aria-pressed="true"] { outline: 1px solid; outline-offset: 3px; }
@@ -169,28 +170,25 @@ button.select-trigger:hover { background: #fff; color: #000; }
 .select-item[data-selected] { font-weight: bold; }
 .swatch { display: inline-block; width: 14px; height: 14px; flex: none; border: 1px solid #000; }
 
-/* Queue: waiting marks on the left, the one under review on the right. */
-.stack { display: flex; flex-direction: column; gap: 6px; }
-.queue-layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 40px; align-items: start; padding: 24px 40px 80px; }
-.queue-side { display: flex; flex-direction: column; gap: 16px; }
-.queue-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.queue-tabs button[aria-pressed="true"] { border-width: 2px; padding: 7px 13px; font-weight: bold; }
-.queue-list { display: flex; flex-direction: column; gap: 12px; padding: 0; list-style: none; }
-.queue-item { display: flex; align-items: flex-start; gap: 12px; width: 100%; border: 1px solid; padding: 14px 12px; text-align: left; font-size: 15px; }
-button.queue-item[aria-pressed="true"] { border-width: 2px; padding: 13px 11px; }
-.queue-item[data-static] { font-size: 15px; }
-.queue-item-text { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
-.queue-item:hover .hint { color: inherit; }
-.queue-thumb { width: 56px; height: 40px; flex: none; }
-.queue-review { display: flex; flex-direction: column; gap: 20px; border: 1px solid; padding: 24px; }
-.queue-previews { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.queue-preview { display: grid; place-items: center; height: 220px; }
-.queue-checks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-.queue-checks .stat[data-flag] { border-width: 2px; padding: 9px 11px; }
-.queue-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.queue-actions button { padding: 12px; font-size: 15px; }
-.queue-actions + .hint { margin-top: -8px; }
-.queue-clear { height: 400px; }
+/* Review, in the Bloc panel */
+.review-checks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.review-checks .stat[data-flag] { border-width: 2px; padding: 9px 11px; }
+.review-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.review-actions button { padding: 12px; font-size: 15px; }
+.review-actions + .hint { margin-top: -6px; }
+
+/* Toasts: bottom centre, one line, Undo, and a bar that runs out with the toast. */
+.toast-region { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; z-index: 6; width: 400px; height: var(--toast-front-height); }
+.toast { position: absolute; inset-inline: 0; bottom: 0; display: flex; align-items: center; gap: 12px; overflow: hidden; height: var(--toast-height); border: 1px solid; padding: 12px 12px 14px 16px; background: #fff; font-size: 14px; z-index: calc(100 - var(--toast-index)); transition: translate 300ms ease-out, opacity 300ms ease-out; user-select: none; }
+.toast:not([data-front]) { opacity: 0; }
+.toast[data-starting-style] { translate: 0 calc(100% + 24px); transition: none; }
+.toast[data-ending-style] { opacity: 0; }
+.toast-title { flex: 1; margin: 0; font-size: 14px; font-weight: normal; }
+.toast-action { padding: 6px 14px; font-weight: bold; }
+.toast-timer { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #000; transform-origin: left; animation: toast-time 8s linear forwards; }
+.toast-region:hover .toast-timer, .toast-region:focus-within .toast-timer { animation-play-state: paused; }
+@keyframes toast-time { to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .toast { transition: opacity 200ms; } .toast[data-starting-style] { translate: none; opacity: 0; } }
 
 /* Prototype controls, as in the booking app: fixed bottom-left, apart from the page. */
 .dev-panel { position: fixed; left: 16px; bottom: 16px; display: flex; gap: 8px; z-index: 4; }

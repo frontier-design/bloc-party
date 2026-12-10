@@ -6,6 +6,7 @@ import { createSignal, Match, Show, Switch } from "solid-js"
 import { AFFILIATIONS, blocAt, blocCount, COLOURS, PATTERNS, STATUS_LABEL, today, updateWall, type Wall } from "./data"
 import { ChoiceField, Lock, Rows, Swatch, TextField, Timeline } from "./fields"
 import { createWallForm, patchOf } from "./form"
+import { Review } from "./review"
 
 function Panel(props: { title: string; onClose?: () => void; children: JSX.Element }) {
   return (
@@ -61,13 +62,7 @@ export function BlocDetail(props: { wall: Wall; code: string; onClose: () => voi
           </section>
         </Match>
         <Match when={bloc().status === "review"}>
-          <section class="panel-section">
-            <Rows pairs={[["Paid", d().paid], ["Decision due", d().due], ["Length", d().length]]} />
-          </section>
-          <Button class="wide strong" data-primary="" onClick={() => (location.hash = `#/queue/${props.wall.id}/${props.code}`)}>
-            Review mark
-          </Button>
-          <p class="hint">Opens it in Queue</p>
+          <Review wall={props.wall} code={props.code} />
         </Match>
         <Match when={bloc().status === "approved"}>
           <section class="panel-section">

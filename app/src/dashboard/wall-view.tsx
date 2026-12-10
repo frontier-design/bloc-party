@@ -23,7 +23,6 @@ export function WallView(props: { id: string }) {
               ← Walls
             </a>
             <div class="wall-frame">
-              <span class="hint">{[w().name, w().location].filter(Boolean).join(" · ")}</span>
               <BrickMap
                 wall={w()}
                 bare={w().state === "draft"}
@@ -84,7 +83,13 @@ export function WallView(props: { id: string }) {
               when={panel()}
               fallback={<For each={[w().id]}>{() => <WallSettings wall={w()} />}</For>}
             >
-              {(p) => <BlocDetail wall={w()} code={p().code} onClose={() => setPanel(null)} />}
+              {(p) => (
+                <BlocDetail
+                  wall={w()}
+                  code={p().code}
+                  onClose={() => setPanel(null)}
+                />
+              )}
             </Show>
           </aside>
         </div>

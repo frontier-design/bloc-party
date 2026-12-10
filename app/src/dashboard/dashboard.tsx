@@ -1,16 +1,16 @@
 import { Button } from "@ui-sdk/solid/button"
+import { Toast, ToastAction, ToastRegion, ToastTitle } from "@ui-sdk/solid/toast"
 import { createSignal, For, Match, onCleanup, Show, Switch } from "solid-js"
 import { AddWall } from "./add-wall"
-import { findWall, queue, updateWall } from "./data"
-import { Queue } from "./queue"
+import { findWall, updateWall } from "./data"
+import { toaster } from "./review"
 import { WallView } from "./wall-view"
 import { WallsList } from "./walls-list"
 
 // Hash routes, so a refresh keeps your place: #/walls, #/walls/new, #/walls/<id>.
 const parse = () => location.hash.replace(/^#\/?/, "").split("/").filter(Boolean)
 
-const TABS = ["Queue", "Walls", "Rules", "Money", "Team"]
-const HREF: Record<string, string> = { Queue: "#/queue", Walls: "#/walls" }
+const TABS = ["Walls", "Rules", "Money", "Team"]
 
 export function Dashboard() {
   const [route, setRoute] = createSignal(parse())
@@ -36,11 +36,8 @@ export function Dashboard() {
         <nav class="tabs" aria-label="Venue panel">
           <For each={TABS}>
             {(tab) => (
-              <Button
-                aria-current={tab.toLowerCase() === (route()[0] === "queue" ? "queue" : "walls") ? "page" : undefined}
-                onClick={() => HREF[tab] && (location.hash = HREF[tab])}
-              >
-                {tab === "Queue" ? `Queue (${queue().length})` : tab}
+              <Button aria-current={tab === "Walls" ? "page" : undefined} onClick={() => tab === "Walls" && (location.hash = "#/walls")}>
+                {tab}
               </Button>
             )}
           </For>
@@ -51,17 +48,23 @@ export function Dashboard() {
         <Match when={route()[1] === "new"}>
           <AddWall />
         </Match>
-        <Match when={route()[0] === "queue"}>
-          <Queue wallId={route()[1]} code={route()[2]} />
-        </Match>
         <Match when={route()[0] === "empty"}>
           <WallsList empty />
         </Match>
         <Match when={wallId()}>{(id) => <WallView id={id()} />}</Match>
       </Switch>
 
+      <ToastRegion toaster={toaster} side="bottom" align="center" class="toast-region">
+        {() => (
+          <Toast class="toast">
+            <ToastTitle class="toast-title" />
+            <ToastAction class="toast-action" />
+            <span class="toast-timer" aria-hidden="true" />
+          </Toast>
+        )}
+      </ToastRegion>
+
       <nav class="dev-panel" aria-label="Prototype controls">
-        <Button onClick={() => (location.hash = "#/empty")}>Walls, empty</Button>
         <Show when={draft()}>
           {(w) => (
             <Button onClick={() => updateWall(w().id, { checks: { measurements: true, layout: true } })}>
