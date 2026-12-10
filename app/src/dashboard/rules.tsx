@@ -1,5 +1,4 @@
 import { Button } from "@ui-sdk/solid/button"
-import { Input } from "@ui-sdk/solid/input"
 import { createSignal, For, Show } from "solid-js"
 import { walls } from "./data"
 import { ChoiceField, TextField } from "./fields"
@@ -13,28 +12,27 @@ type Rule = { id: number; category: string; kind: Kind; cap: string; reason: str
 const KINDS: Kind[] = ["Locked", "Capped", "Reserved"]
 let nextId = 5
 
-const [rules, setRules] = createSignal<Rule[]>([
+export const [rules, setRules] = createSignal<Rule[]>([
   { id: 1, category: "Pizza", kind: "Locked", cap: "", reason: "Naming sponsor's category" },
   { id: 2, category: "Sports betting", kind: "Locked", cap: "", reason: "League rule" },
   { id: 3, category: "Café", kind: "Capped", cap: "4", reason: "Keep the mix local" },
   { id: 4, category: "Bakery", kind: "Capped", cap: "5", reason: "" },
   { id: 5, category: "Nonprofit", kind: "Reserved", cap: "", reason: "Held for local nonprofits" },
 ])
-const [names, setNames] = createSignal(["Northgate Pizza", "Lakeshore Coffee Co.", "Sliceworks", "Brewline Café"])
 
 // Blocs sold or waiting in a category, across every wall.
-const taken = (category: string) =>
+export const taken = (category: string) =>
   walls().reduce(
     (n, w) => n + Object.values(w.blocs).filter((b) => b.status !== "open" && b.category?.toLowerCase() === category.toLowerCase()).length,
     0,
   )
 
 export function Rules() {
-  // null: Protected names; "new": adding a rule; a number: editing that rule.
+  // "new": adding a rule; a number: editing that rule.
   const [editing, setEditing] = createSignal<number | "new" | null>(null)
 
   return (
-    <div class="wall-layout">
+    <div class={editing() ? "wall-layout" : undefined}>
       <main class="page">
         <h1 class="page-title">Rules</h1>
         <table class="table rules-table">
@@ -81,14 +79,15 @@ export function Rules() {
         <Button class="strong add-wall" data-primary="" onClick={() => setEditing("new")}>
           Add rule
         </Button>
-        <p class="hint">Tightening a rule never removes an approved Bloc</p>
       </main>
 
-      <aside class="wall-side rules-side">
-        <Show when={editing()} keyed fallback={<ProtectedNames />}>
-          {(id) => <RuleEditor id={id} onClose={() => setEditing(null)} />}
-        </Show>
-      </aside>
+      <Show when={editing()} keyed>
+        {(id) => (
+          <aside class="wall-side rules-side">
+            <RuleEditor id={id} onClose={() => setEditing(null)} />
+          </aside>
+        )}
+      </Show>
     </div>
   )
 }
@@ -139,37 +138,6 @@ function RuleEditor(props: { id: number | "new"; onClose: () => void }) {
           Delete rule
         </button>
       </Show>
-    </Panel>
-  )
-}
-
-function ProtectedNames() {
-  const [draft, setDraft] = createSignal("")
-  const add = (event: SubmitEvent) => {
-    event.preventDefault()
-    const n = draft().trim()
-    if (n && !names().includes(n)) setNames((list) => [...list, n])
-    setDraft("")
-  }
-  return (
-    <Panel title="Protected names">
-      <p class="hint">Similar business names are flagged for your review</p>
-      <form class="name-add" onSubmit={add}>
-        <Input class="text-input" aria-label="Add a name" placeholder="Add a name" value={draft()} onValueChange={setDraft} />
-        <Button type="submit">Add</Button>
-      </form>
-      <ul class="chips">
-        <For each={names()}>
-          {(n) => (
-            <li class="chip">
-              {n}
-              <button type="button" aria-label={`Remove ${n}`} onClick={() => setNames((list) => list.filter((x) => x !== n))}>
-                ×
-              </button>
-            </li>
-          )}
-        </For>
-      </ul>
     </Panel>
   )
 }

@@ -50,7 +50,9 @@ button.icon-button { display: grid; place-items: center; width: 32px; height: 32
 
 .panel { position: sticky; top: 64px; height: calc(100vh - 64px); overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 20px; border-left: 1px solid; background: #fff; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; }
-.panel-title { font-size: 20px; }
+.panel-title { display: flex; align-items: center; gap: 10px; font-size: 20px; }
+.panel-sub { margin-top: -8px; }
+.panel-tag { border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: bold; }
 .panel > .pill { align-self: flex-start; }
 .panel-section { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid; padding-top: 12px; }
 .panel-actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 4px; }
@@ -179,17 +181,69 @@ button.select-trigger:hover { background: #fff; color: #000; }
 /* Holds the routed page without boxing it, so page transitions can find its sections. */
 .view { display: contents; }
 
+/* Home */
+.tabs .home-button { min-width: 0; width: 38px; display: grid; place-items: center; padding: 0; }
+.tabs .home-button[aria-current] { padding: 0; }
+.home-button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+.home-button[aria-current] svg { stroke-width: 2.25; }
+.home { gap: 28px; min-height: calc(100vh - 64px); }
+.home-heading { font-size: 16px; font-weight: bold; }
+.home-more { margin-left: auto; font-size: 13px; text-decoration: none; white-space: nowrap; }
+.home-more:hover { text-decoration: underline; }
+
+/* What needs the venue comes first and reads as one list of actions. */
+.home-todo { display: flex; flex-direction: column; gap: 10px; border: 2px solid; padding: 16px 20px; }
+.home-todo ul { list-style: none; padding: 0; display: flex; flex-direction: column; }
+.home-todo > ul > li + li { border-top: 1px solid #ddd; }
+.home-todo a { display: flex; align-items: center; gap: 12px; padding: 10px 0; text-decoration: none; }
+.home-todo a:hover .strong { text-decoration: underline; }
+.todo-count { display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; background: #000; color: #fff; font-weight: bold; font-size: 14px; }
+.todo-count[data-empty] { background: none; border: 1px dashed; }
+/* Each Bloc awaiting approval under its wall, hung off a guide line like an outline. */
+.todo-subs { list-style: none; margin: -6px 0 14px 6px; padding: 0 0 0 0; border-left: 1px solid #bbb; }
+.todo-subs li { position: relative; padding-left: 28px; }
+.todo-subs li::before { content: ""; position: absolute; left: 0; top: 50%; width: 12px; border-top: 1px solid #bbb; }
+.todo-subs a { display: flex; gap: 12px; align-items: baseline; padding: 5px 0; font-size: 14px; text-decoration: none; }
+.todo-subs a:hover span:first-child, .todo-subs a.hint:hover { text-decoration: underline; }
+.todo-subs .hint { margin-left: auto; }
+.todo-subs a.hint { margin-left: 0; }
+.todo-go { margin-left: auto; font-size: 18px; }
+
+.home-grid { flex: 1; display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 24px; align-items: stretch; }
+.home-side { align-self: start; }
+.home-side { display: flex; flex-direction: column; gap: 24px; }
+.home-section { display: flex; flex-direction: column; gap: 14px; border: 1px solid; padding: 16px 20px; }
+.home-section > header { display: flex; align-items: baseline; gap: 12px; }
+
+.wall-rows, .rule-rows { list-style: none; padding: 0; display: flex; flex-direction: column; }
+.wall-rows > li + li, .rule-rows li + li { border-top: 1px solid #ddd; }
+.wall-rows > li > a { display: grid; grid-template-columns: minmax(0, 1fr) 260px; align-items: center; gap: 24px; padding: 14px 0; text-decoration: none; }
+.wall-rows > li > a:hover .strong { text-decoration: underline; }
+.wall-row-name, .wall-row-meter { display: flex; flex-direction: column; gap: 4px; }
+.wall-row-meter .pill { align-self: flex-start; }
+.meter { display: flex; height: 10px; border: 1px solid; background: #fff; }
+.meter-on, .key-on { background: #000; }
+.meter-booked, .key-booked { background: repeating-linear-gradient(135deg, #000 0 1px, #fff 1px 4px); }
+.meter-key { margin-top: auto; display: flex; align-items: center; gap: 6px; }
+.meter-key span { display: inline-block; width: 10px; height: 10px; border: 1px solid #000; }
+.meter-key span:not(:first-child) { margin-left: 10px; }
+
+.payout { display: flex; flex-direction: column; gap: 2px; }
+.payout-value { font-size: 32px; font-weight: 800; letter-spacing: -0.01em; }
+.home-figures { display: flex; flex-direction: column; border-top: 1px solid #ddd; }
+.home-figures div { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0; border-bottom: 1px solid #ddd; }
+.home-figures div:last-child { border-bottom: 0; padding-bottom: 0; }
+.home-figures dt { font-size: 13px; }
+
+.rule-rows li { display: grid; grid-template-columns: 1fr auto 76px; align-items: center; gap: 12px; padding: 9px 0; font-size: 14px; }
+.rule-rows .pill { justify-self: end; }
+
 /* Rules */
 .rules-side .panel { border-top: 0; padding-top: 0; }
 .rules-table .link-button { text-decoration: none; }
 .rules-table .link-button:hover { text-decoration: underline; }
 .rules-table tr[data-selected] td { background: #f2f2f2; }
-.rules-table .pill[data-kind="Locked"] { background: #000; color: #fff; border-color: #000; }
-.name-add { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-.name-add .text-input { border: 1px solid; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; }
-.chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid; border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 12px; }
-.chip button { border: 0; background: none; padding: 0 4px; font-size: 14px; line-height: 1; }
+.pill[data-kind="Locked"] { background: #000; color: #fff; border-color: #000; }
 
 /* Money and Team */
 .page-head { display: flex; align-items: center; justify-content: space-between; }

@@ -40,7 +40,7 @@ function LandingInfo(props: { onSignUp: () => void; onFind: () => void }) {
           SIGN UP
         </Button>
         <Button class="strong" onClick={props.onFind}>
-          Find your Bloc
+          Join the party
         </Button>
       </div>
 

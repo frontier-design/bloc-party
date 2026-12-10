@@ -1,5 +1,5 @@
 import { Button } from "@ui-sdk/solid/button"
-import { createSignal, For, Show } from "solid-js"
+import { createEffect, createSignal, For, Show } from "solid-js"
 import { BrickMap } from "./brick-map"
 import { blocCount, findWall, STATUS_LABEL, today, totals, updateWall, type BlocStatus, type Wall } from "./data"
 import { BlocDetail, WallSettings } from "./panels"
@@ -8,12 +8,19 @@ type PanelState = { kind: "bloc"; code: string } | null
 
 const LEGEND: BlocStatus[] = ["open", "review", "approved", "installed", "removal"]
 
-export function WallView(props: { id: string }) {
+export function WallView(props: { id: string; code?: string }) {
   const wall = () => findWall(props.id)
   // The open panel belongs to one wall, so moving to another wall starts with none.
   const [opened, setOpened] = createSignal<{ id: string; panel: PanelState }>({ id: props.id, panel: null })
   const panel = () => (opened().id === props.id ? opened().panel : null)
   const setPanel = (next: PanelState) => setOpened({ id: props.id, panel: next })
+  // A link to one Bloc (from Home) opens it.
+  createEffect(
+    () => props.code,
+    (code) => {
+      if (code) setPanel({ kind: "bloc", code })
+    },
+  )
   return (
     <Show when={wall()} fallback={<p class="page">That wall doesn't exist. <a href="#/walls">Back to Walls</a></p>}>
       {(w) => (

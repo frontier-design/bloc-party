@@ -9,6 +9,12 @@ const MONTHS = [
   { month: "September 2026", blocs: 19, sales: 1880, date: "Oct 1", paid: true },
   { month: "August 2026", blocs: 16, sales: 1600, date: "Sep 1", paid: true },
 ]
+// The headline figures, shared with Home.
+export const MONEY = [
+  { label: "Next payout · Jan 1", value: "$1,872" },
+  { label: "Paid out in 2026", value: "$14,960" },
+  { label: "Awaiting approval", value: "$1,260" },
+]
 const $ = (n: number) => `$${n.toLocaleString()}`
 const fee = (sales: number) => Math.round(sales * 0.2)
 
@@ -17,9 +23,7 @@ export function Money() {
     <main class="page">
       <h1 class="page-title">Money</h1>
       <div class="stats">
-        <Stat label="Next payout · Jan 1" value="$1,872" />
-        <Stat label="Paid out in 2026" value="$14,960" />
-        <Stat label="Awaiting approval" value="$1,260" />
+        <For each={MONEY}>{(s) => <Stat label={s.label} value={s.value} />}</For>
       </div>
 
       <div class="payout-row">

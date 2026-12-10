@@ -115,7 +115,7 @@ function VenuePicker(props: VenuePickerProps) {
     setArea(null)
   }
 
-  // Arriving from a venue's QR code, venue and wall are already chosen: Find your bloc
+  // Arriving from a venue's QR code, venue and wall are already chosen: Join the party
   // opens the card on that wall to confirm it, or Change goes back to searching.
   const [qrReview, setQrReview] = createSignal(false)
   let findButton: HTMLElement | undefined
@@ -133,7 +133,7 @@ function VenuePicker(props: VenuePickerProps) {
     search.setOpen(true)
   }
 
-  // Find your Bloc elsewhere on the page: open the QR wall, or start the search.
+  // Join the party elsewhere on the page: open the QR wall, or start the search.
   const find = () => {
     card.scrollIntoView({ block: "nearest", behavior: reducedMotion.matches ? "auto" : "smooth" })
     if (fromQr() && wall()) {
@@ -589,7 +589,7 @@ function VenuePicker(props: VenuePickerProps) {
           class="find-button"
           onClick={() => (props.saved ? props.saved.onContinue() : void findBloc())}
         >
-          {props.saved ? "Continue" : "Find your bloc"}
+          {props.saved ? "Continue" : "Join the party"}
         </Button>
       </Show>
     </section>

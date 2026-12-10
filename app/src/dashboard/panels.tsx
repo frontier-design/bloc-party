@@ -9,11 +9,16 @@ import { createWallForm, patchOf } from "./form"
 import { foldOpen, panelIn } from "./motion"
 import { Review } from "./review"
 
-export function Panel(props: { title: string; onClose?: () => void; children: JSX.Element }) {
+export function Panel(props: { title: string; tag?: string; onClose?: () => void; children: JSX.Element }) {
   return (
     <aside class="panel" aria-label={props.title} ref={panelIn}>
       <div class="panel-head">
-        <h2 class="panel-title">{props.title}</h2>
+        <h2 class="panel-title">
+          {props.title}
+          <Show when={props.tag}>
+            <span class="pill panel-tag">{props.tag}</span>
+          </Show>
+        </h2>
         <Show when={props.onClose}>
           <Button class="icon-button" aria-label="Close" onClick={props.onClose}>
             ×
@@ -31,14 +36,14 @@ export function BlocDetail(props: { wall: Wall; code: string; onClose: () => voi
   const bloc = () => blocAt(props.wall, props.code)
   const d = () => bloc().dates ?? {}
   return (
-    <Panel title={`Bloc ${props.code}`} onClose={props.onClose}>
-      <span class="pill">{STATUS_LABEL[bloc().status]}</span>
+    // The business leads; the Bloc's code rides beside it. An open Bloc is just its status.
+    <Panel title={bloc().business ?? STATUS_LABEL.open} tag={props.code} onClose={props.onClose}>
       <Show when={bloc().business}>
+        <p class="hint panel-sub">
+          {bloc().legal} · {bloc().category} · {bloc().website}
+        </p>
+        <span class="pill">{STATUS_LABEL[bloc().status]}</span>
         <section class="panel-section">
-          <p class="strong">{bloc().business}</p>
-          <p class="hint">
-            {bloc().legal} · {bloc().category} · {bloc().website}
-          </p>
           <div class="placeholder-img x-box mark-preview">
             <span class="preview-label">Mark on the wall colour</span>
           </div>

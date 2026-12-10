@@ -15,7 +15,7 @@ const sections = (): HTMLElement[] => {
   const view = document.querySelector(".view")
   if (!view) return []
   return [...view.children].flatMap((el) =>
-    el.classList.contains("wall-layout") ? [...el.children].flatMap((col) => [...col.children]) : [...el.children],
+    el.tagName === "DIV" ? [...el.children].flatMap((col) => [...col.children]) : [...el.children],
   ) as HTMLElement[]
 }
 

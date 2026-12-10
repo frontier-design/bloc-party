@@ -101,6 +101,9 @@ const SEED: Wall[] = [
     edited: "Sam Lee · Mar 2, 2026",
     blocs: {
       a6: on("Northside Coffee", "Café", 9, 6),
+      f6: { status: "review", business: "Roncy Flowers", legal: "Roncesvalles Flowers Ltd.", category: "Florist", website: "roncyflowers.ca", dates: { paid: "Dec 8", due: "Dec 15", length: "3 months · from Jan 1", start: "Jan 1, 2027", end: "Mar 31, 2027" } },
+      a5: { status: "review", business: "Leslieville Pets", legal: "Leslieville Pet Supply Inc.", category: "Pet shop", website: "leslievillepets.ca", dates: { paid: "Dec 9", due: "Dec 16", length: "1 month · from Jan 1", start: "Jan 1, 2027", end: "Jan 31, 2027" } },
+      d5: { status: "review", business: "Junction Climbing", legal: "Junction Climbing Gym Inc.", category: "Fitness", website: "junctionclimbing.ca", dates: { paid: "Dec 9", due: "Dec 16", length: "6 months · from Jan 1", start: "Jan 1, 2027", end: "Jun 30, 2027" } },
       c6: on("Harbour Yoga", "Fitness", 7, 6),
       d6: on("Danforth Bakery", "Bakery", 8, 6),
       e6: on("Ossington Tacos", "Restaurant", 12, 1),

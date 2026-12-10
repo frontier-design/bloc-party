@@ -54,7 +54,7 @@ function Account(props: {
             No blocs saved yet
           </h2>
           <Button class="continue strong" onClick={props.onFind}>
-            Find your Bloc
+            Join the party
           </Button>
         </section>
       </Show>
