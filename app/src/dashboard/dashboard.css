@@ -61,6 +61,12 @@ button.icon-button { display: grid; place-items: center; width: 32px; height: 32
 .rows div { display: flex; justify-content: space-between; gap: 12px; }
 .rows dt { color: #555; }
 .rows dd { display: flex; align-items: center; gap: 6px; text-align: right; }
+.timeline { display: flex; flex-direction: column; gap: 6px; padding-top: 18px; font-size: 13px; }
+.timeline-bar { position: relative; height: 10px; border: 1px solid; }
+.timeline-fill { position: absolute; inset: 0 auto 0 0; background: #000; }
+.timeline-today { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: #e00; }
+.timeline-today-date { position: absolute; bottom: 100%; left: 0; padding-bottom: 2px; font-size: 11px; color: #e00; white-space: nowrap; }
+.timeline-dates { display: flex; justify-content: space-between; }
 .lock-row { display: flex; align-items: center; gap: 10px; border: 1px solid; padding: 8px 8px 8px 12px; min-height: 46px; }
 .lock-row .lock-action { margin-left: auto; }
 .unlock-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
@@ -87,7 +93,7 @@ button.icon-button { display: grid; place-items: center; width: 32px; height: 32
 .brick-viewport { overflow: auto; flex: 1; min-height: 0; }
 .brick-wall { position: relative; }
 .brick { all: unset; position: absolute; box-sizing: border-box; display: flex; flex-direction: column; gap: 3px; border: 1px solid; padding: 6px 8px; overflow: hidden; font-size: 10px; background: #fff; cursor: pointer; }
-.brick[data-status]:hover { background: #f2f2f2; }
+.brick[data-status]:hover { background-color: #f2f2f2; color: #000; }
 .brick[aria-pressed="true"] { outline: 1px solid; outline-offset: 3px; }
 .brick:focus-visible { outline: 1px dashed; outline-offset: 3px; }
 .brick[data-status="review"] { border-width: 2px; padding: 5px 7px; }
@@ -162,6 +168,29 @@ button.select-trigger:hover { background: #fff; color: #000; }
 .select-item[data-highlighted] { background: #eee; }
 .select-item[data-selected] { font-weight: bold; }
 .swatch { display: inline-block; width: 14px; height: 14px; flex: none; border: 1px solid #000; }
+
+/* Queue: waiting marks on the left, the one under review on the right. */
+.stack { display: flex; flex-direction: column; gap: 6px; }
+.queue-layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 40px; align-items: start; padding: 24px 40px 80px; }
+.queue-side { display: flex; flex-direction: column; gap: 16px; }
+.queue-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.queue-tabs button[aria-pressed="true"] { border-width: 2px; padding: 7px 13px; font-weight: bold; }
+.queue-list { display: flex; flex-direction: column; gap: 12px; padding: 0; list-style: none; }
+.queue-item { display: flex; align-items: flex-start; gap: 12px; width: 100%; border: 1px solid; padding: 14px 12px; text-align: left; font-size: 15px; }
+button.queue-item[aria-pressed="true"] { border-width: 2px; padding: 13px 11px; }
+.queue-item[data-static] { font-size: 15px; }
+.queue-item-text { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.queue-item:hover .hint { color: inherit; }
+.queue-thumb { width: 56px; height: 40px; flex: none; }
+.queue-review { display: flex; flex-direction: column; gap: 20px; border: 1px solid; padding: 24px; }
+.queue-previews { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.queue-preview { display: grid; place-items: center; height: 220px; }
+.queue-checks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.queue-checks .stat[data-flag] { border-width: 2px; padding: 9px 11px; }
+.queue-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.queue-actions button { padding: 12px; font-size: 15px; }
+.queue-actions + .hint { margin-top: -8px; }
+.queue-clear { height: 400px; }
 
 /* Prototype controls, as in the booking app: fixed bottom-left, apart from the page. */
 .dev-panel { position: fixed; left: 16px; bottom: 16px; display: flex; gap: 8px; z-index: 4; }

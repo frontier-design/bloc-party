@@ -104,3 +104,44 @@ export function Lock(props: { open?: boolean }) {
     </svg>
   )
 }
+
+// A term as a bar from start to end, filled up to today, with a red line and date at today.
+// A term that hasn't started runs from today instead: empty until the start, then the term in black.
+export function Timeline(props: { start: string; end: string; label?: string }) {
+  const from = () => Date.parse(props.start)
+  const to = () => Date.parse(props.end)
+  const now = Date.now()
+  const upcoming = () => from() > now && to() > from()
+  const lead = () => (upcoming() ? (from() - now) / (to() - now) : 0)
+  const done = () => {
+    if (upcoming()) return 0
+    if (!(to() > from())) return 0
+    return Math.min(1, Math.max(0, (now - from()) / (to() - from())))
+  }
+  return (
+    <div class="timeline" role="img" aria-label={`${props.start} to ${props.end}`}>
+      <div class="timeline-bar">
+        <span
+          class="timeline-fill"
+          style={{ left: `${lead() * 100}%`, width: `${(upcoming() ? 1 - lead() : done()) * 100}%` }}
+        />
+        <span class="timeline-today" style={{ left: `${done() * 100}%` }}>
+          {/* Near either end the date hangs inward so it stays inside the bar's width. */}
+          <span
+            class="timeline-today-date"
+            style={{ transform: `translateX(${done() < 0.2 ? "-2px" : done() > 0.8 ? "calc(-100% + 2px)" : "-50%"})` }}
+          >
+            {new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
+          </span>
+        </span>
+      </div>
+      <div class="timeline-dates" style={{ "padding-left": `${lead() * 100}%` }}>
+        <span>{props.start}</span>
+        <Show when={props.label}>
+          <span class="hint">{props.label}</span>
+        </Show>
+        <span>{props.end}</span>
+      </div>
+    </div>
+  )
+}

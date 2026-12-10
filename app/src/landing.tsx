@@ -7,6 +7,7 @@ import {
 } from "@ui-sdk/solid/accordion"
 import { Button } from "@ui-sdk/solid/button"
 import { For } from "solid-js"
+import { LogoWall } from "./logo-wall"
 
 const HOW = [
   { title: "Pick your spot + term", text: "Choose a bloc on the wall and how long." },
@@ -45,6 +46,13 @@ function LandingInfo(props: { onSignUp: () => void; onFind: () => void }) {
 
       <hr class="rule landing-section" />
 
+      <section class="stack landing-section pitch">
+        <h2 class="pitch-title">Put your business on the BlocParty</h2>
+        <p class="pitch-text">One Bloc. Your mark. On the wall your neighbours walk past every game day.</p>
+      </section>
+
+      <hr class="rule landing-section" />
+
       <section class="stack gap-16 landing-section" aria-labelledby="how-title">
         <h2 id="how-title" class="landing-title">
           How does this work?
@@ -66,6 +74,10 @@ function LandingInfo(props: { onSignUp: () => void; onFind: () => void }) {
           <span class="preview-label">Graphic — how it works</span>
         </div>
       </section>
+
+      <hr class="rule landing-section" />
+
+      <LogoWall />
 
       <hr class="rule landing-section" />
 

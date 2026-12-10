@@ -4,7 +4,7 @@ import { Input } from "@ui-sdk/solid/input"
 import type { JSX } from "@solidjs/web"
 import { createSignal, Match, Show, Switch } from "solid-js"
 import { AFFILIATIONS, blocAt, blocCount, COLOURS, PATTERNS, STATUS_LABEL, today, updateWall, type Wall } from "./data"
-import { ChoiceField, Lock, Rows, Swatch, TextField } from "./fields"
+import { ChoiceField, Lock, Rows, Swatch, TextField, Timeline } from "./fields"
 import { createWallForm, patchOf } from "./form"
 
 function Panel(props: { title: string; onClose?: () => void; children: JSX.Element }) {
@@ -50,7 +50,8 @@ export function BlocDetail(props: { wall: Wall; code: string; onClose: () => voi
       <Switch>
         <Match when={bloc().status === "installed"}>
           <section class="panel-section">
-            <Rows pairs={[["Start", d().start], ["End", d().end], ["Renewal", "Saved card · renews automatically"]]} />
+            <Timeline start={d().start ?? ""} end={d().end ?? ""} />
+            <Rows pairs={[["Renewal", "Saved card · renews automatically"]]} />
           </section>
           <section class="panel-section">
             <Rows pairs={[["Installed", d().installed]]} />
@@ -63,7 +64,7 @@ export function BlocDetail(props: { wall: Wall; code: string; onClose: () => voi
           <section class="panel-section">
             <Rows pairs={[["Paid", d().paid], ["Decision due", d().due], ["Length", d().length]]} />
           </section>
-          <Button class="wide strong" data-primary="">
+          <Button class="wide strong" data-primary="" onClick={() => (location.hash = `#/queue/${props.wall.id}/${props.code}`)}>
             Review mark
           </Button>
           <p class="hint">Opens it in Queue</p>

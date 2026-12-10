@@ -178,9 +178,20 @@ button.cancel-x { align-self: flex-end; display: grid; place-items: center; widt
 .rule { width: 100%; margin: 8px 0; border: 0; border-top: 1px solid; }
 .gap-16 { gap: 16px; }
 .landing-title { margin: 0; font-size: 20px; }
+.pitch { gap: 12px; padding: 16px 0; }
+.pitch-title { margin: 0; font-size: 28px; line-height: 1.15; }
+.pitch-text { margin: 0; font-size: 17px; line-height: 1.45; color: #444; }
 .how-steps { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; list-style: none; }
 .how-steps li { display: flex; align-items: flex-start; gap: 16px; }
 .how-graphic { display: grid; place-items: center; height: 150px; }
+.logo-wall { display: flex; flex-direction: column; gap: 12px; margin-inline: -16px; padding: 16px 0; overflow: hidden; }
+.logo-track { display: flex; width: max-content; animation: logo-scroll 70s linear infinite; }
+.logo-row[data-dir="right"] .logo-track { animation-direction: reverse; }
+.logo-row:nth-child(2) .logo-track { animation-duration: 60s; }
+.logo-set { display: flex; gap: 12px; padding-right: 12px; }
+.logo { flex: none; }
+@keyframes logo-scroll { to { translate: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { .logo-track { animation: none; } }
 .faq { display: flex; flex-direction: column; }
 .faq-header { margin: 0; font: inherit; }
 button.faq-trigger { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; border: 0; padding: 14px 0; text-align: left; font-size: 15px; }

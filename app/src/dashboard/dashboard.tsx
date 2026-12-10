@@ -1,14 +1,16 @@
 import { Button } from "@ui-sdk/solid/button"
 import { createSignal, For, Match, onCleanup, Show, Switch } from "solid-js"
 import { AddWall } from "./add-wall"
-import { findWall, updateWall } from "./data"
+import { findWall, queue, updateWall } from "./data"
+import { Queue } from "./queue"
 import { WallView } from "./wall-view"
 import { WallsList } from "./walls-list"
 
 // Hash routes, so a refresh keeps your place: #/walls, #/walls/new, #/walls/<id>.
 const parse = () => location.hash.replace(/^#\/?/, "").split("/").filter(Boolean)
 
-const TABS = ["Queue (2)", "Walls", "Rules", "Money", "Team"]
+const TABS = ["Queue", "Walls", "Rules", "Money", "Team"]
+const HREF: Record<string, string> = { Queue: "#/queue", Walls: "#/walls" }
 
 export function Dashboard() {
   const [route, setRoute] = createSignal(parse())
@@ -34,8 +36,11 @@ export function Dashboard() {
         <nav class="tabs" aria-label="Venue panel">
           <For each={TABS}>
             {(tab) => (
-              <Button aria-current={tab === "Walls" ? "page" : undefined} onClick={() => tab === "Walls" && (location.hash = "#/walls")}>
-                {tab}
+              <Button
+                aria-current={tab.toLowerCase() === (route()[0] === "queue" ? "queue" : "walls") ? "page" : undefined}
+                onClick={() => HREF[tab] && (location.hash = HREF[tab])}
+              >
+                {tab === "Queue" ? `Queue (${queue().length})` : tab}
               </Button>
             )}
           </For>
@@ -45,6 +50,9 @@ export function Dashboard() {
       <Switch fallback={<WallsList />}>
         <Match when={route()[1] === "new"}>
           <AddWall />
+        </Match>
+        <Match when={route()[0] === "queue"}>
+          <Queue wallId={route()[1]} code={route()[2]} />
         </Match>
         <Match when={route()[0] === "empty"}>
           <WallsList empty />

@@ -66,13 +66,20 @@ export const totals = (wall: Wall) => {
   return count
 }
 
-const on = (business: string, category: string, end: string): Bloc => ({
+const fmt = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+
+// An installed Bloc whose term starts on the 1st of a month in 2026 (1–12) and runs 1, 3 or 6 months.
+const on = (business: string, category: string, startMonth: number, months: 1 | 3 | 6): Bloc => ({
   status: "installed",
   business,
   legal: `${business} Inc.`,
   category,
   website: `${business.toLowerCase().replace(/[^a-z]/g, "")}.ca`,
-  dates: { start: "Mar 1, 2026", end, installed: "Mar 3, 2026" },
+  dates: {
+    start: fmt(new Date(2026, startMonth - 1, 1)),
+    end: fmt(new Date(2026, startMonth - 1 + months, 0)),
+    installed: fmt(new Date(2026, startMonth - 1, 3)),
+  },
 })
 
 const SEED: Wall[] = [
@@ -93,29 +100,29 @@ const SEED: Wall[] = [
     checks: { measurements: true, layout: true },
     edited: "Sam Lee · Mar 2, 2026",
     blocs: {
-      a6: on("Northside Coffee", "Café", "Feb 28, 2027"),
-      c6: on("Harbour Yoga", "Fitness", "Aug 31, 2026"),
-      d6: on("Danforth Bakery", "Bakery", "Jan 31, 2027"),
-      e6: on("Ossington Tacos", "Restaurant", "Jun 30, 2026"),
-      b5: { status: "review", business: "Kensington Bikes", legal: "Kensington Bike Co.", category: "Bike shop", website: "kensingtonbikes.ca", dates: { paid: "Dec 6", due: "Dec 13", length: "6 months · from Jan 1" } },
-      c5: on("Maple Leaf Dental", "Dental", "Nov 30, 2026"),
-      e5: { status: "removal", business: "Harbour Yoga", legal: "Harbour Yoga Ltd.", category: "Fitness", website: "harbouryoga.ca", dates: { ended: "Dec 31, 2025", remove: "Jan 31" } },
-      f5: on("Queen St Barbers", "Barber", "Feb 28, 2027"),
+      a6: on("Northside Coffee", "Café", 9, 6),
+      c6: on("Harbour Yoga", "Fitness", 7, 6),
+      d6: on("Danforth Bakery", "Bakery", 8, 6),
+      e6: on("Ossington Tacos", "Restaurant", 12, 1),
+      b5: { status: "review", business: "Kensington Bikes", legal: "Kensington Bike Co.", category: "Bike shop", website: "kensingtonbikes.ca", dates: { paid: "Dec 6", due: "Dec 13", length: "6 months · from Jan 1", start: "Jan 1, 2027", end: "Jun 30, 2027" } },
+      c5: on("Maple Leaf Dental", "Dental", 10, 3),
+      e5: { status: "removal", business: "Harbour Yoga", legal: "Harbour Yoga Ltd.", category: "Fitness", website: "harbouryoga.ca", dates: { ended: "Nov 30, 2026", remove: "Dec 31" } },
+      f5: on("Queen St Barbers", "Barber", 9, 6),
       a4: { status: "approved", business: "Bloor Street Books", legal: "Bloor Street Books Ltd.", category: "Bookshop", website: "bloorstreetbooks.ca", dates: { install: "Jan 1", length: "3 months" } },
-      b4: on("Danforth Bakery", "Bakery", "Jan 31, 2027"),
-      d4: on("Harbour Yoga", "Fitness", "Aug 31, 2026"),
-      b3: on("Queen St Barbers", "Barber", "Feb 28, 2027"),
-      c3: on("Northside Coffee", "Café", "Jan 15, 2027"),
-      d3: on("Ossington Tacos", "Restaurant", "Jun 30, 2026"),
-      e3: { status: "review", business: "Danforth Bakery", legal: "Danforth Bakery Inc.", category: "Bakery", website: "danforthbakery.ca", dates: { paid: "Dec 7", due: "Dec 14", length: "1 month · from Jan 1" } },
-      a2: on("Maple Leaf Dental", "Dental", "Nov 30, 2026"),
-      b2: on("Kensington Bikes", "Bike shop", "Oct 31, 2026"),
-      d2: on("Northside Coffee", "Café", "Feb 28, 2027"),
-      e2: on("Harbour Yoga", "Fitness", "Aug 31, 2026"),
-      a1: on("Danforth Bakery", "Bakery", "Jan 31, 2027"),
-      c1: on("Queen St Barbers", "Barber", "Feb 28, 2027"),
-      d1: on("Maple Leaf Dental", "Dental", "Nov 30, 2026"),
-      f1: on("Bloor Street Books", "Bookshop", "Apr 30, 2026"),
+      b4: on("Danforth Bakery", "Bakery", 11, 3),
+      d4: on("Harbour Yoga", "Fitness", 7, 6),
+      b3: on("Queen St Barbers", "Barber", 12, 3),
+      c3: on("Northside Coffee", "Café", 8, 6),
+      d3: on("Ossington Tacos", "Restaurant", 12, 1),
+      e3: { status: "review", business: "Danforth Bakery", legal: "Danforth Bakery Inc.", category: "Bakery", website: "danforthbakery.ca", dates: { paid: "Dec 7", due: "Dec 14", length: "1 month · from Jan 1", start: "Jan 1, 2027", end: "Jan 31, 2027" } },
+      a2: on("Maple Leaf Dental", "Dental", 10, 3),
+      b2: on("Kensington Bikes", "Bike shop", 11, 3),
+      d2: on("Northside Coffee", "Café", 9, 6),
+      e2: on("Harbour Yoga", "Fitness", 7, 6),
+      a1: on("Danforth Bakery", "Bakery", 8, 6),
+      c1: on("Queen St Barbers", "Barber", 12, 3),
+      d1: on("Maple Leaf Dental", "Dental", 10, 3),
+      f1: on("Bloor Street Books", "Bookshop", 12, 1),
     },
   },
   {
@@ -153,11 +160,11 @@ const SEED: Wall[] = [
     checks: { measurements: true, layout: true },
     edited: "Sam Lee · Feb 11, 2026",
     blocs: {
-      a4: on("Ossington Tacos", "Restaurant", "Jun 30, 2026"),
-      b4: on("Northside Coffee", "Café", "Feb 28, 2027"),
-      e3: on("Harbour Yoga", "Fitness", "Aug 31, 2026"),
-      c2: { status: "review", business: "Queen St Barbers", legal: "Queen St Barbers Inc.", category: "Barber", website: "queenstbarbers.ca", dates: { paid: "Dec 8", due: "Dec 15", length: "3 months · from Jan 1" } },
-      h1: on("Danforth Bakery", "Bakery", "Jan 31, 2027"),
+      a4: on("Ossington Tacos", "Restaurant", 7, 6),
+      b4: on("Northside Coffee", "Café", 9, 6),
+      e3: on("Harbour Yoga", "Fitness", 10, 3),
+      c2: { status: "review", business: "Queen St Barbers", legal: "Queen St Barbers Inc.", category: "Barber", website: "queenstbarbers.ca", dates: { paid: "Dec 8", due: "Dec 15", length: "3 months · from Jan 1", start: "Jan 1, 2027", end: "Mar 31, 2027" } },
+      h1: on("Danforth Bakery", "Bakery", 12, 1),
     },
   },
 ]
@@ -173,3 +180,49 @@ export const today = () => new Date().toLocaleDateString(undefined, { month: "sh
 
 export const slug = (name: string) =>
   `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "wall"}-${Date.now().toString(36)}`
+
+// ---------- Queue ----------
+
+export type Waiting = { wall: Wall; code: string; bloc: Bloc }
+export type Decision = { business: string; wall: string; code: string; decision: "Approved" | "Declined"; on: string }
+
+// Every mark awaiting approval, oldest payment first.
+export const queue = (): Waiting[] =>
+  walls()
+    .flatMap((wall) =>
+      Object.entries(wall.blocs)
+        .filter(([, bloc]) => bloc.status === "review")
+        .map(([code, bloc]) => ({ wall, code, bloc })),
+    )
+    .sort((a, b) => Date.parse(`${a.bloc.dates?.paid} 2026`) - Date.parse(`${b.bloc.dates?.paid} 2026`))
+
+// Other Blocs this business already has on the same wall.
+export const sameBusiness = (wall: Wall, code: string) =>
+  Object.entries(wall.blocs)
+    .filter(([c, b]) => c !== code && b.status !== "open" && b.business === wall.blocs[code]?.business)
+    .map(([c]) => c)
+
+export const [decided, setDecided] = createSignal<Decision[]>([])
+
+const setBloc = (wall: Wall, code: string, bloc: Bloc | null) => {
+  const blocs = { ...wall.blocs }
+  if (bloc) blocs[code] = bloc
+  else delete blocs[code]
+  updateWall(wall.id, { blocs })
+}
+
+// Approve sends it to fabrication; decline refunds in full and opens the Bloc again.
+export const decide = (item: Waiting, decision: Decision["decision"]) => {
+  const d = item.bloc.dates ?? {}
+  setBloc(
+    item.wall,
+    item.code,
+    decision === "Approved"
+      ? { ...item.bloc, status: "approved", dates: { install: "Jan 1", length: (d.length ?? "").split(" · ")[0] } }
+      : null,
+  )
+  setDecided((list) => [
+    { business: item.bloc.business ?? "", wall: item.wall.name, code: item.code, decision, on: today() },
+    ...list,
+  ])
+}
