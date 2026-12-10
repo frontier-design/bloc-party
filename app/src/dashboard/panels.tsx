@@ -6,11 +6,12 @@ import { createSignal, Match, Show, Switch } from "solid-js"
 import { AFFILIATIONS, blocAt, blocCount, COLOURS, PATTERNS, STATUS_LABEL, today, updateWall, type Wall } from "./data"
 import { ChoiceField, Lock, Rows, Swatch, TextField, Timeline } from "./fields"
 import { createWallForm, patchOf } from "./form"
+import { foldOpen, panelIn } from "./motion"
 import { Review } from "./review"
 
 export function Panel(props: { title: string; onClose?: () => void; children: JSX.Element }) {
   return (
-    <aside class="panel" aria-label={props.title}>
+    <aside class="panel" aria-label={props.title} ref={panelIn}>
       <div class="panel-head">
         <h2 class="panel-title">{props.title}</h2>
         <Show when={props.onClose}>
@@ -109,6 +110,7 @@ export function WallSettings(props: { wall: Wall }) {
       <Show when={mode() === "unlock"}>
         <form
           class="unlock"
+          ref={foldOpen}
           onSubmit={(event) => {
             event.preventDefault()
             if (password()) edit()

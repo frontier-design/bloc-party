@@ -4,11 +4,18 @@ import { BrickMap } from "./brick-map"
 import { AFFILIATIONS, blocCount, COLOURS, PATTERNS, setWalls, slug, today, type Wall } from "./data"
 import { ChoiceField, Rows, TextField } from "./fields"
 import { createWallForm, patchOf } from "./form"
+import { navigate, swap } from "./motion"
 
 const STEPS = ["Basics", "Look", "Layout", "Pricing", "Review"]
 
 export function AddWall() {
-  const [step, setStep] = createSignal(0)
+  const [step, setStep0] = createSignal(0)
+  let body: HTMLDivElement | undefined
+  // Steps swap like the booking app's pages.
+  const setStep = (next: number | ((s: number) => number)) => {
+    const n = typeof next === "function" ? next(step()) : next
+    if (n !== step()) swap(body, () => setStep0(n))
+  }
   const form = createWallForm()
   const v = form.values
 
@@ -23,7 +30,7 @@ export function AddWall() {
       blocs: {},
     }
     setWalls((ws) => [...ws, wall])
-    location.hash = `#/walls/${id}`
+    navigate(`#/walls/${id}`)
   }
 
   return (
@@ -47,7 +54,7 @@ export function AddWall() {
         </For>
       </ol>
 
-      <div class="form-body">
+      <div class="form-body" ref={(el: HTMLDivElement) => (body = el)}>
         <Switch>
           <Match when={step() === 0}>
             <TextField label="Name" placeholder="Concourse wall B" value={v().name} onChange={form.set("name")} />

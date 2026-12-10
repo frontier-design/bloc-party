@@ -176,6 +176,9 @@ button.select-trigger:hover { background: #fff; color: #000; }
 .review-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
 .review-actions button { padding: 12px; font-size: 15px; }
 
+/* Holds the routed page without boxing it, so page transitions can find its sections. */
+.view { display: contents; }
+
 /* Rules */
 .rules-side .panel { border-top: 0; padding-top: 0; }
 .rules-table .link-button { text-decoration: none; }

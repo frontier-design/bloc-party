@@ -6,6 +6,7 @@ import { Money } from "./money"
 import { Rules } from "./rules"
 import { Team } from "./team"
 import { findWall, updateWall } from "./data"
+import { enterPage, navigate, setRouter } from "./motion"
 import { toaster } from "./review"
 import { WallView } from "./wall-view"
 import { WallsList } from "./walls-list"
@@ -19,9 +20,24 @@ const ROUTES: Record<string, string> = { Walls: "walls", Rules: "rules", Money: 
 export function Dashboard() {
   const [route, setRoute] = createSignal(parse())
   const sync = () => setRoute(parse())
-  addEventListener("hashchange", sync)
-  onCleanup(() => removeEventListener("hashchange", sync))
-  if (!location.hash) location.hash = "#/walls"
+  setRouter(sync)
+  if (!location.hash) history.replaceState(null, "", "#/walls")
+  // Back and forward, and the first load, only get the entrance.
+  const back = () => enterPage(sync)
+  addEventListener("popstate", back)
+  // In-panel links take the page transition too.
+  const click = (event: MouseEvent) => {
+    const a = (event.target as HTMLElement).closest?.('a[href^="#/"]')
+    if (!a || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
+    event.preventDefault()
+    navigate(a.getAttribute("href")!)
+  }
+  document.addEventListener("click", click)
+  onCleanup(() => {
+    removeEventListener("popstate", back)
+    document.removeEventListener("click", click)
+  })
+  requestAnimationFrame(() => enterPage(sync))
 
   const wallId = () => (route()[0] === "walls" && route()[1] && route()[1] !== "new" ? route()[1] : null)
   const draft = () => {
@@ -42,7 +58,7 @@ export function Dashboard() {
             {(tab) => (
               <Button
                 aria-current={(route()[0] ?? "walls") === ROUTES[tab] ? "page" : undefined}
-                onClick={() => ROUTES[tab] && (location.hash = `#/${ROUTES[tab]}`)}
+                onClick={() => ROUTES[tab] && navigate(`#/${ROUTES[tab]}`)}
               >
                 {tab}
               </Button>
@@ -51,6 +67,7 @@ export function Dashboard() {
         </nav>
       </header>
 
+      <div class="view">
       <Switch fallback={<WallsList />}>
         <Match when={route()[0] === "rules"}>
           <Rules />
@@ -69,6 +86,7 @@ export function Dashboard() {
         </Match>
         <Match when={wallId()}>{(id) => <WallView id={id()} />}</Match>
       </Switch>
+      </div>
 
       <ToastRegion toaster={toaster} side="bottom" align="center" class="toast-region">
         {() => (

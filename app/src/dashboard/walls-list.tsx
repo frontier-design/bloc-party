@@ -1,6 +1,7 @@
 import { Button } from "@ui-sdk/solid/button"
 import { For, Show } from "solid-js"
 import { totals, walls } from "./data"
+import { navigate } from "./motion"
 
 export function WallsList(props: { empty?: boolean }) {
   const list = () => (props.empty ? [] : walls())
@@ -12,7 +13,7 @@ export function WallsList(props: { empty?: boolean }) {
         fallback={
           <div class="empty-state">
             <p class="strong">No walls yet</p>
-            <Button class="strong" data-primary="" onClick={() => (location.hash = "#/walls/new")}>
+            <Button class="strong" data-primary="" onClick={() => navigate("#/walls/new")}>
               Add wall
             </Button>
           </div>
@@ -52,7 +53,7 @@ export function WallsList(props: { empty?: boolean }) {
             </For>
           </tbody>
         </table>
-        <Button class="strong add-wall" data-primary="" onClick={() => (location.hash = "#/walls/new")}>
+        <Button class="strong add-wall" data-primary="" onClick={() => navigate("#/walls/new")}>
           Add wall
         </Button>
       </Show>

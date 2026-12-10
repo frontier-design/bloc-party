@@ -81,12 +81,13 @@ export function WallView(props: { id: string }) {
                 settings start fresh. */}
             <Show
               when={panel()}
+              keyed
               fallback={<For each={[w().id]}>{() => <WallSettings wall={w()} />}</For>}
             >
               {(p) => (
                 <BlocDetail
                   wall={w()}
-                  code={p().code}
+                  code={p.code}
                   onClose={() => setPanel(null)}
                 />
               )}
