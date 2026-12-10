@@ -8,7 +8,7 @@ import { ChoiceField, Lock, Rows, Swatch, TextField, Timeline } from "./fields"
 import { createWallForm, patchOf } from "./form"
 import { Review } from "./review"
 
-function Panel(props: { title: string; onClose?: () => void; children: JSX.Element }) {
+export function Panel(props: { title: string; onClose?: () => void; children: JSX.Element }) {
   return (
     <aside class="panel" aria-label={props.title}>
       <div class="panel-head">
@@ -29,13 +29,8 @@ function Panel(props: { title: string; onClose?: () => void; children: JSX.Eleme
 export function BlocDetail(props: { wall: Wall; code: string; onClose: () => void }) {
   const bloc = () => blocAt(props.wall, props.code)
   const d = () => bloc().dates ?? {}
-  const where = () => {
-    const rank = props.code.slice(1)
-    return `${props.wall.name} · row ${rank} from bottom, brick ${props.code[0]}`
-  }
   return (
     <Panel title={`Bloc ${props.code}`} onClose={props.onClose}>
-      <p class="hint">{where()}</p>
       <span class="pill">{STATUS_LABEL[bloc().status]}</span>
       <Show when={bloc().business}>
         <section class="panel-section">

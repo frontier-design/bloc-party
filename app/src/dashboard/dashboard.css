@@ -175,7 +175,37 @@ button.select-trigger:hover { background: #fff; color: #000; }
 .review-checks .stat[data-flag] { border-width: 2px; padding: 9px 11px; }
 .review-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
 .review-actions button { padding: 12px; font-size: 15px; }
-.review-actions + .hint { margin-top: -6px; }
+
+/* Rules */
+.rules-side .panel { border-top: 0; padding-top: 0; }
+.rules-table .link-button { text-decoration: none; }
+.rules-table .link-button:hover { text-decoration: underline; }
+.rules-table tr[data-selected] td { background: #f2f2f2; }
+.rules-table .pill[data-kind="Locked"] { background: #000; color: #fff; border-color: #000; }
+.name-add { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.name-add .text-input { border: 1px solid; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; }
+.chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid; border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 12px; }
+.chip button { border: 0; background: none; padding: 0 4px; font-size: 14px; line-height: 1; }
+
+/* Money and Team */
+.page-head { display: flex; align-items: center; justify-content: space-between; }
+.section-title { font-size: 15px; margin-top: 12px; }
+.payout-row { display: flex; align-items: center; gap: 16px; border: 1px solid; padding: 10px 12px; font-size: 13px; }
+.payout-note { margin-left: auto; }
+.table-links { display: flex; gap: 16px; }
+.table-links a { text-decoration: underline; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.dialog-backdrop { position: fixed; inset: 0; z-index: 7; background: rgb(0 0 0 / 0.2); transition: opacity 200ms; }
+.dialog-backdrop:is([data-starting-style], [data-ending-style]) { opacity: 0; }
+.dialog { position: fixed; z-index: 8; top: 50%; left: 50%; translate: -50% -50%; width: 440px; border: 1px solid; background: #fff; padding: 24px; display: flex; flex-direction: column; gap: 20px; transition: opacity 200ms, scale 200ms; }
+.dialog:is([data-starting-style], [data-ending-style]) { opacity: 0; scale: 0.97; }
+.dialog-head { display: flex; align-items: center; justify-content: space-between; }
+.dialog-title { font-size: 20px; }
+.dialog-close { width: 32px; height: 32px; padding: 0; font-size: 18px; }
+.dialog-form { display: flex; flex-direction: column; gap: 16px; }
+.dialog-submit { padding: 12px; font-size: 15px; }
+@media (prefers-reduced-motion: reduce) { .dialog { transition: opacity 200ms; } .dialog:is([data-starting-style], [data-ending-style]) { scale: 1; } }
 
 /* Toasts: bottom centre, one line, Undo, and a bar that runs out with the toast. */
 .toast-region { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; z-index: 6; width: 400px; height: var(--toast-front-height); }
@@ -186,6 +216,7 @@ button.select-trigger:hover { background: #fff; color: #000; }
 .toast-title { flex: 1; margin: 0; font-size: 14px; font-weight: normal; }
 .toast-action { padding: 6px 14px; font-weight: bold; }
 .toast-timer { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #000; transform-origin: left; animation: toast-time 8s linear forwards; }
+.toast:not(:has(.toast-action)) .toast-timer { display: none; }
 .toast-region:hover .toast-timer, .toast-region:focus-within .toast-timer { animation-play-state: paused; }
 @keyframes toast-time { to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .toast { transition: opacity 200ms; } .toast[data-starting-style] { translate: none; opacity: 0; } }

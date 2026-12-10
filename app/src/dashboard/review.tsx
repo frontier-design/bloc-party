@@ -53,7 +53,6 @@ export function Review(props: { wall: Wall; code: string }) {
         </Button>
         <Button onClick={() => choose("Declined")}>Decline</Button>
       </div>
-      <p class="hint">Declining refunds in full</p>
     </>
   )
 }

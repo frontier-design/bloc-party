@@ -2,15 +2,19 @@ import { Button } from "@ui-sdk/solid/button"
 import { Toast, ToastAction, ToastRegion, ToastTitle } from "@ui-sdk/solid/toast"
 import { createSignal, For, Match, onCleanup, Show, Switch } from "solid-js"
 import { AddWall } from "./add-wall"
+import { Money } from "./money"
+import { Rules } from "./rules"
+import { Team } from "./team"
 import { findWall, updateWall } from "./data"
 import { toaster } from "./review"
 import { WallView } from "./wall-view"
 import { WallsList } from "./walls-list"
 
-// Hash routes, so a refresh keeps your place: #/walls, #/walls/new, #/walls/<id>.
+// Hash routes, so a refresh keeps your place: #/walls, #/walls/new, #/walls/<id>, #/rules, #/money, #/team.
 const parse = () => location.hash.replace(/^#\/?/, "").split("/").filter(Boolean)
 
 const TABS = ["Walls", "Rules", "Money", "Team"]
+const ROUTES: Record<string, string> = { Walls: "walls", Rules: "rules", Money: "money", Team: "team" }
 
 export function Dashboard() {
   const [route, setRoute] = createSignal(parse())
@@ -36,7 +40,10 @@ export function Dashboard() {
         <nav class="tabs" aria-label="Venue panel">
           <For each={TABS}>
             {(tab) => (
-              <Button aria-current={tab === "Walls" ? "page" : undefined} onClick={() => tab === "Walls" && (location.hash = "#/walls")}>
+              <Button
+                aria-current={(route()[0] ?? "walls") === ROUTES[tab] ? "page" : undefined}
+                onClick={() => ROUTES[tab] && (location.hash = `#/${ROUTES[tab]}`)}
+              >
                 {tab}
               </Button>
             )}
@@ -45,6 +52,15 @@ export function Dashboard() {
       </header>
 
       <Switch fallback={<WallsList />}>
+        <Match when={route()[0] === "rules"}>
+          <Rules />
+        </Match>
+        <Match when={route()[0] === "money"}>
+          <Money />
+        </Match>
+        <Match when={route()[0] === "team"}>
+          <Team />
+        </Match>
         <Match when={route()[1] === "new"}>
           <AddWall />
         </Match>
