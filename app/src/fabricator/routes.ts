@@ -16,8 +16,8 @@ const query = matchMedia("(min-width: 900px)")
 export const [wide, setWide] = createSignal(query.matches)
 query.addEventListener("change", (e) => setWide(e.matches))
 
-// The two sections, as the tabs name them.
-export const section = () => (route()[0] === "money" ? "money" : "walls")
+// Top-level navigation sections.
+export const section = () => (route()[0] === "money" ? "money" : route()[0] === "calendar" ? "calendar" : "walls")
 
 // A top-level page, where the phone shows the tabs (a wall or a statement has its own way back).
 export const topLevel = () => !(route()[0] === "wall" || (route()[0] === "money" && route()[1]))
@@ -28,7 +28,7 @@ export const shownStatement = () => (route()[0] === "money" && route()[1]) || st
 // The page a route sits on: moving within one only swaps its side panel.
 // On the phone a statement or a report is its own page, but a brick still opens under its wall.
 const pageOf = (p: string[]) =>
-  p[0] === "wall" ? (p[3] === "report" && !wide() ? `report/${p[1]}/${p[2]}` : `wall/${p[1]}`) : p[0] === "money" ? (wide() || !p[1] ? "money" : `money/${p[1]}`) : "walls"
+  p[0] === "wall" ? (p[3] === "report" && !wide() ? `report/${p[1]}/${p[2]}` : `wall/${p[1]}`) : p[0] === "money" ? (wide() || !p[1] ? "money" : `money/${p[1]}`) : p[0] === "calendar" ? "calendar" : "walls"
 
 export const columns: { detail?: HTMLElement } = {}
 

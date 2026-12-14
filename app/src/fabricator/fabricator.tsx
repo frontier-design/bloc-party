@@ -7,6 +7,7 @@ import { columns, go, readRoute, route, section, shownStatement, toaster, topLev
 import { wallOf } from "./data"
 import { ReportPage } from "./report"
 import { WallsList, WallView } from "./walls"
+import { BatchCalendar } from "./calendar"
 
 export function Fabricator() {
   // Each page starts at the top of the phone's screen.
@@ -43,6 +44,7 @@ export function Fabricator() {
       </header>
       <div class="view">
         <Switch fallback={<WallsList />}>
+          <Match when={section() === "calendar"}><BatchCalendar /></Match>
           <Match when={!wide() && route()[0] === "wall" && route()[3] === "report" && route()[2]}>
             {(code) => <ReportPage wall={wallOf(route()[1])} code={code()} />}
           </Match>
@@ -86,6 +88,7 @@ export function Fabricator() {
 
 const TABS = [
   { label: "Walls", section: "walls", href: "#/" },
+  { label: "Calendar", section: "calendar", href: "#/calendar" },
   { label: "Money", section: "money", href: "#/money" },
 ] as const
 

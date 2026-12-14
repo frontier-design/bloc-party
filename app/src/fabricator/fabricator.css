@@ -187,3 +187,41 @@ button.add-photo:hover { background: #f2f2f2; color: #000; }
   .top .tabs { display: flex; margin-left: auto; }
   .top .tabs button { min-width: 92px; }
 }
+
+.venue-group { display: flex; flex-direction: column; gap: 8px; }
+.venue-group + .venue-group { margin-top: 12px; }
+.venue-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.venue-heading h2 { margin: 0; font-size: 16px; }
+.venue-walls { margin: 0 0 0 10px; padding-left: 14px; border-left: 1px solid #bbb; }
+.venue-walls .job-name { font-weight: 500; }
+.batch-calendar h2 { margin: 0; font-size: 18px; }
+.batch-calendar h3 { margin: 0; font-size: 15px; }
+.calendar-layout { display: grid; gap: 24px; }
+.calendar-toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+.calendar-toolbar [data-slot="calendar-heading"] { flex: 1; font-weight: bold; font-size: 16px; }
+.calendar-toolbar button { min-width: 36px; min-height: 38px; padding: 6px 10px; }
+.deadline-calendar table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.deadline-calendar th { height: 32px; font-size: 12px; font-weight: normal; color: #555; }
+.deadline-calendar td { padding: 0; }
+.deadline-calendar [data-slot="calendar-day"] { display: table-cell; vertical-align: top; height: 60px; padding: 6px; box-sizing: border-box; border: 1px solid #ddd; background: #fff; font-size: 13px; }
+.deadline-calendar [data-outside] { color: #777; background: #f7f7f7; }
+.deadline-calendar [data-today] > span:first-child { text-decoration: underline; text-underline-offset: 3px; font-weight: bold; }
+.deadline-calendar [data-selected] { outline: 2px solid #000; outline-offset: -2px; background: #f0f0f0; color: #000; }
+.deadline-calendar [data-slot="calendar-day"]:focus-visible { outline: 2px dashed #000; outline-offset: -3px; }
+.deadline-count { display: table; margin-top: 10px; font-size: 10px; font-weight: bold; border: 1px solid; padding: 1px 3px; }
+.deadline-count[data-late] { background: #000; color: #fff; }
+.batch-word { display: none; }
+.calendar-key { margin-top: 10px; }
+.day-agenda, .month-agenda { display: flex; flex-direction: column; gap: 14px; }
+.deadline-batch { display: flex; flex-direction: column; gap: 8px; border: 1px solid; padding: 16px; }
+.batch-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.overdue-callout { border: 1px solid; padding: 12px; font-size: 13px; text-decoration: none; }
+.batch-row { display: flex; align-items: center; width: 100%; gap: 16px; border: 0; border-top: 1px solid #bbb; padding: 14px 0; text-align: left; background: #fff; color: #000; }
+.batch-row[aria-pressed="true"] { background: #f2f2f2; }
+.batch-date { flex: none; width: 52px; font-size: 13px; font-weight: bold; }
+@media (min-width: 900px) {
+  .view > .page.batch-calendar { max-width: 1200px; }
+  .calendar-layout { grid-template-columns: minmax(380px, 1.3fr) minmax(300px, 1fr); }
+  .deadline-calendar [data-slot="calendar-day"] { height: 80px; }
+  .batch-word { display: inline; }
+}

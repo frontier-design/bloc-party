@@ -188,3 +188,18 @@ export const wallsByUrgency = () => {
 }
 
 export const todoOn = (wallId: string) => visits().find((v) => v.wall.id === wallId)?.jobs ?? []
+
+export const venuesWithWalls = () => {
+  const walls = wallsByUrgency()
+  return [...new Set(walls.map((w) => w.venue))].map((name) => ({ name, walls: walls.filter((w) => w.venue === name) }))
+}
+
+// A batch is the pending work for one venue on one deadline, across its walls.
+export const deadlineBatches = () => {
+  const pending = jobs().filter((j) => !j.done).sort((a, b) => a.due.localeCompare(b.due))
+  const keys = [...new Set(pending.map((j) => `${j.due}|${wallOf(j.wallId).venue}`))]
+  return keys.map((key) => {
+    const [due, venue] = key.split("|")
+    return { key, due, venue, jobs: pending.filter((j) => j.due === due && wallOf(j.wallId).venue === venue) }
+  })
+}

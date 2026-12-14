@@ -1,5 +1,5 @@
 import { For, Show } from "solid-js"
-import { overdue, short, STATUS_LABEL, todoOn, VERB, wallOf, wallsByUrgency, type BlocStatus } from "./data"
+import { overdue, short, STATUS_LABEL, todoOn, VERB, wallOf, venuesWithWalls, type BlocStatus } from "./data"
 import { BlocDetail } from "./job"
 import { ReportPage } from "./report"
 import { columns } from "./routes"
@@ -10,29 +10,37 @@ export function WallsList() {
   return (
     <main class="page">
       <h1 class="page-title">Walls</h1>
-      <ul class="job-list">
-        <For each={wallsByUrgency()}>
-          {(w) => {
-            const todo = () => todoOn(w.id)
-            const late = () => todo().some(overdue)
-            return (
-              <li>
-                <a href={`#/wall/${w.id}`}>
-                  <span class="job-text">
-                    <span class="job-name">{w.name}</span>
-                    <span class="hint">
-                      {w.venue} · {w.location}
-                    </span>
-                  </span>
-                  <span class="due" data-late={late() ? "" : undefined}>
-                    {late() ? "Overdue" : todo().length ? `${todo().length} to do` : "All done"}
-                  </span>
-                </a>
-              </li>
-            )
-          }}
-        </For>
-      </ul>
+      <For each={venuesWithWalls()}>
+        {(venue) => (
+          <section class="venue-group" aria-label={venue.name}>
+            <header class="venue-heading">
+              <h2>{venue.name}</h2>
+              <span class="hint">{venue.walls.length} {venue.walls.length === 1 ? "wall" : "walls"}</span>
+            </header>
+            <ul class="job-list venue-walls">
+              <For each={venue.walls}>
+                {(w) => {
+                  const todo = () => todoOn(w.id)
+                  const late = () => todo().some(overdue)
+                  return (
+                    <li>
+                      <a href={`#/wall/${w.id}`}>
+                        <span class="job-text">
+                          <span class="job-name">{w.name}</span>
+                          <span class="hint">{w.location}</span>
+                        </span>
+                        <span class="due" data-late={late() ? "" : undefined}>
+                          {late() ? "Overdue" : todo().length ? `${todo().length} to do` : "All done"}
+                        </span>
+                      </a>
+                    </li>
+                  )
+                }}
+              </For>
+            </ul>
+          </section>
+        )}
+      </For>
     </main>
   )
 }
@@ -51,10 +59,9 @@ export function WallView(props: { id: string; code?: string; report?: boolean })
               ← Walls
             </a>
             <div>
+              <p class="hint">{w().venue}</p>
               <h1 class="page-title">{w().name}</h1>
-              <p class="hint">
-                {w().venue} · {w().location}
-              </p>
+              <p class="hint">{w().location}</p>
             </div>
             <WallMap wall={w()} selected={props.code} />
             <ul class="legend">
