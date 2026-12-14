@@ -13,6 +13,8 @@ export type FabWall = {
   rows: number
   perRow: number
   offset: boolean
+  // Marks already up that the fabricator isn't working on.
+  up: { code: string; business: string; on: string }[]
 }
 
 export type Job = {
@@ -38,6 +40,13 @@ const WALLS: FabWall[] = [
     rows: 5,
     perRow: 6,
     offset: true,
+    up: [
+      { code: "a1", business: "Queen West Records", on: "2026-10-02" },
+      { code: "c1", business: "Parkdale Pizza", on: "2026-10-02" },
+      { code: "e2", business: "Liberty Gym", on: "2026-11-04" },
+      { code: "b4", business: "Trinity Dental", on: "2026-09-12" },
+      { code: "f5", business: "Annex Comics", on: "2026-11-04" },
+    ],
   },
   {
     id: "entrance-a",
@@ -50,6 +59,12 @@ const WALLS: FabWall[] = [
     rows: 6,
     perRow: 6,
     offset: true,
+    up: [
+      { code: "b1", business: "Dundas Dry Cleaning", on: "2026-09-20" },
+      { code: "d2", business: "Corso Gelato", on: "2026-10-15" },
+      { code: "f4", business: "Riverdale Vet", on: "2026-11-01" },
+      { code: "c6", business: "Bathurst Bikes", on: "2026-10-15" },
+    ],
   },
   {
     id: "upper-c",
@@ -62,8 +77,14 @@ const WALLS: FabWall[] = [
     rows: 4,
     perRow: 8,
     offset: false,
+    up: [
+      { code: "a2", business: "Midtown Optical", on: "2026-10-09" },
+      { code: "d1", business: "Cabbagetown Cafe", on: "2026-11-12" },
+      { code: "g4", business: "Little Italy Wines", on: "2026-09-28" },
+    ],
   },
 ]
+
 
 export const wallOf = (id: string) => WALLS.find((w) => w.id === id)!
 
@@ -135,3 +156,35 @@ export const finished = () =>
   jobs()
     .filter((j) => j.done)
     .sort((a, b) => b.done!.on.localeCompare(a.done!.on))
+
+// Every brick on a wall is one of these to the fabricator.
+export type BlocStatus = "install" | "remove" | "installed" | "open"
+export type Bloc = { status: BlocStatus; business?: string; job?: Job; on?: string }
+
+export const STATUS_LABEL: Record<BlocStatus, string> = {
+  install: "To install",
+  remove: "To remove",
+  installed: "Installed",
+  open: "Open",
+}
+
+// A job still to do wins; otherwise whatever was put up last, unless it's since come down.
+export const blocAt = (wall: FabWall, code: string): Bloc => {
+  const here = jobs().filter((j) => j.wallId === wall.id && j.code === code)
+  const todo = here.find((j) => !j.done)
+  if (todo) return { status: todo.kind, business: todo.business, job: todo }
+  const last = here.filter((j) => j.done).sort((a, b) => b.done!.on.localeCompare(a.done!.on))[0]
+  if (last) return last.kind === "install" ? { status: "installed", business: last.business, job: last, on: last.done!.on } : { status: "open" }
+  const up = wall.up.find((u) => u.code === code)
+  return up ? { status: "installed", business: up.business, on: up.on } : { status: "open" }
+}
+
+export const codeAt = (wall: FabWall, r: number, i: number) => `${"abcdefghijklmnopqrstuvwxyz"[i]}${wall.rows - r}`
+
+// Every wall, the most urgent first; walls with nothing to do go last.
+export const wallsByUrgency = () => {
+  const busy = visits().map((v) => v.wall)
+  return [...busy, ...WALLS.filter((w) => !busy.includes(w))]
+}
+
+export const todoOn = (wallId: string) => visits().find((v) => v.wall.id === wallId)?.jobs ?? []

@@ -3,16 +3,42 @@ import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle } from 
 import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/solid/radio"
 import { Textarea } from "@ui-sdk/solid/textarea"
 import { createSignal, For, Show } from "solid-js"
-import { DONE, findJob, overdue, short, todayIso, updateJob, VERB, visits, wallOf, type Job } from "./data"
+import { blocAt, DONE, findJob, overdue, short, todayIso, todoOn, updateJob, VERB, wallOf, type Bloc, type FabWall, type Job } from "./data"
 import { go, toaster, wide } from "./routes"
 import { $, RATE } from "./pay"
-import { WallMap } from "./wall-map"
 
-export function JobPage(props: { id: string }) {
+// A clicked brick, beside the wall: the job to do on it, or the mark that's up.
+export function BlocDetail(props: { wall: FabWall; code: string }) {
+  const bloc = () => blocAt(props.wall, props.code)
   return (
-    <Show when={findJob(props.id)} fallback={<p class="page">That job doesn't exist. <a href="#/">Back to Jobs</a></p>}>
-      {(job) => <JobView job={job()} />}
+    // Keyed on the job, so a new one starts fresh (no photo carried over) but an edit to it doesn't.
+    <Show when={bloc().job && !bloc().job!.done ? bloc().job!.id : undefined} keyed fallback={<Installed wall={props.wall} code={props.code} bloc={bloc()} />}>
+      {(id) => <JobView id={id} />}
     </Show>
+  )
+}
+
+function Head(props: { wall: FabWall; code: string; title: string }) {
+  return (
+    <div class="job-head">
+      <h2 class="page-title">{props.title}</h2>
+      <span class="code-pill">{props.code}</span>
+      <a class="close" href={`#/wall/${props.wall.id}`} aria-label="Close">
+        ×
+      </a>
+    </div>
+  )
+}
+
+function Installed(props: { wall: FabWall; code: string; bloc: Bloc }) {
+  return (
+    <section class="job">
+      <Head wall={props.wall} code={props.code} title={props.bloc.business ?? "Open"} />
+      <Show when={props.bloc.on}>{(on) => <p class="due-line">Installed {short(on())}</p>}</Show>
+      <Show when={props.bloc.job?.done?.photo} fallback={<div class="mark x-box"><span>On the wall</span></div>}>
+        {(src) => <img class="mark" src={src()} alt="Photo of the finished brick" />}
+      </Show>
+    </section>
   )
 }
 
@@ -23,8 +49,8 @@ const artwork = (job: Job) => {
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }
 
-function JobView(props: { job: Job }) {
-  const job = () => props.job
+function JobView(props: { id: string }) {
+  const job = () => findJob(props.id)!
   const wall = () => wallOf(job().wallId)
   const [photo, setPhoto] = createSignal<string | null>(null)
   const [reporting, setReporting] = createSignal(false)
@@ -35,61 +61,32 @@ function JobView(props: { job: Job }) {
     if (file) setPhoto(URL.createObjectURL(file))
   }
 
-  // Done goes back to the list, where the rest of this wall's jobs are waiting; Undo puts it back.
-  // Beside the list, the next job on this wall opens straight away.
+  // Done opens the next job on this wall, or closes; Undo puts it back.
   const finish = () => {
     const { id, kind, business, code, wallId } = job()
-    const next = visits().find((v) => v.wall.id === wallId)?.jobs.find((j) => j.id !== id)
-    go(wide() && next ? `#/job/${next.id}` : "#/", () => updateJob(id, { done: { on: todayIso(), photo: photo() } }))
+    const next = todoOn(wallId).find((j) => j.id !== id)
+    go(next ? `#/wall/${wallId}/${next.code}` : `#/wall/${wallId}`, () => updateJob(id, { done: { on: todayIso(), photo: photo() } }))
     toaster(`${DONE[kind]} ${business} · ${code}`, {
       action: { label: "Undo", onAction: () => updateJob(id, { done: undefined }) },
     })
   }
 
   return (
-    <main class="page job">
-      <a class="back-link" href={job().done ? "#/done" : "#/"}>
-        ← Jobs
-      </a>
-      <div class="job-head">
-        <h1 class="page-title">{job().business}</h1>
-        <span class="code-pill">{job().code}</span>
-      </div>
+    <section class="job">
+      <Head wall={wall()} code={job().code} title={job().business} />
       <p class="due-line">
-        <Show
-          when={job().done}
-          fallback={
-            <>
-              {VERB[job().kind]} by {short(job().due)}
-              <Show when={overdue(job())}>
-                <strong> · overdue</strong>
-              </Show>
-            </>
-          }
-        >
-          {(d) => `${DONE[job().kind]} ${short(d().on)}`}
+        {VERB[job().kind]} by {short(job().due)}
+        <Show when={overdue(job())}>
+          <strong> · overdue</strong>
         </Show>
       </p>
-      <Show when={job().problem && !job().done}>
+      <Show when={job().problem}>
         <span class="pill">Problem reported</span>
       </Show>
-      <p class="hint">
-        {wall().venue} · {wall().name}
-        <br />
-        {wall().location}
-      </p>
-      <WallMap wall={wall()} code={job().code} />
 
-      <Show
-        when={job().done?.photo}
-        fallback={
-          <div class="mark x-box">
-            <span>{job().kind === "install" ? `Mark on ${wall().colour.toLowerCase()}` : "On the wall now"}</span>
-          </div>
-        }
-      >
-        {(src) => <img class="mark" src={src()} alt="Photo of the finished brick" />}
-      </Show>
+      <div class="mark x-box">
+        <span>{job().kind === "install" ? `Mark on ${wall().colour.toLowerCase()}` : "On the wall now"}</span>
+      </div>
 
       <dl class="specs">
         <Show when={job().kind === "install"}>
@@ -111,50 +108,46 @@ function JobView(props: { job: Job }) {
       </dl>
 
       <Show when={job().kind === "install"}>
-        <Show when={!job().done}>
-          <a class="button" href={artwork(job())} download={`${job().code}-${job().business}.svg`}>
-            Download artwork
-          </a>
-        </Show>
+        <a class="button" href={artwork(job())} download={`${job().code}-${job().business}.svg`}>
+          Download artwork
+        </a>
       </Show>
 
-      <Show when={!job().done}>
-        <button type="button" class="link-button" onClick={() => setReporting(true)}>
-          Report a problem
-        </button>
+      <button type="button" class="link-button" onClick={() => setReporting(true)}>
+        Report a problem
+      </button>
 
-        {/* The camera opens straight away on a phone; on a computer it's a file picker. */}
-        <input ref={camera} class="visually-hidden" type="file" accept="image/*" capture="environment" tabindex="-1" onChange={take} />
-        <div class="job-bar">
-          <Show
-            when={photo()}
-            fallback={
-              <Button class="primary" onClick={() => camera?.click()}>
-                Take photo
+      {/* The camera opens straight away on a phone; on a computer it's a file picker. */}
+      <input ref={camera} class="visually-hidden" type="file" accept="image/*" capture="environment" tabindex="-1" onChange={take} />
+      <div class="job-bar">
+        <Show
+          when={photo()}
+          fallback={
+            <Button class="primary" onClick={() => camera?.click()}>
+              Take photo
+            </Button>
+          }
+        >
+          {(src) => (
+            <>
+              <div class="photo-row">
+                <img class="thumb photo-thumb" src={src()} alt="Your photo" />
+                <span class="job-text">
+                  <span class="job-name">Photo added</span>
+                  <button type="button" class="link-button" onClick={() => camera?.click()}>
+                    Retake
+                  </button>
+                </span>
+              </div>
+              <Button class="primary" onClick={finish}>
+                Mark {DONE[job().kind].toLowerCase()}
               </Button>
-            }
-          >
-            {(src) => (
-              <>
-                <div class="photo-row">
-                  <img class="thumb photo-thumb" src={src()} alt="Your photo" />
-                  <span class="job-text">
-                    <span class="job-name">Photo added</span>
-                    <button type="button" class="link-button" onClick={() => camera?.click()}>
-                      Retake
-                    </button>
-                  </span>
-                </div>
-                <Button class="primary" onClick={finish}>
-                  Mark {DONE[job().kind].toLowerCase()}
-                </Button>
-              </>
-            )}
-          </Show>
-        </div>
-        <Report job={job()} open={reporting()} onOpenChange={setReporting} />
-      </Show>
-    </main>
+            </>
+          )}
+        </Show>
+      </div>
+      <Report job={job()} open={reporting()} onOpenChange={setReporting} />
+    </section>
   )
 }
 

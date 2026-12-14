@@ -1,8 +1,9 @@
-import { For } from "solid-js"
-import type { FabWall } from "./data"
+import { For, Show } from "solid-js"
+import { blocAt, codeAt, overdue, short, type FabWall } from "./data"
 
-// The wall as brickwork, scaled to fit the screen, with the job's brick picked out so it's easy to find.
-export function WallMap(props: { wall: FabWall; code: string }) {
+// The wall as brickwork, scaled to fit, every brick showing where it stands like the venue's wall.
+// Bricks with something to see open beside the wall; open bricks are just brick.
+export function WallMap(props: { wall: FabWall; selected?: string }) {
   const w = () => props.wall
   const gap = () => w().brickWidth * 0.08
   const unitW = () => w().brickWidth + gap()
@@ -16,31 +17,47 @@ export function WallMap(props: { wall: FabWall; code: string }) {
     Array.from({ length: w().rows * w().perRow }, (_, n) => {
       const r = Math.floor(n / w().perRow)
       const i = n % w().perRow
-      return { r, i, code: `${"abcdefghijklmnopqrstuvwxyz"[i]}${w().rows - r}` }
+      return { r, i, code: codeAt(w(), r, i) }
     })
 
   return (
-    <div
-      class="wall-map"
-      role="img"
-      aria-label={`${props.code} on ${w().name}`}
-      style={{ "aspect-ratio": `${total().w} / ${total().h}` }}
-    >
+    <div class="wall-map" style={{ "aspect-ratio": `${total().w} / ${total().h}` }}>
       <For each={bricks()}>
-        {(b) => (
-          <span
-            class="map-brick"
-            data-target={b.code === props.code ? "" : undefined}
-            style={{
-              left: pct(b.i * unitW() + (w().offset && b.r % 2 === 1 ? unitW() / 2 : 0), total().w),
-              top: pct(b.r * unitH(), total().h),
-              width: pct(w().brickWidth, total().w),
-              height: pct(w().brickHeight, total().h),
-            }}
-          >
-            {b.code === props.code ? b.code : ""}
-          </span>
-        )}
+        {(b) => {
+          const bloc = () => blocAt(w(), b.code)
+          const style = () => ({
+            left: pct(b.i * unitW() + (w().offset && b.r % 2 === 1 ? unitW() / 2 : 0), total().w),
+            top: pct(b.r * unitH(), total().h),
+            width: pct(w().brickWidth, total().w),
+            height: pct(w().brickHeight, total().h),
+          })
+          return (
+            <Show when={bloc().status !== "open"} fallback={<span class="brick" style={style()} aria-label={`${b.code}, open`} />}>
+              <a
+                class="brick"
+                href={`#/wall/${w().id}/${b.code}`}
+                data-status={bloc().status}
+                aria-current={props.selected === b.code ? "true" : undefined}
+                aria-label={`${b.code}, ${bloc().business}`}
+                style={style()}
+              >
+                <Show when={bloc().job?.problem && !bloc().job?.done}>
+                  <strong class="brick-flag">Problem</strong>
+                </Show>
+                <span class="brick-name">{bloc().business}</span>
+                <Show when={bloc().status === "installed"}>
+                  <span class="brick-mark x-box" aria-hidden="true" />
+                </Show>
+                <Show when={bloc().status === "install" || bloc().status === "remove"}>
+                  <span class="brick-note" data-late={overdue(bloc().job!) ? "" : undefined}>
+                    {overdue(bloc().job!) ? "Overdue" : `${bloc().status === "install" ? "Install" : "Remove"} by ${short(bloc().job!.due)}`}
+                  </span>
+                </Show>
+                <span class="brick-code">{b.code}</span>
+              </a>
+            </Show>
+          )
+        }}
       </For>
     </div>
   )
