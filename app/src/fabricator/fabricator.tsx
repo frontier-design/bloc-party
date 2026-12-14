@@ -4,6 +4,8 @@ import { For, Match, onCleanup, Show, Switch } from "solid-js"
 import { enterPage, setRouter } from "../dashboard/motion"
 import { Money, StatementPage } from "./money"
 import { columns, go, readRoute, route, section, shownStatement, toaster, topLevel, wide } from "./routes"
+import { wallOf } from "./data"
+import { ReportPage } from "./report"
 import { WallsList, WallView } from "./walls"
 
 export function Fabricator() {
@@ -41,7 +43,12 @@ export function Fabricator() {
       </header>
       <div class="view">
         <Switch fallback={<WallsList />}>
-          <Match when={route()[0] === "wall" && route()[1]}>{(id) => <WallView id={id()} code={route()[2]} />}</Match>
+          <Match when={!wide() && route()[0] === "wall" && route()[3] === "report" && route()[2]}>
+            {(code) => <ReportPage wall={wallOf(route()[1])} code={code()} />}
+          </Match>
+          <Match when={route()[0] === "wall" && route()[1]}>
+            {(id) => <WallView id={id()} code={route()[2]} report={route()[3] === "report"} />}
+          </Match>
           <Match when={section() === "money" && wide()}>
             <div class="split">
               <div class="list-col">

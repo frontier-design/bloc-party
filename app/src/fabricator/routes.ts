@@ -5,7 +5,7 @@ import { statements } from "./pay"
 
 export const toaster = createToaster({ duration: 8000 })
 
-// Hash routes: #/ walls, #/wall/<id>, #/wall/<id>/<code>, #/money, #/money/<month>.
+// Hash routes: #/ walls, #/wall/<id>, #/wall/<id>/<code>, #/wall/<id>/<code>/report, #/money, #/money/<month>.
 const parts = (hash: string) => hash.replace(/^#\/?/, "").split("/").filter(Boolean)
 const parse = () => parts(location.hash)
 export const [route, setRoute] = createSignal(parse())
@@ -26,9 +26,9 @@ export const topLevel = () => !(route()[0] === "wall" || (route()[0] === "money"
 export const shownStatement = () => (route()[0] === "money" && route()[1]) || statements()[0]?.id
 
 // The page a route sits on: moving within one only swaps its side panel.
-// On the phone a statement is its own page, but a brick still opens under its wall.
+// On the phone a statement or a report is its own page, but a brick still opens under its wall.
 const pageOf = (p: string[]) =>
-  p[0] === "wall" ? `wall/${p[1]}` : p[0] === "money" ? (wide() || !p[1] ? "money" : `money/${p[1]}`) : "walls"
+  p[0] === "wall" ? (p[3] === "report" && !wide() ? `report/${p[1]}/${p[2]}` : `wall/${p[1]}`) : p[0] === "money" ? (wide() || !p[1] ? "money" : `money/${p[1]}`) : "walls"
 
 export const columns: { detail?: HTMLElement } = {}
 

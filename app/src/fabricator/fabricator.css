@@ -76,7 +76,6 @@ a.brick:hover { background-color: #f2f2f2; }
 
 .button { display: block; border: 1px solid; padding: 12px; text-align: center; font-size: 14px; text-decoration: none; }
 .button:hover { background: #000; color: #fff; }
-.job > .link-button { align-self: flex-start; font-size: 13px; }
 
 /* What's left to do sits at the bottom of the screen, under your thumb. */
 .job-bar { position: sticky; bottom: -34px; z-index: 2; display: flex; flex-direction: column; gap: 12px; margin: auto -16px -34px; border-top: 1px solid; padding: 12px 16px 34px; background: #fff; }
@@ -85,22 +84,26 @@ button.primary { padding: 15px; font-size: 15px; font-weight: bold; border-width
 .photo-thumb { width: 52px; height: 52px; border: 1px solid; object-fit: cover; }
 .photo-row .link-button { font-size: 13px; }
 
-/* Report a problem: a sheet from the bottom of the phone. */
-.sheet-backdrop { position: absolute; inset: 0; z-index: 4; background: rgb(0 0 0 / 0.2); transition: opacity 200ms; }
-.sheet-backdrop:is([data-starting-style], [data-ending-style]) { opacity: 0; }
-.problem-sheet { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; margin: 0; border: 0; border-top: 1px solid; padding: 20px 16px 34px; background: #fff; transition: translate 250ms ease-out; }
-.problem-sheet:is([data-starting-style], [data-ending-style]) { translate: 0 100%; }
-.sheet-head { display: flex; align-items: center; justify-content: space-between; }
-.sheet-title { margin: 0; font-size: 18px; }
-button.sheet-close { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; font-size: 18px; }
-.sheet-form { display: flex; flex-direction: column; gap: 16px; }
-.reasons { display: flex; flex-direction: column; }
-.reason { display: flex; align-items: center; gap: 12px; padding: 12px 0; font-size: 14px; }
-.reason + .reason { border-top: 1px solid #ddd; }
-.reason:has([data-checked]) { font-weight: bold; }
-.radio { display: grid; place-items: center; width: 18px; height: 18px; box-sizing: border-box; border: 1px solid; padding: 0; background: #fff; }
-.radio-dot { width: 10px; height: 10px; background: #000; }
-.note { min-height: 72px; box-sizing: border-box; border: 1px solid; border-radius: 0; padding: 10px 12px; font: inherit; font-size: 14px; resize: none; }
+/* Report a problem: its own screen, back to the Bloc in the corner. */
+.report-head { display: flex; align-items: center; gap: 14px; border-bottom: 1px solid #ddd; padding-bottom: 14px; }
+.icon-back { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 1px solid; font-size: 22px; text-decoration: none; }
+.icon-back:hover { background: #000; color: #fff; }
+.report-title { margin: 2px 0 0; font-size: 18px; }
+.report-form { display: flex; flex-direction: column; gap: 16px; flex: 1; }
+.reasons { display: flex; flex-direction: column; gap: 8px; }
+.reasons .section-title { margin: 0 0 2px; }
+.reason { display: flex; align-items: center; gap: 12px; border: 1px solid #bbb; padding: 14px; font-size: 14px; cursor: pointer; }
+.reason:hover { border-color: #000; }
+.reason:has([data-checked]) { border: 2px solid #000; padding: 13px; font-weight: bold; }
+.radio { display: grid; place-items: center; flex: none; width: 20px; height: 20px; box-sizing: border-box; border: 1px solid; border-radius: 50%; padding: 0; background: #fff; }
+.radio-dot { width: 10px; height: 10px; border-radius: 50%; background: #000; }
+button.add-photo { border: 1px dashed; padding: 18px; font-size: 14px; }
+button.add-photo:hover { background: #f2f2f2; color: #000; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field-label { font-size: 13px; font-weight: bold; }
+.info-box { margin: 0; border: 1px solid #bbb; padding: 12px 14px; font-size: 13px; line-height: 1.45; color: #555; }
+.report-button { padding: 12px; font-size: 14px; }
+.note { min-height: 88px; box-sizing: border-box; border: 1px solid; border-radius: 0; padding: 10px 12px; font: inherit; font-size: 14px; resize: none; }
 .note:focus-visible, .radio:focus-visible { outline: 1px dashed; outline-offset: 2px; }
 
 /* Toasts sit at the bottom of the phone, above the home bar. The region is a top-layer popover, so it's placed against the window. */
@@ -118,8 +121,6 @@ button.sheet-close { display: grid; place-items: center; width: 32px; height: 32
 @keyframes toast-time { to { transform: scaleX(0); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .problem-sheet { transition: opacity 200ms; }
-  .problem-sheet:is([data-starting-style], [data-ending-style]) { translate: none; opacity: 0; }
   .toast { transition: opacity 200ms; }
   .toast[data-starting-style] { translate: none; opacity: 0; }
 }
@@ -127,7 +128,6 @@ button.sheet-close { display: grid; place-items: center; width: 32px; height: 32
 /* On a real phone #root's bottom padding follows the safe area, so the bar does too. */
 @media (max-width: 600px) {
   .job-bar { --pad: calc(16px + env(safe-area-inset-bottom)); bottom: calc(-1 * var(--pad)); margin-bottom: calc(-1 * var(--pad)); padding-bottom: var(--pad); }
-  .problem-sheet { padding: 20px 16px calc(env(safe-area-inset-bottom) + 16px); }
 }
 
 /* Wide screens: no phone. The list stays put on the left and the open job fills the right, like the venue panel. */
@@ -157,10 +157,6 @@ button.sheet-close { display: grid; place-items: center; width: 32px; height: 32
   .mark { height: 160px; }
   .job-bar { position: static; margin: 8px 0 0; border: 0; padding: 0; }
 
-  /* Report a problem opens as a dialog in the middle of the window. */
-  .sheet-backdrop { position: fixed; }
-  .problem-sheet { position: fixed; inset: 50% auto auto 50%; translate: -50% -50%; width: 440px; border: 1px solid; padding: 24px; transition: opacity 200ms, scale 200ms; }
-  .problem-sheet:is([data-starting-style], [data-ending-style]) { translate: -50% -50%; opacity: 0; scale: 0.97; }
 
   .toast-region { bottom: 24px; width: 400px; }
 }

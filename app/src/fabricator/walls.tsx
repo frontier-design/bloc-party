@@ -1,6 +1,7 @@
 import { For, Show } from "solid-js"
 import { overdue, short, STATUS_LABEL, todoOn, VERB, wallOf, wallsByUrgency, type BlocStatus } from "./data"
 import { BlocDetail } from "./job"
+import { ReportPage } from "./report"
 import { columns } from "./routes"
 import { WallMap } from "./wall-map"
 
@@ -39,7 +40,7 @@ export function WallsList() {
 const LEGEND: BlocStatus[] = ["install", "remove", "installed", "open"]
 
 // The wall first, like the venue's: its bricks and where each stands. A clicked brick opens beside it.
-export function WallView(props: { id: string; code?: string }) {
+export function WallView(props: { id: string; code?: string; report?: boolean }) {
   const wall = () => wallOf(props.id)
   return (
     <Show when={wall()} fallback={<p class="page">That wall doesn't exist. <a href="#/">Back to Walls</a></p>}>
@@ -69,7 +70,11 @@ export function WallView(props: { id: string; code?: string }) {
           </main>
           <aside class="wall-side" ref={(el) => (columns.detail = el)}>
             <Show when={props.code} keyed fallback={<WallJobs wallId={w().id} />}>
-              {(code) => <BlocDetail wall={w()} code={code} />}
+              {(code) => (
+                <Show when={props.report} fallback={<BlocDetail wall={w()} code={code} />}>
+                  <ReportPage wall={w()} code={code} />
+                </Show>
+              )}
             </Show>
           </aside>
         </div>

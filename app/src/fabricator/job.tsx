@@ -1,10 +1,7 @@
 import { Button } from "@ui-sdk/solid/button"
-import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle } from "@ui-sdk/solid/dialog"
-import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/solid/radio"
-import { Textarea } from "@ui-sdk/solid/textarea"
-import { createSignal, For, Show } from "solid-js"
+import { createSignal, Show } from "solid-js"
 import { blocAt, DONE, findJob, overdue, short, todayIso, todoOn, updateJob, VERB, wallOf, type Bloc, type FabWall, type Job } from "./data"
-import { go, toaster, wide } from "./routes"
+import { go, toaster } from "./routes"
 import { $, RATE } from "./pay"
 
 // A clicked brick, beside the wall: the job to do on it, or the mark that's up.
@@ -53,7 +50,6 @@ function JobView(props: { id: string }) {
   const job = () => findJob(props.id)!
   const wall = () => wallOf(job().wallId)
   const [photo, setPhoto] = createSignal<string | null>(null)
-  const [reporting, setReporting] = createSignal(false)
   let camera: HTMLInputElement | undefined
 
   const take = (event: Event) => {
@@ -113,9 +109,9 @@ function JobView(props: { id: string }) {
         </a>
       </Show>
 
-      <button type="button" class="link-button" onClick={() => setReporting(true)}>
+      <Button class="report-button" onClick={() => go(`#/wall/${job().wallId}/${job().code}/report`)}>
         Report a problem
-      </button>
+      </Button>
 
       {/* The camera opens straight away on a phone; on a computer it's a file picker. */}
       <input ref={camera} class="visually-hidden" type="file" accept="image/*" capture="environment" tabindex="-1" onChange={take} />
@@ -146,60 +142,6 @@ function JobView(props: { id: string }) {
           )}
         </Show>
       </div>
-      <Report job={job()} open={reporting()} onOpenChange={setReporting} />
     </section>
-  )
-}
-
-const REASONS = ["Can't reach the wall", "Wall is damaged", "Artwork doesn't fit", "Something else"]
-
-// Blocparty follows up; the job stays on the list until it's done.
-function Report(props: { job: Job; open: boolean; onOpenChange: (open: boolean) => void }) {
-  const [reason, setReason] = createSignal<string | null>(null)
-  const [note, setNote] = createSignal("")
-  let sent = false
-  const send = (event: SubmitEvent) => {
-    event.preventDefault()
-    if (!reason()) return
-    updateJob(props.job.id, { problem: [reason(), note().trim()].filter(Boolean).join(" · ") })
-    sent = true
-    props.onOpenChange(false)
-  }
-  // Confirm once the sheet is gone: a toast raised while it's still closing gets lost.
-  const closed = (open: boolean) => {
-    if (open || !sent) return
-    sent = false
-    toaster("Problem sent")
-  }
-  return (
-    <Dialog modal="trap-focus" open={props.open} onOpenChange={props.onOpenChange} onOpenChangeComplete={closed}>
-      <DialogBackdrop class="sheet-backdrop" />
-      <DialogContent inline={!wide()} class="problem-sheet">
-        <div class="sheet-head">
-          <DialogTitle class="sheet-title">Report a problem</DialogTitle>
-          <DialogClose class="sheet-close" aria-label="Close">
-            ×
-          </DialogClose>
-        </div>
-        <form class="sheet-form" onSubmit={send}>
-          <RadioGroup class="reasons" aria-label="What's wrong" value={reason()} onValueChange={(v) => setReason(v as string)}>
-            <For each={REASONS}>
-              {(r) => (
-                <label class="reason">
-                  <Radio value={r} class="radio">
-                    <RadioIndicator class="radio-dot" />
-                  </Radio>
-                  {r}
-                </label>
-              )}
-            </For>
-          </RadioGroup>
-          <Textarea class="note" aria-label="Note" placeholder="Add a note" value={note()} onValueChange={setNote} />
-          <Button type="submit" class="primary" disabled={!reason()} focusableWhenDisabled>
-            Send
-          </Button>
-        </form>
-      </DialogContent>
-    </Dialog>
   )
 }
