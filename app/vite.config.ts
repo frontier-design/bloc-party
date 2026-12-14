@@ -8,13 +8,14 @@ export default defineConfig({
   plugins: [solid()],
   optimizeDeps: { exclude: ["@ui-sdk/core"] },
   server: { port: 5173, strictPort: true },
-  // One page each: / redirects, /app is the booking app, /dashboard is the venue panel.
+  // One page each: / redirects, /app is the booking app, /dashboard is the venue panel, /fabricator is the sign shop.
   build: {
     rollupOptions: {
       input: {
         index: page("index.html"),
         app: page("app/index.html"),
         dashboard: page("dashboard/index.html"),
+        fabricator: page("fabricator/index.html"),
       },
     },
   },

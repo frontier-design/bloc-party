@@ -4,6 +4,7 @@
   "outputDirectory": "app/dist",
   "rewrites": [
     { "source": "/app", "destination": "/app/index.html" },
-    { "source": "/dashboard", "destination": "/dashboard/index.html" }
+    { "source": "/dashboard", "destination": "/dashboard/index.html" },
+    { "source": "/fabricator", "destination": "/fabricator/index.html" }
   ]
 }

@@ -28,6 +28,7 @@ export function TextField(props: {
           inputmode={props.numeric ? "numeric" : undefined}
           value={props.value}
           onValueChange={(v) => props.onChange(props.numeric ? v.replace(/\D/g, "").slice(0, 4) : v)}
+          onKeyDown={props.numeric ? (event: KeyboardEvent) => step(event, props.onChange) : undefined}
         />
         <Show when={props.suffix}>
           <span class="affix-text">{props.suffix}</span>
@@ -35,6 +36,14 @@ export function TextField(props: {
       </div>
     </Field>
   )
+}
+
+// Up and down arrows nudge a number by 1, or by 10 with Shift, staying within 0–9999.
+function step(event: KeyboardEvent, onChange: (value: string) => void) {
+  if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return
+  event.preventDefault()
+  const by = (event.key === "ArrowUp" ? 1 : -1) * (event.shiftKey ? 10 : 1)
+  onChange(String(Math.min(9999, Math.max(0, (Number((event.currentTarget as HTMLInputElement).value) || 0) + by))))
 }
 
 export function ChoiceField(props: {

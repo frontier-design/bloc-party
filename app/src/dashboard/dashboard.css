@@ -198,7 +198,8 @@ button.select-trigger:hover { background: #fff; color: #000; }
 .home-todo a { display: flex; align-items: center; gap: 12px; padding: 10px 0; text-decoration: none; }
 .home-todo a:hover .strong { text-decoration: underline; }
 .todo-count { display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; background: #000; color: #fff; font-weight: bold; font-size: 14px; }
-.todo-count[data-empty] { background: none; border: 1px dashed; }
+/* Nothing to count: an empty todo box in the same slot. */
+.todo-count[data-empty] { background: none; border: 2.5px solid #000; }
 /* Each Bloc awaiting approval under its wall, hung off a guide line like an outline. */
 .todo-subs { list-style: none; margin: -6px 0 14px 6px; padding: 0 0 0 0; border-left: 1px solid #bbb; }
 .todo-subs li { position: relative; padding-left: 28px; }
