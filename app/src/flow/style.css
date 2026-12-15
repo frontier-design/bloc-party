@@ -34,7 +34,7 @@ a { color: inherit; }
 .flow-node[data-shape="end"] > span { color: #fff; width: 80px; font-weight: bold; }
 .flow-node[data-shape="decision"] > span { width: 100px; }
 .flow-node > span { position: relative; display: flex; flex-direction: column; gap: 6px; width: 180px; font-size: 14px; text-align: center; line-height: 1.25; }
-.flow-node > span > span { font-size: 13px; }
+.flow-node:not([data-shape]) > span { white-space: nowrap; }
 .flow-node[data-current] svg { stroke-width: 3; }
 .flow-node:focus-visible { outline-offset: -5px; }
 .flow-note { position: absolute; width: 230px; min-height: 55px; padding: 10px 12px; font-size: 13px; line-height: 1.4; border: 1px solid #000; background: #fff6cc; text-align: center; }
