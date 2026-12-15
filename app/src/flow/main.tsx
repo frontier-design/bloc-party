@@ -115,11 +115,11 @@ function Flow() {
   const back = () => { const previous = getNode(history().at(-2)!); setHistory((h) => h.slice(0, -1)); setPreview(previous); window.history.replaceState(null, '', `#${previous.id}`); center(previous) }
   let drag: {x:number;y:number;left:number;top:number} | undefined
   // Start, and stay on resize, at a zoom where all lanes fit the board's height: no vertical scroll.
-  const fitHeight = () => setZoom(Math.min(.85, Math.floor(board.clientHeight / HEIGHT * 100) / 100))
-  requestAnimationFrame(() => { fitHeight(); requestAnimationFrame(() => center(current())) })
-  addEventListener('resize', fitHeight)
+  const maxZoom = () => Math.min(.85, Math.floor(board.clientHeight / HEIGHT * 100) / 100)
+  const fitHeight = () => setZoom(maxZoom())
+  requestAnimationFrame(() => { fitHeight(); new ResizeObserver(fitHeight).observe(board); requestAnimationFrame(() => center(current())) })
   return <div class="flow-app">
-    <div class="flow-tools"><Button aria-label="Zoom out" onClick={() => scale(Math.max(.15, zoom() - .15))}>−</Button><span>{Math.round(zoom()*100)}%</span><Button aria-label="Zoom in" onClick={() => scale(Math.min(1.6, zoom() + .15))}>+</Button><Button onClick={() => center(current())}>Locate current</Button><Button onClick={() => scale(Math.min(board.clientWidth / WIDTH, board.clientHeight / HEIGHT))}>Fit all</Button></div>
+    <div class="flow-tools"><Button aria-label="Zoom out" onClick={() => scale(Math.max(.15, zoom() - .15))}>−</Button><span>{Math.round(zoom()*100)}%</span><Button aria-label="Zoom in" onClick={() => scale(Math.min(maxZoom(), zoom() + .15))}>+</Button><Button onClick={() => center(current())}>Locate current</Button><Button onClick={() => scale(Math.min(board.clientWidth / WIDTH, board.clientHeight / HEIGHT))}>Fit all</Button></div>
     <div class="flow-board" ref={board} tabindex="0" aria-label="End-to-end swimlane flowchart"
       onPointerDown={(e) => { if ((e.target as HTMLElement).closest('button')) return; drag = {x:e.clientX,y:e.clientY,left:board.scrollLeft,top:board.scrollTop};board.setPointerCapture(e.pointerId) }}
       onPointerMove={(e) => { if(drag) { board.scrollLeft=drag.left+drag.x-e.clientX;board.scrollTop=drag.top+drag.y-e.clientY } }} onPointerUp={() => {drag=undefined}} onPointerCancel={() => {drag=undefined}}>
