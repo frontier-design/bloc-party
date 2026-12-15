@@ -28,9 +28,9 @@ try {
         const p = g.querySelector('.edge-line')
         return onBoundary(g.dataset.from,p.getPointAtLength(0)) && onBoundary(g.dataset.to,p.getPointAtLength(p.getTotalLength()))
       }),
-      installInBlocparty: ['install','photo','installed'].every(id => {const y=parseFloat(node(id).style.top)+parseFloat(node(id).style.height)/2;return y-22>=840 && y+22<=1200}),
-      removalInBlocparty: ['remove','removed','open'].every(id => {const y=parseFloat(node(id).style.top)+parseFloat(node(id).style.height)/2;return y>=840 && y<=1200}),
-      fabricatorOnlyDelivers: [...document.querySelectorAll('[data-node]')].filter(el => parseFloat(el.style.top)+parseFloat(el.style.height)/2>=1200).every(el => !/install|remov/i.test(el.textContent)),
+      installInBlocparty: ['install','photo','installed'].every(id => {const y=parseFloat(node(id).style.top)+parseFloat(node(id).style.height)/2;return y-22>=600 && y+22<=870}),
+      removalInBlocparty: ['remove','removed','open'].every(id => {const y=parseFloat(node(id).style.top)+parseFloat(node(id).style.height)/2;return y>=600 && y<=870}),
+      fabricatorOnlyDelivers: [...document.querySelectorAll('[data-node]')].filter(el => parseFloat(el.style.top)+parseFloat(el.style.height)/2>=870).every(el => !/install|remov/i.test(el.textContent)),
       deliveryHandoff: document.querySelector('[data-from="delivery-day"][data-to="install"]').hasAttribute('data-handoff'),
     }
   })

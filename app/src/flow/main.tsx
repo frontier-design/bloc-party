@@ -3,12 +3,12 @@ import { Button } from '@ui-sdk/solid/button'
 import { createAgent } from '@ui-sdk/solid/agent'
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle } from '@ui-sdk/solid/dialog'
 import { createSignal, For, Show } from 'solid-js'
-import { nodes, getNode, notifications, pageFor, phases, lanes, type FlowNode } from './model'
+import { nodes, getNode, notifications, pageFor, phases, lanes, laneEdges, type FlowNode } from './model'
 import { roundedRoute } from './edges'
 import './style.css'
 
-// Ends at the bottom of the last lane (120 + 4 × 360).
-const WIDTH = 5500, HEIGHT = 1561
+// Ends at the bottom of the last lane.
+const WIDTH = 5500, HEIGHT = laneEdges.at(-1)! + 1
 // Every step is the same box; lines attach to its edges.
 const HALF_W = 85, HALF_H = 22
 // Start and end markers are shorter boxes.
@@ -65,7 +65,7 @@ function route(edge: typeof edges[number], rank: number) {
   if (sideways.has(`${edge.from.id}>${edge.to.id}`)) return `M ${a.x} ${a.y} L ${b.x} ${a.y} L ${b.x} ${b.y}`
   if (longReturn(edge)) {
     // Below the lowest fabricator node, above the lane's bottom edge.
-    const gutter = 1495 + (rank % 7) * 9
+    const gutter = laneEdges.at(-1)! - 60 + (rank % 7) * 8
     return `M ${a.x} ${a.y} L ${a.x} ${gutter} L ${b.x} ${gutter} L ${b.x} ${b.y}`
   }
   const middle = horizontal ? (p.x + q.x) / 2 : (p.y + q.y) / 2
@@ -80,7 +80,7 @@ function pill(edge: typeof edges[number]) {
   const down = direction === 'top' ? -22 : direction === 'bottom' ? 22 : 0
   return { text, width, x: a.x + along, y: a.y + down }
 }
-const laneOf = (node: FlowNode) => Math.floor((node.y - 120) / 360)
+const laneOf = (node: FlowNode) => laneEdges.filter((top: number) => node.y >= top).length - 1
 
 function Flow() {
   const hash = location.hash.slice(1)
@@ -105,9 +105,9 @@ function Flow() {
       onPointerDown={(e) => { if ((e.target as HTMLElement).closest('button')) return; drag = {x:e.clientX,y:e.clientY,left:board.scrollLeft,top:board.scrollTop};board.setPointerCapture(e.pointerId) }}
       onPointerMove={(e) => { if(drag) { board.scrollLeft=drag.left+drag.x-e.clientX;board.scrollTop=drag.top+drag.y-e.clientY } }} onPointerUp={() => {drag=undefined}} onPointerCancel={() => {drag=undefined}}>
       {/* Lane names stay pinned to the left edge however far you pan. */}
-      <div class="lane-labels" aria-hidden="true"><div style={{transform:`scale(${zoom()})`}}><For each={lanes}>{(lane, i) => <span style={{top:`${120+i()*360}px`}}>{lane}</span>}</For></div></div>
-      <div style={{width:`${WIDTH*zoom()}px`,height:`${HEIGHT*zoom()}px`}}><div class="flow-world" style={{transform:`scale(${zoom()})`}}>
-        <For each={lanes}>{(lane, i) => <section class="lane" aria-label={`${lane} lane`} style={{top:`${120+i()*360}px`}}><span /></section>}</For>
+      <div class="lane-labels" aria-hidden="true"><div style={{transform:`scale(${zoom()})`}}><For each={lanes}>{(lane, i) => <span style={{top:`${laneEdges[i()]}px`,height:`${laneEdges[i()+1]-laneEdges[i()]}px`}}>{lane}</span>}</For></div></div>
+      <div style={{width:`${WIDTH*zoom()}px`,height:`${HEIGHT*zoom()}px`}}><div class="flow-world" style={{transform:`scale(${zoom()})`,height:`${HEIGHT}px`}}>
+        <For each={lanes}>{(lane, i) => <section class="lane" aria-label={`${lane} lane`} style={{top:`${laneEdges[i()]}px`,height:`${laneEdges[i()+1]-laneEdges[i()]}px`}}><span /></section>}</For>
         <For each={phases}>{(phase) => <div class="phase" style={{left:`${phase.x}px`}}><span>{phase.text}</span></div>}</For>
         <svg class="flow-edges" width={WIDTH} height={HEIGHT} aria-hidden="true"><defs><marker id="flow-arrow" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="12" refY="8" orient="auto"><path d="M4 2 L12 8 L4 14" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></marker><marker id="flow-arrow-notify" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="12" refY="8" orient="auto"><path d="M4 2 L12 8 L4 14" fill="none" stroke="#7c3aed" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
           <For each={edges}>{(edge, i) => <g data-from={edge.from.id} data-to={edge.to.id} data-notify={notifications.has(`${edge.from.id}>${edge.to.id}`) ? '' : undefined} data-handoff={laneOf(edge.from)!==laneOf(edge.to) ? '' : undefined} data-active={current().id===edge.from.id ? '' : undefined}><path class="edge-gap" d={roundedRoute(route(edge,i()))}/><path class="edge-line" d={roundedRoute(route(edge,i()))} marker-end={notifications.has(`${edge.from.id}>${edge.to.id}`) ? "url(#flow-arrow-notify)" : "url(#flow-arrow)"}/><title>{edge.label}</title></g>}</For>

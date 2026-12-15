@@ -16,15 +16,15 @@ a { color: inherit; }
 ::-webkit-scrollbar-thumb { background: #000; border: 3px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { border-width: 1px; }
 @supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: #000 transparent; } }
-.flow-world { position: relative; width: 5500px; height: 1561px; transform-origin: top left; }
-.lane { position: absolute; left: 0; width: 5450px; height: 360px; border: 1px solid #000; border-left: 0; }
+.flow-world { position: relative; width: 5500px; transform-origin: top left; }
+.lane { position: absolute; left: 0; width: 5450px; border: 1px solid #000; border-left: 0; }
 .lane + .lane { border-top: 0; }
 /* The footer's top border closes the last lane. */
 .lane:last-of-type, .lane-labels span:last-child { border-bottom: 0; }
 .lane > span { display: block; width: 120px; height: 100%; border-right: 1px solid #000; }
 .lane-labels { position: sticky; left: 0; z-index: 2; width: 0; height: 0; pointer-events: none; }
 .lane-labels > div { position: absolute; top: 0; left: 0; transform-origin: top left; }
-.lane-labels span { position: absolute; left: 0; width: 120px; height: 360px; display: flex; align-items: center; justify-content: center; border: 1px solid #000; border-left: 0; background: #fff; font-size: 13px; font-weight: bold; text-transform: uppercase; }
+.lane-labels span { position: absolute; left: 0; width: 120px; display: flex; align-items: center; justify-content: center; border: 1px solid #000; border-left: 0; background: #fff; font-size: 13px; font-weight: bold; text-transform: uppercase; }
 .lane-labels span + span { border-top: 0; }
 .phase { position: absolute; top: 75px; bottom: 0; pointer-events: none; }
 .phase:first-of-type { border: 0; }
