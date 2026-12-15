@@ -65,12 +65,12 @@ export function BatchCalendar() {
               </CalendarWeeks>
             </CalendarGrid>
           </Calendar>
-          <ul class="calendar-key hint">
-            <li><span class="delivery-chip">1/3</span> Printed</li>
-            <li><span class="delivery-chip" data-status="Overdue">0/3</span> Overdue</li>
-            <li><span class="delivery-chip" data-status="Delivered">3/3</span> Delivered</li>
-          </ul>
         </div>
+        <ul class="calendar-key hint">
+          <li><span class="delivery-chip">1/3</span> Printed</li>
+          <li><span class="delivery-chip" data-status="Overdue">0/3</span> Overdue</li>
+          <li><span class="delivery-chip" data-status="Delivered">3/3</span> Delivered</li>
+        </ul>
 
         {/* The month's deliveries. Picking a day highlights its deliveries; a delivery opens to show its walls. */}
         <section class="calendar-side month-agenda" aria-label="Month deliveries" aria-live="polite">

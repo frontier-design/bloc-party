@@ -8,7 +8,7 @@ import { roundedRoute } from './edges'
 import './style.css'
 
 // Ends at the bottom of the last lane.
-const WIDTH = 5500, HEIGHT = laneEdges.at(-1)! + 1
+const WIDTH = 4700, HEIGHT = laneEdges.at(-1)! + 1
 // Every step is the same box; lines attach to its edges.
 const HALF_W = 85, HALF_H = 22
 // Start and end markers are shorter boxes.
@@ -26,21 +26,26 @@ function edgePoint(node: FlowNode, direction: string, offset: number) {
 const edges = [
   ...nodes.flatMap((node) => node.next.map(([label, id]) => ({ from: node, to: getNode(id), label }))),
   { from: getNode('confirmation'), to: getNode('account'), label: 'Await venue approval' },
-  { from: getNode('account'), to: getNode('live-business'), label: 'Wait for the venue’s next delivery' },
-  { from: getNode('batch'), to: getNode('installs'), label: 'Update venue progress' },
+  { from: getNode('account'), to: getNode('live-business'), label: 'Wait for install' },
 ]
 const side = (a: FlowNode, b: FlowNode) => {
   const dx = Math.abs(b.x - a.x), dy = Math.abs(b.y - a.y)
   return dx > 0 && (dy === 0 || dx >= 206 && (dx > dy || dy < 110)) ? b.x > a.x ? 'right' : 'left' : b.y > a.y ? 'bottom' : 'top'
 }
 // Routed by hand in route(); takes no slot on the usual sides.
-const detoured = (edge: typeof edges[number]) => ['refund>refund-email', 'status>live-business'].includes(`${edge.from.id}>${edge.to.id}`)
+// Notifications to the supporter that would cut through the venue's box below it: the venue box they go around.
+const around: Record<string, string> = { 'installed>live-business': 'live-venue', 'print>print-supporter': 'print-venue' }
+const detoured = (edge: typeof edges[number]) => ['decline>refund-email', 'report>resubmit'].includes(`${edge.from.id}>${edge.to.id}`) || `${edge.from.id}>${edge.to.id}` in around
 // Long returns travel the bottom gutter, so they come up into their target from below.
-const longReturn = (edge: typeof edges[number]) => edge.to.x < edge.from.x - 500
+const longReturn = (edge: typeof edges[number]) => edge.to.x < edge.from.x - 500 && !detoured(edge)
 // Lines that would otherwise run up behind the decision above them.
-const sideways = new Set(['report>problem-handling'])
-const exit = (edge: typeof edges[number]) => (sideways.has(`${edge.from.id}>${edge.to.id}`) ? 'right' : longReturn(edge) ? 'bottom' : side(edge.from, edge.to))
-const entry = (edge: typeof edges[number]) => (longReturn(edge) ? 'bottom' : side(edge.to, edge.from))
+const sideways = new Set<string>()
+// Lines that drop out of the bottom and turn into the side of a box on the row below.
+const elbows = new Set(['install>report'])
+// Lines that drop out of the bottom, leaving the right side to a line running straight across.
+const downward = new Set(['approved>calendar'])
+const exit = (edge: typeof edges[number]) => (sideways.has(`${edge.from.id}>${edge.to.id}`) ? 'right' : elbows.has(`${edge.from.id}>${edge.to.id}`) ? 'bottom' : downward.has(`${edge.from.id}>${edge.to.id}`) ? 'bottom' : longReturn(edge) ? 'bottom' : side(edge.from, edge.to))
+const entry = (edge: typeof edges[number]) => (elbows.has(`${edge.from.id}>${edge.to.id}`) ? (edge.to.x < edge.from.x ? 'right' : 'left') : downward.has(`${edge.from.id}>${edge.to.id}`) ? 'top' : longReturn(edge) ? 'bottom' : side(edge.to, edge.from))
 function port(node: FlowNode, direction: string, edge: typeof edges[number]) {
   const attached = edges.filter((e) => !detoured(e)).filter((e) => e.from === node && exit(e) === direction || e.to === node && entry(e) === direction)
   const offset = (attached.indexOf(edge) - (attached.length - 1) / 2) * 32
@@ -48,7 +53,7 @@ function port(node: FlowNode, direction: string, edge: typeof edges[number]) {
 }
 function route(edge: typeof edges[number], rank: number) {
   let a = port(edge.from, exit(edge), edge), b = port(edge.to, entry(edge), edge)
-  const direction = side(edge.from, edge.to)
+  const direction = exit(edge)
   const horizontal = direction === 'left' || direction === 'right'
   // Ports only a slot apart: run straight on whichever slot is further out, so paired lines stay apart.
   if (!longReturn(edge) && horizontal && Math.abs(a.y - b.y) < 40) { const y = Math.abs(a.y - edge.from.y) >= Math.abs(b.y - edge.to.y) ? a.y : b.y; if (Math.abs(y - edge.to.y) < halfH(edge.to) / 2 && Math.abs(y - edge.from.y) < halfH(edge.from) / 2) { a = edgePoint(edge.from, exit(edge), y - edge.from.y); b = edgePoint(edge.to, entry(edge), y - edge.to.y) } }
@@ -57,17 +62,23 @@ function route(edge: typeof edges[number], rank: number) {
   const stub = 16
   const p = { x: a.x + (horizontal ? sign * stub : 0), y: a.y + (horizontal ? 0 : sign * stub) }
   const q = { x: b.x - (horizontal ? sign * stub : 0), y: b.y - (horizontal ? 0 : sign * stub) }
-  if (detoured(edge) && edge.from.id === 'status') {
-    // Past the venue's box above it: out the left, up a channel, into the bottom.
-    const out = { x: edge.from.x - HALF_W, y: edge.from.y }, channel = edge.from.x - HALF_W - 40, turn = edge.to.y + HALF_H + 44
-    return `M ${out.x} ${out.y} L ${channel} ${out.y} L ${channel} ${turn} L ${edge.to.x} ${turn} L ${edge.to.x} ${edge.to.y + HALF_H}`
+  if (`${edge.from.id}>${edge.to.id}` in around) {
+    // Past the venue's box above it: up beside it, round its left, into the bottom of the supporter's.
+    const x = edge.from.x - 40, below = getNode(around[`${edge.from.id}>${edge.to.id}`]).y + HALF_H + 44, channel = edge.from.x - HALF_W - 40, turn = edge.to.y + HALF_H + 44
+    return `M ${x} ${edge.from.y - HALF_H} L ${x} ${below} L ${channel} ${below} L ${channel} ${turn} L ${edge.to.x} ${turn} L ${edge.to.x} ${edge.to.y + HALF_H}`
+  }
+  if (edge.from.id === 'report') {
+    // Back along the fabricator's lower row, up between the calendar and the artwork, into the supporter's side.
+    const channel = (getNode('calendar').x + getNode('artwork').x) / 2
+    return `M ${edge.from.x - HALF_W} ${edge.from.y} L ${channel} ${edge.from.y} L ${channel} ${edge.to.y} L ${edge.to.x + HALF_W} ${edge.to.y}`
   }
   if (detoured(edge)) {
-    // Its boxes share a column with Approve? and Decline: go up beside them, not through them.
-    const out = { x: edge.from.x + HALF_W, y: edge.from.y - 12 }, into = { x: edge.to.x + HALF_W, y: edge.to.y }, channel = edge.from.x + HALF_W + 40
-    return `M ${out.x} ${out.y} L ${channel} ${out.y} L ${channel} ${into.y} L ${into.x} ${into.y}`
+    // Approve? sits right above Decline: go out the left and up beside the problem refund, into the email's bottom.
+    const x = edge.to.x - 48
+    return `M ${edge.from.x - HALF_W} ${edge.from.y} L ${x} ${edge.from.y} L ${x} ${edge.to.y + HALF_H}`
   }
   if (sideways.has(`${edge.from.id}>${edge.to.id}`)) return `M ${a.x} ${a.y} L ${b.x} ${a.y} L ${b.x} ${b.y}`
+  if (elbows.has(`${edge.from.id}>${edge.to.id}`)) return `M ${a.x} ${a.y} L ${a.x} ${b.y} L ${b.x} ${b.y}`
   if (longReturn(edge)) {
     // Below the lowest fabricator node, above the lane's bottom edge.
     const gutter = laneEdges.at(-1)! - 60 + (rank % 7) * 8

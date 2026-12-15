@@ -224,7 +224,7 @@ button.add-photo:hover { background: #f2f2f2; color: #000; }
 .delivery-chip[data-status="Overdue"] { background: #000; color: #fff; }
 .delivery-chip[data-status="Delivered"] { border-color: #bbb; color: #777; text-decoration: line-through; }
 .chip-venue { display: none; font-weight: normal; }
-.calendar-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; padding: 0; list-style: none; }
+.calendar-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: -14px 0 0; padding: 0; list-style: none; }
 .calendar-key li { display: flex; align-items: center; gap: 6px; }
 .calendar-key .delivery-chip { margin: 0; }
 .month-agenda { display: flex; flex-direction: column; gap: 14px; }
@@ -246,8 +246,9 @@ button.add-photo:hover { background: #f2f2f2; color: #000; }
 .batch-row .status { flex: none; text-align: right; }
 @media (min-width: 900px) {
   .view > .page.batch-calendar { max-width: none; }
-  .calendar-layout { grid-template-columns: minmax(0, 1.6fr) minmax(340px, 1fr); align-items: start; }
+  .calendar-layout { grid-template-columns: minmax(0, 1.6fr) minmax(340px, 1fr); }
   .deadline-calendar [data-slot="calendar-day"] { height: 92px; }
   .chip-venue { display: inline; }
-  .calendar-side { position: sticky; top: 88px; max-height: calc(100vh - 112px); box-sizing: border-box; overflow-y: auto; }
+  /* As tall as the calendar beside it, top to bottom edge; a long list scrolls inside. */
+  .calendar-side { grid-column: 2; grid-row: 1; contain: size; box-sizing: border-box; overflow-y: auto; }
 }

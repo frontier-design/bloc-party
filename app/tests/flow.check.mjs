@@ -6,7 +6,7 @@ try {
   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'})
   const errors=[];page.on('pageerror',e=>errors.push(e.message))
   await page.goto('http://localhost:5173/flow/',{waitUntil:'networkidle'})
-  assert.equal(await page.locator('.lane').count(),4)
+  assert.equal(await page.locator('.lane').count(),3)
   assert.equal(await page.locator('.phase').count(),5)
   const geometry = await page.evaluate(() => {
     const node = (id) => document.querySelector(`[data-node="${id}"]`)
@@ -28,15 +28,13 @@ try {
         const p = g.querySelector('.edge-line')
         return onBoundary(g.dataset.from,p.getPointAtLength(0)) && onBoundary(g.dataset.to,p.getPointAtLength(p.getTotalLength()))
       }),
-      installInBlocparty: ['install','photo','installed'].every(id => {const y=parseFloat(node(id).style.top)+parseFloat(node(id).style.height)/2;return y-22>=660 && y+22<=960}),
-      removalInBlocparty: ['remove','removed','open'].every(id => {const y=parseFloat(node(id).style.top)+parseFloat(node(id).style.height)/2;return y>=660 && y<=960}),
-      fabricatorOnlyDelivers: [...document.querySelectorAll('[data-node]')].filter(el => parseFloat(el.style.top)+parseFloat(el.style.height)/2>=960).every(el => !/install|remov/i.test(el.textContent)),
-      deliveryHandoff: document.querySelector('[data-from="delivery-day"][data-to="install"]').hasAttribute('data-handoff'),
+      installInFabricator: ['install','photo','installed','remove','removed'].every(id => {const y=parseFloat(node(id).style.top)+parseFloat(node(id).style.height)/2;return y-22>=660}),
+      installHandoff: document.querySelector('[data-from="installed"][data-to="live-venue"]').hasAttribute('data-handoff'),
     }
   })
-  assert.deepEqual(geometry,{rounded:true,pills:true,needsExitRight:true,connected:true,installInBlocparty:true,removalInBlocparty:true,fabricatorOnlyDelivers:true,deliveryHandoff:true})
+  assert.deepEqual(geometry,{rounded:true,pills:true,needsExitRight:true,connected:true,installInFabricator:true,installHandoff:true})
   const press=async(name)=>{await page.getByRole('button',{name,exact:true}).click();await page.waitForTimeout(50)}
-  const book=['Find your bloc →','Add details →','Review and pay →','Payment taken →','Confirm booking →','Continue to review →','Review mark →','Make decision →']
+  const book=['Find your bloc →','Add details →','Review and pay →','Payment held →','Continue to review →','Review mark →','Make decision →']
   await press(book[0])
   await page.getByRole('img',{name:'App screenshot: Find your bloc',exact:true}).waitFor()
   await page.getByRole('button',{name:'Open page: Find your bloc',exact:true}).click()
@@ -55,12 +53,12 @@ try {
   for(const name of book.slice(2))await press(name)
   await page.getByRole('img',{name:'App screenshot: Approve?',exact:true}).waitFor()
 
-  await press('No · decline →');await press('Automatic refund →');await press('Send refund email →')
+  await press('No · decline →');await press('Automatic refund →')
   assert(page.url().endsWith('#refund-email'))
   await press('Restart')
-  for(const name of [...book,'Yes · approve →','Update customer account →','Added automatically →','Open delivery calendar →','Download artwork →','Print →','Check print →','No · report →','Follow up →'])await press(name)
-  assert(page.url().endsWith('#problem-handling'))
-  await press('Back');assert(page.url().endsWith('#report'))
+  for(const name of [...book,'Yes · approve →','Auto-added to delivery →','Download artwork →','Print →','Check print →','No · report →','Ask supporter to resubmit →','Back to delivery calendar →'])await press(name)
+  assert(page.url().endsWith('#calendar'))
+  await press('Back');assert(page.url().endsWith('#resubmit'))
   await press('Fit all')
   await press('Close preview')
   const reviewNode=page.getByRole('button',{name:'Start at Review mark',exact:true})
