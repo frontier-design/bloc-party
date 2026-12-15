@@ -1,0 +1,92 @@
+[
+  {
+    "name": "browse",
+    "url": "http://localhost:5173/app/",
+    "capturedAt": "2026-12-15T13:12:51.450Z"
+  },
+  {
+    "name": "venue-walls",
+    "url": "http://localhost:5173/dashboard/#/walls",
+    "capturedAt": "2026-12-15T13:12:53.085Z"
+  },
+  {
+    "name": "venue-wall",
+    "url": "http://localhost:5173/dashboard/#/walls/entrance-a",
+    "capturedAt": "2026-12-15T13:12:54.020Z"
+  },
+  {
+    "name": "review",
+    "url": "http://localhost:5173/dashboard/#/walls/entrance-a",
+    "capturedAt": "2026-12-15T13:12:55.025Z"
+  },
+  {
+    "name": "approved",
+    "url": "http://localhost:5173/dashboard/#/walls/entrance-a",
+    "capturedAt": "2026-12-15T13:12:56.018Z"
+  },
+  {
+    "name": "declined",
+    "url": "http://localhost:5173/dashboard/#/walls/entrance-a",
+    "capturedAt": "2026-12-15T13:12:57.702Z"
+  },
+  {
+    "name": "fabricator-walls",
+    "url": "http://localhost:5173/fabricator/#/",
+    "capturedAt": "2026-12-15T13:12:59.300Z"
+  },
+  {
+    "name": "calendar",
+    "url": "http://localhost:5173/fabricator/#/calendar",
+    "capturedAt": "2026-12-15T13:13:00.234Z"
+  },
+  {
+    "name": "install",
+    "url": "http://localhost:5173/fabricator/#/wall/north-concourse/b2",
+    "capturedAt": "2026-12-15T13:13:01.182Z"
+  },
+  {
+    "name": "problem",
+    "url": "http://localhost:5173/fabricator/#/wall/north-concourse/b2/report",
+    "capturedAt": "2026-12-15T13:13:02.233Z"
+  },
+  {
+    "name": "installed",
+    "url": "http://localhost:5173/fabricator/#/wall/entrance-a/c3",
+    "capturedAt": "2026-12-15T13:13:03.180Z"
+  },
+  {
+    "name": "remove",
+    "url": "http://localhost:5173/fabricator/#/wall/north-concourse/f1",
+    "capturedAt": "2026-12-15T13:13:04.132Z"
+  },
+  {
+    "name": "fabricator-money",
+    "url": "http://localhost:5173/fabricator/#/money",
+    "capturedAt": "2026-12-15T13:13:05.066Z"
+  },
+  {
+    "name": "venue-money",
+    "url": "http://localhost:5173/dashboard/#/money",
+    "capturedAt": "2026-12-15T13:13:06.614Z"
+  },
+  {
+    "name": "choose",
+    "url": "http://localhost:5173/app/",
+    "capturedAt": "2026-12-15T13:19:13.000Z"
+  },
+  {
+    "name": "business",
+    "url": "http://localhost:5173/app/",
+    "capturedAt": "2026-12-15T13:19:14.182Z"
+  },
+  {
+    "name": "checkout",
+    "url": "http://localhost:5173/app/",
+    "capturedAt": "2026-12-15T13:19:15.932Z"
+  },
+  {
+    "name": "paid",
+    "url": "http://localhost:5173/app/",
+    "capturedAt": "2026-12-15T13:19:17.768Z"
+  }
+]

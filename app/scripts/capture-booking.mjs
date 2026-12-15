@@ -1,0 +1,31 @@
+import { chromium } from 'playwright'
+import fs from 'node:fs'
+const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] })
+try {
+ const page = await browser.newPage({ viewport: {width:1440,height:1000}, reducedMotion:'reduce' })
+ const manifest = JSON.parse(fs.readFileSync('app/public/statemachine/manifest.json'))
+ const shot = async(name) => { await page.waitForTimeout(1000); await page.screenshot({path:`app/public/statemachine/${name}.jpg`,type:'jpeg',quality:80}); const old=manifest.findIndex(x=>x.name===name); if(old>=0)manifest.splice(old,1); manifest.push({name,url:page.url(),capturedAt:new Date().toISOString()}); fs.writeFileSync('app/public/statemachine/manifest.json',JSON.stringify(manifest,null,2)) }
+ await page.goto('http://localhost:5173/app/',{waitUntil:'networkidle'})
+ await page.getByRole('button',{name:'Primary flow',exact:true}).click()
+ await page.waitForTimeout(900)
+ await page.getByRole('button',{name:'QR Home',exact:true}).click()
+ await page.waitForTimeout(700)
+ await page.getByRole('button',{name:'Join the party',exact:true}).first().click()
+ await page.getByRole('button',{name:'Confirm',exact:true}).click()
+ await shot('choose')
+ await page.getByRole('radio',{name:/^[a-z][0-9]/}).first().click()
+ await page.getByRole('button',{name:/Confirm bloc/}).click()
+ await page.getByRole('radio',{name:/month/}).first().locator('..').click()
+ await page.getByRole('button',{name:'Continue',exact:true}).click()
+ await shot('business')
+ await page.getByRole('button',{name:'Autofill',exact:true}).click()
+ await page.getByRole('button',{name:'Continue',exact:true}).click()
+ await page.waitForTimeout(600)
+ await page.getByRole('button',{name:'Autofill',exact:true}).click()
+ await page.getByRole('button',{name:'Continue',exact:true}).click()
+ await shot('checkout')
+ await page.getByRole('button',{name:/^Pay /}).click()
+ await page.waitForTimeout(700)
+ await page.getByRole('button',{name:'Continue with Google',exact:true}).click()
+ await shot('paid')
+} finally { await browser.close() }

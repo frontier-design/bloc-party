@@ -13,6 +13,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         index: page("index.html"),
+        statemachine: page("statemachine/index.html"),
         app: page("app/index.html"),
         dashboard: page("dashboard/index.html"),
         fabricator: page("fabricator/index.html"),
