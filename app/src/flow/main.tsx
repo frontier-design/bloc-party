@@ -1,8 +1,9 @@
 import { render } from '@solidjs/web'
 import { Button } from '@ui-sdk/solid/button'
 import { createAgent } from '@ui-sdk/solid/agent'
+import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle } from '@ui-sdk/solid/dialog'
 import { createSignal, For, Show } from 'solid-js'
-import { nodes, getNode, pageFor, phases, lanes, notes, type FlowNode } from './model'
+import { nodes, getNode, notifications, pageFor, phases, lanes, notes, type FlowNode } from './model'
 import { angledRoute } from './edges'
 import './style.css'
 
@@ -11,7 +12,7 @@ const edges = [
   ...nodes.flatMap((node) => node.next.map(([label, id]) => ({ from: node, to: getNode(id), label }))),
   { from: getNode('confirmation'), to: getNode('account'), label: 'Await venue approval' },
   { from: getNode('account'), to: getNode('live-business'), label: 'Wait for the venue’s next delivery' },
-  { from: getNode('installs'), to: getNode('delivery-day'), label: 'Progress updates as marks are printed' },
+  { from: getNode('batch'), to: getNode('installs'), label: 'Update venue progress' },
 ]
 const side = (a: FlowNode, b: FlowNode) => {
   const dx = Math.abs(b.x - a.x), dy = Math.abs(b.y - a.y)
@@ -50,6 +51,10 @@ function Flow() {
   const [history, setHistory] = createSignal([nodes.some((n) => n.id === hash) ? hash : 'scan'])
   const current = () => getNode(history().at(-1)!)
   const [preview, setPreview] = createSignal<FlowNode | null>(null)
+  // The page behind a preview opens over the chart; the last one stays set while the overlay closes.
+  const [framed, setFramed] = createSignal<{ title: string; href: string }>({ title: '', href: '' })
+  const [frameOpen, setFrameOpen] = createSignal(false)
+  const openPage = (title: string, href: string) => { setFramed({ title, href }); setFrameOpen(true) }
   const [zoom, setZoom] = createSignal(.85)
   let board!: HTMLDivElement
   const center = (node: FlowNode, scale = zoom()) => board.scrollTo({ left: node.x * scale - board.clientWidth / 2, top: node.y * scale - board.clientHeight / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
@@ -68,17 +73,24 @@ function Flow() {
       <div style={{width:`${WIDTH*zoom()}px`,height:`${HEIGHT*zoom()}px`}}><div class="flow-world" style={{transform:`scale(${zoom()})`}}>
         <For each={lanes}>{(lane, i) => <section class="lane" aria-label={`${lane} lane`} style={{top:`${120+i()*360}px`}}><span /></section>}</For>
         <For each={phases}>{(phase) => <div class="phase" style={{left:`${phase.x}px`}}><span>{phase.text}</span></div>}</For>
-        <svg class="flow-edges" width={WIDTH} height={HEIGHT} aria-hidden="true"><defs><marker id="flow-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#000" /></marker></defs>
-          <For each={edges}>{(edge, i) => <g data-from={edge.from.id} data-to={edge.to.id} data-handoff={laneOf(edge.from)!==laneOf(edge.to) ? '' : undefined} data-active={current().id===edge.from.id ? '' : undefined}><path class="edge-gap" d={angledRoute(route(edge,i()))}/><path class="edge-line" d={angledRoute(route(edge,i()))} marker-end="url(#flow-arrow)"/><title>{edge.label}</title></g>}</For>
+        <svg class="flow-edges" width={WIDTH} height={HEIGHT} aria-hidden="true"><defs><marker id="flow-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#000" /></marker><marker id="flow-arrow-notify" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#7c3aed" /></marker></defs>
+          <For each={edges}>{(edge, i) => <g data-from={edge.from.id} data-to={edge.to.id} data-notify={notifications.has(`${edge.from.id}>${edge.to.id}`) ? '' : undefined} data-handoff={laneOf(edge.from)!==laneOf(edge.to) ? '' : undefined} data-active={current().id===edge.from.id ? '' : undefined}><path class="edge-gap" d={angledRoute(route(edge,i()))}/><path class="edge-line" d={angledRoute(route(edge,i()))} marker-end={notifications.has(`${edge.from.id}>${edge.to.id}`) ? "url(#flow-arrow-notify)" : "url(#flow-arrow)"}/><title>{edge.label}</title></g>}</For>
         </svg>
         <For each={notes}>{(note) => <div class="flow-note" style={{left:`${note.x-95}px`,top:`${note.y-30}px`}}>{note.text}</div>}</For>
-        <For each={nodes}>{(node) => <Button class="flow-node" data-node={node.id} data-shape={node.shape} data-alternate={node.alternate ? '' : undefined} data-current={current().id===node.id ? '' : undefined} aria-current={current().id===node.id ? 'step' : undefined} aria-label={`Start at ${node.text}`} style={{left:`${node.x-100}px`,top:`${node.y-70}px`}} onClick={() => (current().id === node.id ? setPreview(node) : visit(node.id))}>
+        <For each={nodes}>{(node) => <Button class="flow-node" data-node={node.id} data-notify={notifications.has(node.id) ? '' : undefined} data-shape={node.shape} data-alternate={node.alternate ? '' : undefined} data-current={current().id===node.id ? '' : undefined} aria-current={current().id===node.id ? 'step' : undefined} aria-label={`Start at ${node.text}`} style={{left:`${node.x-100}px`,top:`${node.y-70}px`}} onClick={() => (current().id === node.id ? setPreview(node) : visit(node.id))}>
           <svg width="200" height="140" aria-hidden="true"><Show when={node.shape === 'decision'} fallback={<Show when={node.shape === 'end'} fallback={<rect x="5" y="35" width="190" height="70"/>}><circle cx="100" cy="70" r="48"/></Show>}><polygon points="100,5 165,70 100,135 35,70"/></Show></svg>
           <span>{node.text}</span>
         </Button>}</For>
       </div></div>
     </div>
-    <Show when={preview()}>{(shown) => <aside class="flow-preview" aria-label="State preview"><div><strong>{shown().text}</strong><Button aria-label="Close preview" onClick={() => setPreview(null)}>×</Button></div><Show when={shown().screen} fallback={<span class="no-screen">No app screen for this step.</span>}><a href={`/statemachine/${shown().screen}.jpg`} target="_blank" rel="noreferrer"><img src={`/statemachine/${shown().screen}.jpg`} alt={`App screenshot: ${shown().text}`}/></a></Show><Show when={pageFor(shown())}><a href={pageFor(shown())} target="_blank" rel="noreferrer">Open page ↗</a></Show></aside>}</Show>
+    <Show when={preview()}>{(shown) => <aside class="flow-preview" aria-label="State preview"><div><strong>{shown().text}</strong><Button aria-label="Close preview" onClick={() => setPreview(null)}>×</Button></div><Show when={shown().screen} fallback={<span class="no-screen">No app screen for this step.</span>}><Show when={pageFor(shown())} fallback={<img src={`/statemachine/${shown().screen}.jpg`} alt={`App screenshot: ${shown().text}`}/>}>{(href) => <Button class="preview-shot" aria-label={`Open page: ${shown().text}`} onClick={() => openPage(shown().text, href())}><img src={`/statemachine/${shown().screen}.jpg`} alt={`App screenshot: ${shown().text}`}/><span class="shot-arrow" aria-hidden="true">↗</span></Button>}</Show></Show></aside>}</Show>
+    <Dialog open={frameOpen()} onOpenChange={setFrameOpen}>
+      <DialogBackdrop class="page-backdrop" />
+      <DialogContent class="page-overlay">
+        <div><DialogTitle>{framed().title}</DialogTitle><DialogClose aria-label="Close page">×</DialogClose></div>
+        <iframe src={framed().href} title={framed().title} />
+      </DialogContent>
+    </Dialog>
     <footer><span aria-live="polite">{current().text}</span><div><Button disabled={history().length<2} onClick={back}>Back</Button><For each={current().next}>{([label,id]) => <Button class="flow-next" onClick={() => visit(id)}>{label} →</Button>}</For><Button onClick={() => {setHistory(['scan']);setPreview(null);window.history.replaceState(null,'','#scan');center(getNode('scan'))}}>Restart</Button></div></footer>
   </div>
 }

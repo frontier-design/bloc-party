@@ -25,6 +25,7 @@ a { color: inherit; }
 .edge-gap { stroke: #fff; stroke-width: 5; fill: none; }
 .edge-line { stroke: #000; stroke-width: 1; fill: none; }
 [data-handoff] .edge-line { stroke-dasharray: 5 4; }
+[data-notify] .edge-line { stroke: #7c3aed; stroke-width: 2; }
 [data-active] .edge-line { stroke-width: 2; stroke-dasharray: 7 4; animation: flow 1s linear infinite; }
 @keyframes flow { to { stroke-dashoffset: -22; } }
 .flow-node { position: absolute; width: 200px; height: 140px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; }
@@ -35,6 +36,7 @@ a { color: inherit; }
 .flow-node[data-shape="decision"] > span { width: 100px; }
 .flow-node > span { position: relative; display: flex; flex-direction: column; gap: 6px; width: 180px; font-size: 14px; text-align: center; line-height: 1.25; }
 .flow-node:not([data-shape]) > span { white-space: nowrap; }
+.flow-node[data-notify] svg { fill: #ddd0fb; stroke: #7c3aed; }
 .flow-node[data-current] svg { stroke-width: 3; }
 .flow-node:focus-visible { outline-offset: -5px; }
 .flow-note { position: absolute; width: 230px; min-height: 55px; padding: 10px 12px; font-size: 13px; line-height: 1.4; border: 1px solid #000; background: #fff6cc; text-align: center; }
@@ -42,6 +44,16 @@ a { color: inherit; }
 .flow-preview > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .flow-preview strong { font-size: 14px; font-weight: 500; }
 .flow-preview img { display: block; width: 100%; border: 1px solid #000; }
+.preview-shot { position: relative; display: block; padding: 0; border: 0; background: none; cursor: pointer; }
+.shot-arrow { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #000; background: #fff; font-size: 16px; }
+.preview-shot:hover .shot-arrow { background: #000; color: #fff; }
+.page-backdrop { position: fixed; inset: 0; z-index: 10; background: rgb(0 0 0 / 0.3); transition: opacity 200ms; }
+.page-overlay { position: fixed; z-index: 11; top: 50%; left: 50%; translate: -50% -50%; width: 90vw; height: 90vh; display: flex; flex-direction: column; border: 1px solid #000; background: #fff; transition: opacity 200ms; }
+.page-overlay > div { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 16px; border-bottom: 1px solid #000; font-size: 14px; font-weight: 500; }
+.page-overlay h2 { margin: 0; font-size: 14px; font-weight: 500; }
+.page-overlay button { width: 32px; height: 32px; border: 1px solid #000; background: #fff; font-size: 18px; cursor: pointer; }
+.page-overlay iframe { flex: 1; width: 100%; border: 0; }
+:is(.page-backdrop, .page-overlay):is([data-starting-style], [data-ending-style]) { opacity: 0; }
 footer { border-top: 1px solid #000; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 footer > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .flow-next { font-weight: bold; }
