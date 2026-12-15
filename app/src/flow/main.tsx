@@ -63,8 +63,10 @@ function Flow() {
     <div class="flow-board" ref={board} tabindex="0" aria-label="End-to-end swimlane flowchart"
       onPointerDown={(e) => { if ((e.target as HTMLElement).closest('button')) return; drag = {x:e.clientX,y:e.clientY,left:board.scrollLeft,top:board.scrollTop};board.setPointerCapture(e.pointerId) }}
       onPointerMove={(e) => { if(drag) { board.scrollLeft=drag.left+drag.x-e.clientX;board.scrollTop=drag.top+drag.y-e.clientY } }} onPointerUp={() => {drag=undefined}} onPointerCancel={() => {drag=undefined}}>
+      {/* Lane names stay pinned to the left edge however far you pan. */}
+      <div class="lane-labels" aria-hidden="true"><div style={{transform:`scale(${zoom()})`}}><For each={lanes}>{(lane, i) => <span style={{top:`${120+i()*360}px`}}>{lane}</span>}</For></div></div>
       <div style={{width:`${WIDTH*zoom()}px`,height:`${HEIGHT*zoom()}px`}}><div class="flow-world" style={{transform:`scale(${zoom()})`}}>
-        <For each={lanes}>{(lane, i) => <section class="lane" aria-label={`${lane} lane`} style={{top:`${120+i()*360}px`}}><span>{lane}</span></section>}</For>
+        <For each={lanes}>{(lane, i) => <section class="lane" aria-label={`${lane} lane`} style={{top:`${120+i()*360}px`}}><span /></section>}</For>
         <For each={phases}>{(phase) => <div class="phase" style={{left:`${phase.x}px`}}><span>{phase.text}</span></div>}</For>
         <svg class="flow-edges" width={WIDTH} height={HEIGHT} aria-hidden="true"><defs><marker id="flow-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#000" /></marker></defs>
           <For each={edges}>{(edge, i) => <g data-from={edge.from.id} data-to={edge.to.id} data-handoff={laneOf(edge.from)!==laneOf(edge.to) ? '' : undefined} data-active={current().id===edge.from.id ? '' : undefined}><path class="edge-gap" d={angledRoute(route(edge,i()))}/><path class="edge-line" d={angledRoute(route(edge,i()))} marker-end="url(#flow-arrow)"/><title>{edge.label}</title></g>}</For>

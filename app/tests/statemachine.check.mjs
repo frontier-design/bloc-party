@@ -35,7 +35,7 @@ try {
   await press('Refund fails →');assert(page.url().endsWith('#refund-failed'))
   await press('Back');assert(page.url().endsWith('#refund'))
   await press('Restart')
-  for(const label of ['Choose a Bloc →','Add business & artwork →','Review booking →','Payment succeeds →','Send to venue review →','Approve →','Create install job →','Open install job →','Report a problem →']) await press(label)
+  for(const label of ['Choose a Bloc →','Add business & artwork →','Review booking →','Payment succeeds →','Send to venue review →','Approve →','Added to next delivery →','Open the mark →','Report a problem →']) await press(label)
   await page.getByRole('img',{name:'Current app capture: Problem reported'}).waitFor()
   assert(await page.locator('.screenshot img').evaluate(e=>e.complete && e.naturalWidth>0))
   await press('Fit all');await press('Locate current')

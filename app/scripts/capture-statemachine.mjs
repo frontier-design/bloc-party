@@ -28,8 +28,6 @@ try {
   await go('/fabricator/#/wall/north-concourse/b2', 'install')
   await page.getByRole('button', { name: 'Report a problem', exact: true }).click()
   await shot('problem')
-  await go('/fabricator/#/wall/entrance-a/c3', 'installed')
-  await go('/fabricator/#/wall/north-concourse/f1', 'remove')
   await go('/fabricator/#/money', 'fabricator-money')
   await go('/dashboard/#/money', 'venue-money')
   fs.writeFileSync(`${dir}/manifest.json`, JSON.stringify(manifest, null, 2))

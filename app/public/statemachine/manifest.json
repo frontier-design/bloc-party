@@ -50,16 +50,6 @@
     "capturedAt": "2026-12-15T14:50:07.640Z"
   },
   {
-    "name": "installed",
-    "url": "http://localhost:5173/fabricator/#/wall/entrance-a/c3",
-    "capturedAt": "2026-12-15T13:13:03.180Z"
-  },
-  {
-    "name": "remove",
-    "url": "http://localhost:5173/fabricator/#/wall/north-concourse/f1",
-    "capturedAt": "2026-12-15T13:13:04.132Z"
-  },
-  {
     "name": "fabricator-money",
     "url": "http://localhost:5173/fabricator/#/money",
     "capturedAt": "2026-12-15T14:50:09.174Z"

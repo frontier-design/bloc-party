@@ -63,7 +63,7 @@ try {
   await press('No · decline →');await press('Automatic refund →');await press('Send refund email →')
   assert(page.url().endsWith('#refund-email'))
   await press('Restart')
-  for(const name of [...book,'Yes · approve →','Update customer account →','Prepare delivery →','Update venue progress →','Make print file →','Open delivery calendar →','Download artwork →','Print →','Assemble draft →','Check draft →','No · report →','Follow up →'])await press(name)
+  for(const name of [...book,'Yes · approve →','Update customer account →','Added automatically →','Update venue progress →','Print file made automatically →','Open delivery calendar →','Download artwork →','Print →','Assemble draft →','Check draft →','No · report →','Follow up →'])await press(name)
   assert(page.url().endsWith('#problem-handling'))
   await press('Back');assert(page.url().endsWith('#report'))
   await press('Fit all')

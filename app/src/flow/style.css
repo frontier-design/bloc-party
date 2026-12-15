@@ -11,9 +11,13 @@ a { color: inherit; }
 .flow-board { flex: 1; min-height: 0; overflow: auto; cursor: grab; touch-action: none; }
 .flow-board:active { cursor: grabbing; }
 .flow-world { position: relative; width: 5500px; height: 1650px; transform-origin: top left; }
-.lane { position: absolute; left: 30px; width: 5420px; height: 360px; border: 1px solid #000; }
+.lane { position: absolute; left: 0; width: 5450px; height: 360px; border: 1px solid #000; border-left: 0; }
 .lane + .lane { border-top: 0; }
-.lane > span { display: flex; width: 120px; height: 100%; border-right: 1px solid #000; align-items: center; justify-content: center; font-size: 13px; font-weight: bold; text-transform: uppercase; }
+.lane > span { display: block; width: 120px; height: 100%; border-right: 1px solid #000; }
+.lane-labels { position: sticky; left: 0; z-index: 2; width: 0; height: 0; pointer-events: none; }
+.lane-labels > div { position: absolute; top: 0; left: 0; transform-origin: top left; }
+.lane-labels span { position: absolute; left: 0; width: 120px; height: 360px; display: flex; align-items: center; justify-content: center; border: 1px solid #000; border-left: 0; background: #fff; font-size: 13px; font-weight: bold; text-transform: uppercase; }
+.lane-labels span + span { border-top: 0; }
 .phase { position: absolute; top: 75px; bottom: 90px; border-left: 1px dashed #ccc; pointer-events: none; }
 .phase:first-of-type { border: 0; }
 .phase span { display: block; padding: 12px 20px; font-size: 13px; font-weight: bold; text-transform: uppercase; }
