@@ -114,7 +114,10 @@ function Flow() {
   const scale = (n: number) => { setZoom(n); requestAnimationFrame(() => center(current(), n)) }
   const back = () => { const previous = getNode(history().at(-2)!); setHistory((h) => h.slice(0, -1)); setPreview(previous); window.history.replaceState(null, '', `#${previous.id}`); center(previous) }
   let drag: {x:number;y:number;left:number;top:number} | undefined
-  requestAnimationFrame(() => center(current()))
+  // Start, and stay on resize, at a zoom where all lanes fit the board's height: no vertical scroll.
+  const fitHeight = () => setZoom(Math.min(.85, Math.floor(board.clientHeight / HEIGHT * 100) / 100))
+  requestAnimationFrame(() => { fitHeight(); requestAnimationFrame(() => center(current())) })
+  addEventListener('resize', fitHeight)
   return <div class="flow-app">
     <div class="flow-tools"><Button aria-label="Zoom out" onClick={() => scale(Math.max(.15, zoom() - .15))}>−</Button><span>{Math.round(zoom()*100)}%</span><Button aria-label="Zoom in" onClick={() => scale(Math.min(1.6, zoom() + .15))}>+</Button><Button onClick={() => center(current())}>Locate current</Button><Button onClick={() => scale(Math.min(board.clientWidth / WIDTH, board.clientHeight / HEIGHT))}>Fit all</Button></div>
     <div class="flow-board" ref={board} tabindex="0" aria-label="End-to-end swimlane flowchart"

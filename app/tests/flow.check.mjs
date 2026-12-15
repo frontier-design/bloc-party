@@ -18,10 +18,10 @@ try {
     return {
       rounded: [...document.querySelectorAll('.edge-line')].some(path => path.getAttribute('d').includes(' Q ')),
       pills: [...document.querySelectorAll('.edge-pill text')].map(t => t.textContent).includes('Yes'),
-      needsExitRight: (() => {
-        const wire = document.querySelector('[data-from="needs"][data-to="review"] .edge-line')
+      reviewExitRight: (() => {
+        const wire = document.querySelector('[data-from="review"][data-to="approve"] .edge-line')
         const p = wire.getPointAtLength(0), next = wire.getPointAtLength(5)
-        const el = node('needs')
+        const el = node('review')
         return Math.abs(p.x - parseFloat(el.style.left) - parseFloat(el.style.width)) < .01 && next.x > p.x && Math.abs(next.y - p.y) < .01
       })(),
       connected: [...document.querySelectorAll('.flow-edges g[data-from]')].every(g => {
@@ -32,9 +32,9 @@ try {
       installHandoff: document.querySelector('[data-from="installed"][data-to="live-venue"]').hasAttribute('data-handoff'),
     }
   })
-  assert.deepEqual(geometry,{rounded:true,pills:true,needsExitRight:true,connected:true,installInFabricator:true,installHandoff:true})
+  assert.deepEqual(geometry,{rounded:true,pills:true,reviewExitRight:true,connected:true,installInFabricator:true,installHandoff:true})
   const press=async(name)=>{await page.getByRole('button',{name,exact:true}).click();await page.waitForTimeout(50)}
-  const book=['Find your bloc →','Add details →','Review and pay →','Payment held →','Continue to review →','Review mark →','Make decision →']
+  const book=['Find your bloc →','Add details →','Review and pay →','Payment held →','Continue to review →','Make decision →']
   await press(book[0])
   await page.getByRole('img',{name:'App screenshot: Find your bloc',exact:true}).waitFor()
   await page.getByRole('button',{name:'Open page: Find your bloc',exact:true}).click()
@@ -61,19 +61,19 @@ try {
   await press('Back');assert(page.url().endsWith('#resubmit'))
   await press('Fit all')
   await press('Close preview')
-  const reviewNode=page.getByRole('button',{name:'Start at Review mark',exact:true})
+  const reviewNode=page.getByRole('button',{name:'Start at Review Bloc',exact:true})
   await reviewNode.hover()
   assert.equal(await page.locator('.flow-preview').count(),0)
   await reviewNode.focus()
   assert.equal(await page.locator('.flow-preview').count(),0)
   await reviewNode.press('Enter')
-  const image=page.getByRole('img',{name:'App screenshot: Review mark',exact:true})
+  const image=page.getByRole('img',{name:'App screenshot: Review Bloc',exact:true})
   await image.waitFor()
   assert(page.url().endsWith('#review'),'clicking a node starts there')
   assert.equal(await page.locator('.flow-node[data-node="review"][aria-current="step"]').count(),1)
   assert(await image.evaluate(e=>e.complete&&e.naturalWidth>0||new Promise(r=>{e.onload=()=>r(e.naturalWidth>0);e.onerror=()=>r(false)})))
-  await page.getByRole('button',{name:'Open page: Review mark',exact:true}).click()
-  assert.equal(await page.getByRole('dialog',{name:'Review mark',exact:true}).locator('iframe').getAttribute('src'),'/dashboard/#/walls/entrance-a/b5')
+  await page.getByRole('button',{name:'Open page: Review Bloc',exact:true}).click()
+  assert.equal(await page.getByRole('dialog',{name:'Review Bloc',exact:true}).locator('iframe').getAttribute('src'),'/dashboard/#/walls/entrance-a/b5')
   await page.getByRole('button',{name:'Close page',exact:true}).click();await page.locator('.page-overlay').waitFor({state:'hidden'})
   await press('Close preview')
   await press('Zoom in');await press('Locate current')
