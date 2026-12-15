@@ -1,0 +1,175 @@
+import type { Ctx, Script } from '../walkthrough/engine'
+
+// Where each step starts, set up directly so the walkthrough can open on any step.
+const booking = '/app/?venue=rogers-centre&wall=1'
+const phone = (src: string) => (c: Ctx) => c.frame('supporter', { src, device: 'phone' })
+const venue = (src: string) => (c: Ctx) => c.frame('venue', { src, device: 'desktop' })
+const fabricator = async (c: Ctx, ...clicks: string[]) => {
+  await c.frame('fabricator', { src: '/fabricator/#/calendar', device: 'desktop' })
+  for (const target of clicks) await c.click(target)
+}
+
+// The whole flow, as far as there are screens for it: a supporter books a bloc on their phone, the
+// venue approves it, the fabricator prints it, and it goes live on the venue's wall until its term
+// ends. Install, renewal and removal have no screens yet, so the minimap passes over them.
+// Each step's node is where the minimap sits while it plays.
+export const supporterToVenue: Script = {
+  title: 'Book, approve, print, go live',
+  // Typed business details carry across reloads in this tab; start every run blank.
+  reset: () => sessionStorage.removeItem('blocparty.business'),
+  steps: [
+    {
+      title: 'Scan the QR at the wall',
+      node: 'scan',
+      run: (c) => c.frame('supporter', { src: '/app/?venue=rogers-centre&wall=1', device: 'phone', enter: 'fade' }),
+    },
+    {
+      title: 'Find your bloc',
+      node: 'find',
+      from: phone(booking),
+      run: async (c) => {
+        await c.click('text=Join the party')
+        await c.click('text=Confirm')
+        await c.click('[aria-label="b3"]')
+        await c.click('text=Continue')
+      },
+    },
+    {
+      title: 'Add business details',
+      node: 'details',
+      from: phone(`${booking}&spot=b3&step=business`),
+      run: async (c) => {
+        await c.type('[placeholder="Northside Coffee Inc."]', 'Northside Coffee Inc.')
+        // The app's own autofill fills the rest of whichever section is open.
+        await c.key('Meta+Shift+Enter')
+        await c.click('text=Next')
+        await c.waitFor('text=Use the logo maker')
+        await c.key('Meta+Shift+Enter')
+        await c.click('text=Next')
+        await c.click('.term-card:has([aria-label="6 months"])')
+        await c.click('text=Continue')
+      },
+    },
+    {
+      title: 'Review and pay',
+      node: 'pay',
+      from: phone(`${booking}&spot=b3&term=6m&step=review`),
+      run: async (c) => {
+        await c.click('text^=Pay $')
+        await c.click('text=Continue with Google')
+        await c.waitFor("text=You're booked!", 15000)
+      },
+    },
+    {
+      title: 'Booked: waiting on the venue',
+      node: 'confirmation',
+      from: phone(`${booking}&spot=b3&term=6m&step=booked`),
+      run: async (c) => { await c.move('text^=Venue reviewing your mark'); await c.wait(600) },
+    },
+    {
+      title: 'Venue: a bloc to review',
+      node: 'review',
+      from: phone(`${booking}&spot=b3&term=6m&step=booked`),
+      run: async (c) => {
+        await c.frame('venue', { src: '/dashboard/#/home', device: 'desktop', enter: 'right' })
+        await c.move('text=Blocs to approve')
+      },
+    },
+    {
+      title: 'Review Bloc',
+      node: 'review',
+      from: venue('/dashboard/#/home'),
+      run: async (c) => {
+        await c.click('text=Kensington Bikes · b5')
+        await c.waitFor('text=Awaiting approval')
+        await c.wait(600)
+      },
+    },
+    {
+      title: 'Decline: the supporter is refunded',
+      node: 'decline',
+      from: venue('/dashboard/#/walls/entrance-a/b5'),
+      run: async (c) => {
+        await c.click('text=Decline')
+        await c.waitFor('text^=Declined')
+        await c.wait(900)
+        // Undo puts it back, to take the approval path instead.
+        await c.click('text=Undo')
+        await c.waitFor('text=Approve')
+      },
+    },
+    {
+      title: 'Approve: added to the next delivery',
+      node: 'approved',
+      from: venue('/dashboard/#/walls/entrance-a/b5'),
+      run: async (c) => {
+        await c.click('text=Approve')
+        await c.waitFor('text=Approved, awaiting install')
+        await c.move('text=Approved, awaiting install')
+        await c.wait(600)
+      },
+    },
+    {
+      title: 'Fabricator: delivery calendar',
+      node: 'calendar',
+      from: async (c) => { await venue('/dashboard/#/walls/entrance-a/b5')(c); await c.click('text=Approve') },
+      run: async (c) => {
+        await c.frame('fabricator', { src: '/fabricator/#/calendar', device: 'desktop', enter: 'right' })
+        await c.click('text^=Dec 20')
+        await c.waitFor('text*=Yorkville Florist')
+      },
+    },
+    {
+      title: 'Download artwork',
+      node: 'artwork',
+      from: (c) => fabricator(c, 'text^=Dec 20'),
+      run: async (c) => {
+        await c.click('text*=Yorkville Florist')
+        // Moving, not clicking: a click would really download the file.
+        await c.move('text=Download artwork')
+        await c.wait(600)
+      },
+    },
+    {
+      title: 'Print',
+      node: 'print',
+      from: (c) => fabricator(c, 'text^=Dec 20', 'text*=Yorkville Florist'),
+      run: async (c) => {
+        await c.click('text=Mark printed')
+        await c.waitFor('text^=Printed Yorkville Florist')
+        await c.wait(600)
+      },
+    },
+    {
+      title: 'Problem at the wall',
+      node: 'report',
+      from: (c) => fabricator(c, 'text^=Dec 20', 'text*=Yorkville Florist', 'text=Mark printed'),
+      run: async (c) => {
+        await c.click('text=Report a problem')
+        await c.click('text=Wrong colour for the wall')
+        await c.move('text=Send report')
+        await c.wait(600)
+      },
+    },
+    {
+      title: 'Live: on the venue\'s wall',
+      node: 'live-venue',
+      from: (c) => fabricator(c, 'text^=Dec 20', 'text*=Yorkville Florist', 'text=Mark printed', 'text=Report a problem'),
+      run: async (c) => {
+        await c.frame('venue', { src: '/dashboard/#/walls/entrance-a', device: 'desktop', enter: 'left' })
+        await c.move('text=Installed')
+        await c.wait(600)
+      },
+    },
+    {
+      title: 'Term ends: pending removal',
+      node: 'pending-remove',
+      from: venue('/dashboard/#/walls/entrance-a'),
+      run: async (c) => {
+        await c.click('[aria-label="e5, Harbour Yoga"]')
+        await c.waitFor('text*=Remov')
+        await c.wait(600)
+      },
+    },
+  ],
+}

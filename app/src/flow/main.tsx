@@ -5,6 +5,8 @@ import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle } from 
 import { createSignal, For, Show } from 'solid-js'
 import { nodes, getNode, notifications, pageFor, phases, lanes, laneEdges, type FlowNode } from './model'
 import { roundedRoute } from './edges'
+import { Walkthrough } from '../walkthrough/walkthrough'
+import { supporterToVenue } from './walkthroughs'
 import './style.css'
 
 // Ends at the bottom of the last lane.
@@ -98,6 +100,9 @@ function pill(edge: typeof edges[number]) {
 }
 const laneOf = (node: FlowNode) => laneEdges.filter((top: number) => node.y >= top).length - 1
 
+// Each lane's name opens that person's app.
+const laneRoutes: Record<string, string> = { Supporter: '/app/', Venue: '/dashboard/', Fabricator: '/fabricator/' }
+
 function Flow() {
   const hash = location.hash.slice(1)
   const [history, setHistory] = createSignal([nodes.some((n) => n.id === hash) ? hash : 'scan'])
@@ -108,7 +113,10 @@ function Flow() {
   const [frameOpen, setFrameOpen] = createSignal(false)
   const openPage = (title: string, href: string) => { setFramed({ title, href }); setFrameOpen(true) }
   const [zoom, setZoom] = createSignal(.85)
-  let board!: HTMLDivElement
+  let board!: HTMLDivElement, world!: HTMLDivElement
+  // The step the walkthrough opens on, or null while it's closed.
+  const [walking, setWalking] = createSignal<string | null>(null)
+  const walkable = new Set(supporterToVenue.steps.map((step) => step.node))
   const center = (node: FlowNode, scale = zoom()) => board.scrollTo({ left: node.x * scale - board.clientWidth / 2, top: node.y * scale - board.clientHeight / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
   const visit = (id: string) => { setHistory((h) => [...h, id]); setPreview(getNode(id)); window.history.replaceState(null, '', `#${id}`); center(getNode(id)) }
   const scale = (n: number) => { setZoom(n); requestAnimationFrame(() => center(current(), n)) }
@@ -119,13 +127,13 @@ function Flow() {
   const fitHeight = () => setZoom(maxZoom())
   requestAnimationFrame(() => { fitHeight(); new ResizeObserver(fitHeight).observe(board); requestAnimationFrame(() => center(current())) })
   return <div class="flow-app">
-    <div class="flow-tools"><Button aria-label="Zoom out" onClick={() => scale(Math.max(.15, zoom() - .15))}>−</Button><span>{Math.round(zoom()*100)}%</span><Button aria-label="Zoom in" onClick={() => scale(Math.min(maxZoom(), zoom() + .15))}>+</Button><Button onClick={() => center(current())}>Locate current</Button><Button onClick={() => scale(Math.min(board.clientWidth / WIDTH, board.clientHeight / HEIGHT))}>Fit all</Button></div>
+    <div class="flow-tools"><Button aria-label="Zoom out" onClick={() => scale(Math.max(.15, zoom() - .15))}>−</Button><span>{Math.round(zoom()*100)}%</span><Button aria-label="Zoom in" onClick={() => scale(Math.min(maxZoom(), zoom() + .15))}>+</Button><Button onClick={() => center(current())}>Locate current</Button><Button onClick={() => scale(Math.min(board.clientWidth / WIDTH, board.clientHeight / HEIGHT))}>Fit all</Button><Button class="walkthrough-open" onClick={() => setWalking(current().id)}>Walkthrough</Button></div>
     <div class="flow-board" ref={board} tabindex="0" aria-label="End-to-end swimlane flowchart"
-      onPointerDown={(e) => { if ((e.target as HTMLElement).closest('button')) return; drag = {x:e.clientX,y:e.clientY,left:board.scrollLeft,top:board.scrollTop};board.setPointerCapture(e.pointerId) }}
+      onPointerDown={(e) => { if ((e.target as HTMLElement).closest('button, a')) return; drag = {x:e.clientX,y:e.clientY,left:board.scrollLeft,top:board.scrollTop};board.setPointerCapture(e.pointerId) }}
       onPointerMove={(e) => { if(drag) { board.scrollLeft=drag.left+drag.x-e.clientX;board.scrollTop=drag.top+drag.y-e.clientY } }} onPointerUp={() => {drag=undefined}} onPointerCancel={() => {drag=undefined}}>
       {/* Lane names stay pinned to the left edge however far you pan. */}
-      <div class="lane-labels" aria-hidden="true"><div style={{transform:`scale(${zoom()})`}}><For each={lanes}>{(lane, i) => <span style={{top:`${laneEdges[i()]}px`,height:`${laneEdges[i()+1]-laneEdges[i()]}px`}}>{lane}</span>}</For></div></div>
-      <div style={{width:`${WIDTH*zoom()}px`,height:`${HEIGHT*zoom()}px`}}><div class="flow-world" style={{transform:`scale(${zoom()})`,height:`${HEIGHT}px`}}>
+      <nav class="lane-labels" aria-label="Lane apps"><div style={{transform:`scale(${zoom()})`}}><For each={lanes}>{(lane, i) => <a href={laneRoutes[lane]} style={{top:`${laneEdges[i()]}px`,height:`${laneEdges[i()+1]-laneEdges[i()]}px`}}>{lane}</a>}</For></div></nav>
+      <div style={{width:`${WIDTH*zoom()}px`,height:`${HEIGHT*zoom()}px`}}><div class="flow-world" ref={world} style={{transform:`scale(${zoom()})`,height:`${HEIGHT}px`}}>
         <For each={lanes}>{(lane, i) => <section class="lane" aria-label={`${lane} lane`} style={{top:`${laneEdges[i()]}px`,height:`${laneEdges[i()+1]-laneEdges[i()]}px`}}><span /></section>}</For>
         <For each={phases}>{(phase, i) => <div class="phase" data-shade={i() % 2 ? '' : undefined} style={{left:`${phase.x}px`,width:`${(phases[i()+1]?.x ?? WIDTH) - phase.x}px`}}><span style={{height:`${laneEdges[0]}px`}}>{phase.text}</span></div>}</For>
         <svg class="flow-edges" width={WIDTH} height={HEIGHT} aria-hidden="true"><defs><marker id="flow-arrow" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="12" refY="8" orient="auto"><path d="M4 2 L12 8 L4 14" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></marker><marker id="flow-arrow-notify" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="12" refY="8" orient="auto"><path d="M4 2 L12 8 L4 14" fill="none" stroke="#7c3aed" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
@@ -138,7 +146,7 @@ function Flow() {
         </Button>}</For>
       </div></div>
     </div>
-    <Show when={preview()}>{(shown) => <aside class="flow-preview" aria-label="State preview"><div><strong>{shown().text}</strong><Button aria-label="Close preview" onClick={() => setPreview(null)}>×</Button></div><Show when={shown().screen} fallback={<span class="no-screen">No app screen for this step.</span>}><Show when={pageFor(shown())} fallback={<img src={`/statemachine/${shown().screen}.jpg`} alt={`App screenshot: ${shown().text}`}/>}>{(href) => <Button class="preview-shot" aria-label={`Open page: ${shown().text}`} onClick={() => openPage(shown().text, href())}><img src={`/statemachine/${shown().screen}.jpg`} alt={`App screenshot: ${shown().text}`}/><span class="shot-arrow" aria-hidden="true">↗</span></Button>}</Show></Show></aside>}</Show>
+    <Show when={preview()}>{(shown) => <aside class="flow-preview" aria-label="State preview"><div><strong>{shown().text}</strong><Button aria-label="Close preview" onClick={() => setPreview(null)}>×</Button></div><Show when={shown().screen} fallback={<span class="no-screen">No app screen for this step.</span>}><Show when={pageFor(shown())} fallback={<img src={`/statemachine/${shown().screen}.jpg`} alt={`App screenshot: ${shown().text}`}/>}>{(href) => <Button class="preview-shot" aria-label={`Open page: ${shown().text}`} onClick={() => (walkable.has(shown().id) ? setWalking(shown().id) : openPage(shown().text, href()))}><img src={`/statemachine/${shown().screen}.jpg`} alt={`App screenshot: ${shown().text}`}/><span class="shot-arrow" aria-hidden="true">↗</span></Button>}</Show></Show></aside>}</Show>
     <Dialog open={frameOpen()} onOpenChange={setFrameOpen}>
       <DialogBackdrop class="page-backdrop" />
       <DialogContent class="page-overlay">
@@ -147,6 +155,7 @@ function Flow() {
         <iframe src={framed().href} title={framed().title} />
       </DialogContent>
     </Dialog>
+    <Show when={walking()}>{(start) => <Walkthrough script={supporterToVenue} world={world} node={getNode} start={start()} onExit={() => setWalking(null)} />}</Show>
     <footer><span aria-live="polite">{current().text}</span><div><Button disabled={history().length<2} onClick={back}>Back</Button><For each={current().next}>{([label,id]) => <Button class="flow-next" onClick={() => visit(id)}>{label} →</Button>}</For><Button onClick={() => {setHistory(['scan']);setPreview(null);window.history.replaceState(null,'','#scan');center(getNode('scan'))}}>Restart</Button></div></footer>
   </div>
 }
