@@ -3,11 +3,16 @@ import { Button } from '@ui-sdk/solid/button'
 import { createAgent } from '@ui-sdk/solid/agent'
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle } from '@ui-sdk/solid/dialog'
 import { createSignal, For, Show } from 'solid-js'
-import { nodes, getNode, notifications, pageFor, phases, lanes, notes, type FlowNode } from './model'
-import { angledRoute } from './edges'
+import { nodes, getNode, notifications, pageFor, phases, lanes, type FlowNode } from './model'
+import { roundedRoute } from './edges'
 import './style.css'
 
-const WIDTH = 5500, HEIGHT = 1650
+// Ends at the bottom of the last lane (120 + 4 × 360).
+const WIDTH = 5500, HEIGHT = 1561
+// Every step is the same box; lines attach to its edges.
+const HALF_W = 85, HALF_H = 22
+// Start and end markers are shorter boxes.
+const halfW = (node: FlowNode) => (node.shape === 'end' ? 60 : HALF_W)
 const edges = [
   ...nodes.flatMap((node) => node.next.map(([label, id]) => ({ from: node, to: getNode(id), label }))),
   { from: getNode('confirmation'), to: getNode('account'), label: 'Await venue approval' },
@@ -18,31 +23,50 @@ const side = (a: FlowNode, b: FlowNode) => {
   const dx = Math.abs(b.x - a.x), dy = Math.abs(b.y - a.y)
   return dx > 0 && (dy === 0 || dx >= 206 && (dx > dy || dy < 110)) ? b.x > a.x ? 'right' : 'left' : b.y > a.y ? 'bottom' : 'top'
 }
+// Routed by hand in route(); takes no slot on the usual sides.
+const detoured = (edge: typeof edges[number]) => edge.from.id === 'refund' && edge.to.id === 'refund-email'
+// Long returns travel the bottom gutter, so they come up into their target from below.
+const longReturn = (edge: typeof edges[number]) => edge.to.x < edge.from.x - 500
+const exit = (edge: typeof edges[number]) => (longReturn(edge) ? 'bottom' : side(edge.from, edge.to))
+const entry = (edge: typeof edges[number]) => (longReturn(edge) ? 'bottom' : side(edge.to, edge.from))
 function port(node: FlowNode, direction: string, edge: typeof edges[number]) {
-  const attached = edges.filter((e) => e.from === node && side(node, e.to) === direction || e.to === node && side(node, e.from) === direction)
-  const offset = (attached.indexOf(edge) - (attached.length - 1) / 2) * 14
-  const halfWidth = node.shape === 'decision' ? 65 : node.shape === 'end' ? 48 : 95
-  const halfHeight = node.shape === 'decision' ? 65 : node.shape === 'end' ? 48 : 35
+  const attached = edges.filter((e) => !detoured(e)).filter((e) => e.from === node && exit(e) === direction || e.to === node && entry(e) === direction)
+  const offset = (attached.indexOf(edge) - (attached.length - 1) / 2) * 32
   const horizontal = direction === 'left' || direction === 'right'
-  const inset = node.shape === 'decision' ? Math.abs(offset) : 0
-  const radius = node.shape === 'end' ? Math.sqrt(48 ** 2 - offset ** 2) : undefined
-  return { x: node.x + (horizontal ? (direction === 'left' ? -1 : 1) * (radius ?? halfWidth - inset) : offset), y: node.y + (horizontal ? offset : (direction === 'top' ? -1 : 1) * (radius ?? halfHeight - inset)) }
+  return { x: node.x + (horizontal ? (direction === 'left' ? -1 : 1) * halfW(node) : offset), y: node.y + (horizontal ? offset : (direction === 'top' ? -1 : 1) * HALF_H) }
 }
 function route(edge: typeof edges[number], rank: number) {
-  const a = port(edge.from, side(edge.from, edge.to), edge), b = port(edge.to, side(edge.to, edge.from), edge)
+  const a = port(edge.from, exit(edge), edge), b = port(edge.to, entry(edge), edge)
   const direction = side(edge.from, edge.to)
   const horizontal = direction === 'left' || direction === 'right'
+  // Ports only a slot apart: run straight on whichever slot is further out, so paired lines stay apart.
+  if (!longReturn(edge) && horizontal && Math.abs(a.y - b.y) < 40) { const y = Math.abs(a.y - edge.from.y) >= Math.abs(b.y - edge.to.y) ? a.y : b.y; if (Math.abs(y - edge.to.y) < HALF_H && Math.abs(y - edge.from.y) < HALF_H) a.y = b.y = y }
+  if (!longReturn(edge) && !horizontal && Math.abs(a.x - b.x) < 40) { const x = Math.abs(a.x - edge.from.x) >= Math.abs(b.x - edge.to.x) ? a.x : b.x; if (Math.abs(x - edge.to.x) < halfW(edge.to) && Math.abs(x - edge.from.x) < halfW(edge.from)) a.x = b.x = x }
   const sign = direction === 'left' || direction === 'top' ? -1 : 1
   const stub = 16
   const p = { x: a.x + (horizontal ? sign * stub : 0), y: a.y + (horizontal ? 0 : sign * stub) }
   const q = { x: b.x - (horizontal ? sign * stub : 0), y: b.y - (horizontal ? 0 : sign * stub) }
-  const longReturn = edge.to.x < edge.from.x - 500
-  if (longReturn) {
-    const gutter = 1560 + (rank % 7) * 10
-    return `M ${a.x} ${a.y} L ${p.x} ${p.y} L ${p.x} ${gutter} L ${q.x} ${gutter} L ${q.x} ${q.y} L ${b.x} ${b.y}`
+  if (detoured(edge)) {
+    // Its boxes share a column with Approve? and Decline: go up beside them, not through them.
+    const out = { x: edge.from.x + HALF_W, y: edge.from.y - 12 }, into = { x: edge.to.x + HALF_W, y: edge.to.y }, channel = edge.from.x + HALF_W + 40
+    return `M ${out.x} ${out.y} L ${channel} ${out.y} L ${channel} ${into.y} L ${into.x} ${into.y}`
+  }
+  if (longReturn(edge)) {
+    // Below the lowest fabricator node, above the lane's bottom edge.
+    const gutter = 1495 + (rank % 7) * 9
+    return `M ${a.x} ${a.y} L ${a.x} ${gutter} L ${b.x} ${gutter} L ${b.x} ${b.y}`
   }
   const middle = horizontal ? (p.x + q.x) / 2 : (p.y + q.y) / 2
   return horizontal ? `M ${a.x} ${a.y} L ${p.x} ${p.y} L ${middle} ${p.y} L ${middle} ${q.y} L ${q.x} ${q.y} L ${b.x} ${b.y}` : `M ${a.x} ${a.y} L ${p.x} ${p.y} L ${p.x} ${middle} L ${q.x} ${middle} L ${q.x} ${q.y} L ${b.x} ${b.y}`
+}
+// A decision's branches carry their answer as a pill just past the box.
+function pill(edge: typeof edges[number]) {
+  if (edge.from.shape !== 'decision') return undefined
+  const direction = side(edge.from, edge.to), a = port(edge.from, direction, edge)
+  const text = edge.label.split(' · ')[0], width = text.length * 7 + 18
+  const along = direction === 'left' || direction === 'right' ? (direction === 'left' ? -1 : 1) * (width / 2 + 8) : 0
+  const down = direction === 'top' ? -22 : direction === 'bottom' ? 22 : 0
+  return { text, width, x: a.x + along, y: a.y + down }
 }
 const laneOf = (node: FlowNode) => Math.floor((node.y - 120) / 360)
 
@@ -73,12 +97,11 @@ function Flow() {
       <div style={{width:`${WIDTH*zoom()}px`,height:`${HEIGHT*zoom()}px`}}><div class="flow-world" style={{transform:`scale(${zoom()})`}}>
         <For each={lanes}>{(lane, i) => <section class="lane" aria-label={`${lane} lane`} style={{top:`${120+i()*360}px`}}><span /></section>}</For>
         <For each={phases}>{(phase) => <div class="phase" style={{left:`${phase.x}px`}}><span>{phase.text}</span></div>}</For>
-        <svg class="flow-edges" width={WIDTH} height={HEIGHT} aria-hidden="true"><defs><marker id="flow-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#000" /></marker><marker id="flow-arrow-notify" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#7c3aed" /></marker></defs>
-          <For each={edges}>{(edge, i) => <g data-from={edge.from.id} data-to={edge.to.id} data-notify={notifications.has(`${edge.from.id}>${edge.to.id}`) ? '' : undefined} data-handoff={laneOf(edge.from)!==laneOf(edge.to) ? '' : undefined} data-active={current().id===edge.from.id ? '' : undefined}><path class="edge-gap" d={angledRoute(route(edge,i()))}/><path class="edge-line" d={angledRoute(route(edge,i()))} marker-end={notifications.has(`${edge.from.id}>${edge.to.id}`) ? "url(#flow-arrow-notify)" : "url(#flow-arrow)"}/><title>{edge.label}</title></g>}</For>
+        <svg class="flow-edges" width={WIDTH} height={HEIGHT} aria-hidden="true"><defs><marker id="flow-arrow" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="12" refY="8" orient="auto"><path d="M4 2 L12 8 L4 14" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></marker><marker id="flow-arrow-notify" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="12" refY="8" orient="auto"><path d="M4 2 L12 8 L4 14" fill="none" stroke="#7c3aed" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+          <For each={edges}>{(edge, i) => <g data-from={edge.from.id} data-to={edge.to.id} data-notify={notifications.has(`${edge.from.id}>${edge.to.id}`) ? '' : undefined} data-handoff={laneOf(edge.from)!==laneOf(edge.to) ? '' : undefined} data-active={current().id===edge.from.id ? '' : undefined}><path class="edge-gap" d={roundedRoute(route(edge,i()))}/><path class="edge-line" d={roundedRoute(route(edge,i()))} marker-end={notifications.has(`${edge.from.id}>${edge.to.id}`) ? "url(#flow-arrow-notify)" : "url(#flow-arrow)"}/><title>{edge.label}</title></g>}</For>
         </svg>
-        <For each={notes}>{(note) => <div class="flow-note" style={{left:`${note.x-95}px`,top:`${note.y-30}px`}}>{note.text}</div>}</For>
-        <For each={nodes}>{(node) => <Button class="flow-node" data-node={node.id} data-notify={notifications.has(node.id) ? '' : undefined} data-shape={node.shape} data-alternate={node.alternate ? '' : undefined} data-current={current().id===node.id ? '' : undefined} aria-current={current().id===node.id ? 'step' : undefined} aria-label={`Start at ${node.text}`} style={{left:`${node.x-100}px`,top:`${node.y-70}px`}} onClick={() => (current().id === node.id ? setPreview(node) : visit(node.id))}>
-          <svg width="200" height="140" aria-hidden="true"><Show when={node.shape === 'decision'} fallback={<Show when={node.shape === 'end'} fallback={<rect x="5" y="35" width="190" height="70"/>}><circle cx="100" cy="70" r="48"/></Show>}><polygon points="100,5 165,70 100,135 35,70"/></Show></svg>
+        <svg class="flow-edges" width={WIDTH} height={HEIGHT} aria-hidden="true"><For each={edges}>{(edge) => <Show when={pill(edge)}>{(tag) => <g class="edge-pill"><rect x={tag().x - tag().width / 2} y={tag().y - 11} width={tag().width} height="22" rx="11" /><text x={tag().x} y={tag().y + 4}>{tag().text}</text></g>}</Show>}</For></svg>
+        <For each={nodes}>{(node) => <Button class="flow-node" data-node={node.id} data-notify={notifications.has(node.id) ? '' : undefined} data-shape={node.shape} data-alternate={node.alternate ? '' : undefined} data-current={current().id===node.id ? '' : undefined} aria-current={current().id===node.id ? 'step' : undefined} aria-label={`Start at ${node.text}`} style={{left:`${node.x-halfW(node)}px`,top:`${node.y-HALF_H}px`,width:`${halfW(node)*2}px`}} onClick={() => (current().id === node.id ? setPreview(node) : visit(node.id))}>
           <span>{node.text}</span>
         </Button>}</For>
       </div></div>

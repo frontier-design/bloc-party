@@ -6,40 +6,42 @@ button:disabled { color: #777; border-color: #bbb; cursor: default; }
 button:focus-visible, a:focus-visible, .flow-board:focus-visible { outline: 1px dashed #000; outline-offset: 3px; }
 a { color: inherit; }
 .flow-app { height: 100dvh; display: flex; flex-direction: column; }
-.flow-tools { position: relative; z-index: 3; margin: 12px 16px; align-self: flex-start; display: flex; align-items: center; gap: 8px; background: #fff; font-size: 12px; }
+.flow-tools { position: relative; z-index: 3; padding: 12px 16px; border-bottom: 1px solid #000; display: flex; align-items: center; gap: 8px; background: #fff; font-size: 12px; }
 .flow-tools > span { min-width: 32px; text-align: center; }
 .flow-board { flex: 1; min-height: 0; overflow: auto; cursor: grab; touch-action: none; }
 .flow-board:active { cursor: grabbing; }
-.flow-world { position: relative; width: 5500px; height: 1650px; transform-origin: top left; }
+/* Scrollbars: a slim square black bar on a clear track, filling out on hover. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: #000; border: 3px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { border-width: 1px; }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: #000 transparent; } }
+.flow-world { position: relative; width: 5500px; height: 1561px; transform-origin: top left; }
 .lane { position: absolute; left: 0; width: 5450px; height: 360px; border: 1px solid #000; border-left: 0; }
 .lane + .lane { border-top: 0; }
+/* The footer's top border closes the last lane. */
+.lane:last-of-type, .lane-labels span:last-child { border-bottom: 0; }
 .lane > span { display: block; width: 120px; height: 100%; border-right: 1px solid #000; }
 .lane-labels { position: sticky; left: 0; z-index: 2; width: 0; height: 0; pointer-events: none; }
 .lane-labels > div { position: absolute; top: 0; left: 0; transform-origin: top left; }
 .lane-labels span { position: absolute; left: 0; width: 120px; height: 360px; display: flex; align-items: center; justify-content: center; border: 1px solid #000; border-left: 0; background: #fff; font-size: 13px; font-weight: bold; text-transform: uppercase; }
 .lane-labels span + span { border-top: 0; }
-.phase { position: absolute; top: 75px; bottom: 90px; border-left: 1px dashed #ccc; pointer-events: none; }
+.phase { position: absolute; top: 75px; bottom: 0; pointer-events: none; }
 .phase:first-of-type { border: 0; }
 .phase span { display: block; padding: 12px 20px; font-size: 13px; font-weight: bold; text-transform: uppercase; }
 .flow-edges { position: absolute; pointer-events: none; }
-.edge-gap { stroke: #fff; stroke-width: 5; fill: none; }
-.edge-line { stroke: #000; stroke-width: 1; fill: none; }
-[data-handoff] .edge-line { stroke-dasharray: 5 4; }
-[data-notify] .edge-line { stroke: #7c3aed; stroke-width: 2; }
-[data-active] .edge-line { stroke-width: 2; stroke-dasharray: 7 4; animation: flow 1s linear infinite; }
-@keyframes flow { to { stroke-dashoffset: -22; } }
-.flow-node { position: absolute; width: 200px; height: 140px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; }
-.flow-node svg { position: absolute; inset: 0; fill: #ffd633; stroke: #000; stroke-width: 1; }
-.flow-node[data-alternate] svg { fill: #fff; }
-.flow-node[data-shape="end"] svg { fill: #222; }
-.flow-node[data-shape="end"] > span { color: #fff; width: 80px; font-weight: bold; }
-.flow-node[data-shape="decision"] > span { width: 100px; }
-.flow-node > span { position: relative; display: flex; flex-direction: column; gap: 6px; width: 180px; font-size: 14px; text-align: center; line-height: 1.25; }
-.flow-node:not([data-shape]) > span { white-space: nowrap; }
-.flow-node[data-notify] svg { fill: #ddd0fb; stroke: #7c3aed; }
-.flow-node[data-current] svg { stroke-width: 3; }
+.edge-gap { stroke: #fff; stroke-width: 6; fill: none; }
+.edge-line { stroke: #000; stroke-width: 1.5; fill: none; stroke-linejoin: round; }
+[data-notify] .edge-line { stroke: #7c3aed; }
+[data-active] .edge-line { stroke-width: 2.5; stroke-dasharray: 8 5; animation: flow 1s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -26; } }
+.edge-pill rect { fill: #000; }
+.edge-pill text { fill: #fff; font-size: 11px; font-weight: 500; text-anchor: middle; }
+.flow-node { position: absolute; box-sizing: border-box; width: 170px; height: 44px; display: grid; place-items: center; padding: 0 10px; border: 1.5px solid #000; border-radius: 6px; background: #fff; font-size: 14px; white-space: nowrap; }
+.flow-node[data-shape="end"] { background: #000; color: #fff; font-weight: 500; }
+.flow-node[data-notify] { background: #ede7fe; border-color: #7c3aed; }
+.flow-node[data-current] { border-width: 3px; }
 .flow-node:focus-visible { outline-offset: -5px; }
-.flow-note { position: absolute; width: 230px; min-height: 55px; padding: 10px 12px; font-size: 13px; line-height: 1.4; border: 1px solid #000; background: #fff6cc; text-align: center; }
 .flow-preview { position: absolute; z-index: 4; right: 16px; top: 16px; width: 300px; max-height: 65vh; overflow: auto; background: #fff; border: 1px solid #000; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
 .flow-preview > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .flow-preview strong { font-size: 14px; font-weight: 500; }
@@ -58,7 +60,7 @@ footer { border-top: 1px solid #000; padding: 16px 20px; display: flex; align-it
 footer > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .flow-next { font-weight: bold; }
 @media (max-width: 760px) {
- .flow-tools { margin: 12px; gap: 6px; }
+ .flow-tools { padding: 12px; gap: 6px; }
  .flow-tools button { padding: 7px 9px; }
  .flow-preview { top: auto; bottom: 150px; right: 12px; width: 220px; max-height: 35vh; }
  footer { padding: 12px; flex-direction: column; align-items: flex-start; }

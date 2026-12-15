@@ -1,4 +1,5 @@
-export function angledRoute(route: string): string {
+// Orthogonal route with each corner rounded off.
+export function roundedRoute(route: string): string {
   const values = route.match(/-?\d+(?:\.\d+)?/g)!.map(Number)
   const points: { x: number; y: number }[] = []
   for (let i = 0; i < values.length; i += 2) {
@@ -15,8 +16,8 @@ export function angledRoute(route: string): string {
     const [a, b, c] = [corners[i - 1], corners[i], corners[i + 1]]
     const before = Math.hypot(b.x - a.x, b.y - a.y)
     const after = Math.hypot(c.x - b.x, c.y - b.y)
-    const cut = Math.min(24, before / 2, after / 2)
-    path += ` L ${b.x + (a.x - b.x) * cut / before} ${b.y + (a.y - b.y) * cut / before} L ${b.x + (c.x - b.x) * cut / after} ${b.y + (c.y - b.y) * cut / after}`
+    const cut = Math.min(18, before / 2, after / 2)
+    path += ` L ${b.x + (a.x - b.x) * cut / before} ${b.y + (a.y - b.y) * cut / before} Q ${b.x} ${b.y} ${b.x + (c.x - b.x) * cut / after} ${b.y + (c.y - b.y) * cut / after}`
   }
   return `${path} L ${corners.at(-1)!.x} ${corners.at(-1)!.y}`
 }
