@@ -87,9 +87,9 @@ export function Fabricator() {
 }
 
 const TABS = [
-  { label: "Walls", section: "walls", href: "#/" },
+  { label: "Venues", section: "walls", href: "#/" },
   { label: "Calendar", section: "calendar", href: "#/calendar" },
-  { label: "Money", section: "money", href: "#/money" },
+  { label: "Statements", section: "money", href: "#/money" },
 ] as const
 
 function Tabs() {

@@ -34,7 +34,7 @@ const side = (a: FlowNode, b: FlowNode) => {
   return dx > 0 && (dy === 0 || dx >= 206 && (dx > dy || dy < 110)) ? b.x > a.x ? 'right' : 'left' : b.y > a.y ? 'bottom' : 'top'
 }
 // Routed by hand in route(); takes no slot on the usual sides.
-const detoured = (edge: typeof edges[number]) => edge.from.id === 'refund' && edge.to.id === 'refund-email'
+const detoured = (edge: typeof edges[number]) => ['refund>refund-email', 'status>live-business'].includes(`${edge.from.id}>${edge.to.id}`)
 // Long returns travel the bottom gutter, so they come up into their target from below.
 const longReturn = (edge: typeof edges[number]) => edge.to.x < edge.from.x - 500
 // Lines that would otherwise run up behind the decision above them.
@@ -57,6 +57,11 @@ function route(edge: typeof edges[number], rank: number) {
   const stub = 16
   const p = { x: a.x + (horizontal ? sign * stub : 0), y: a.y + (horizontal ? 0 : sign * stub) }
   const q = { x: b.x - (horizontal ? sign * stub : 0), y: b.y - (horizontal ? 0 : sign * stub) }
+  if (detoured(edge) && edge.from.id === 'status') {
+    // Past the venue's box above it: out the left, up a channel, into the bottom.
+    const out = { x: edge.from.x - HALF_W, y: edge.from.y }, channel = edge.from.x - HALF_W - 40, turn = edge.to.y + HALF_H + 44
+    return `M ${out.x} ${out.y} L ${channel} ${out.y} L ${channel} ${turn} L ${edge.to.x} ${turn} L ${edge.to.x} ${edge.to.y + HALF_H}`
+  }
   if (detoured(edge)) {
     // Its boxes share a column with Approve? and Decline: go up beside them, not through them.
     const out = { x: edge.from.x + HALF_W, y: edge.from.y - 12 }, into = { x: edge.to.x + HALF_W, y: edge.to.y }, channel = edge.from.x + HALF_W + 40

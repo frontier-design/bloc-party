@@ -13,7 +13,7 @@ export function Money(props: { selected?: string }) {
       .reduce((sum, s) => sum + s.total, 0)
   return (
     <main class="page">
-      <h1 class="page-title">Money</h1>
+      <h1 class="page-title">Statements</h1>
       <div class="stats">
         <Show when={next()}>
           {(s) => (
@@ -65,7 +65,7 @@ export function StatementPage(props: { id: string }) {
       {(s) => (
         <main class="page statement">
           <a class="back-link" href="#/money">
-            ← Money
+            ← Statements
           </a>
           <h1 class="page-title">{s().month}</h1>
           <p class="due-line">

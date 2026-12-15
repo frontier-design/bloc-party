@@ -9,12 +9,13 @@ import { WallMap } from "./wall-map"
 export function WallsList() {
   return (
     <main class="page walls-page">
-      <h1 class="page-title">Walls</h1>
+      <h1 class="page-title">Venues</h1>
+      <div class="venue-cards">
       <For each={venuesWithWalls()}>
         {(venue) => (
           <section class="venue-group" aria-label={venue.name}>
             <h2 class="venue-heading">
-              {venue.name} <span class="hint">· delivers on the {ordinal(deliveryDay(venue.name))}</span>
+              {venue.name} <span class="hint">Delivers on the {ordinal(deliveryDay(venue.name))}</span>
             </h2>
             <ul class="job-list venue-walls">
               <For each={venue.walls}>
@@ -26,10 +27,13 @@ export function WallsList() {
                       <a href={`#/wall/${w.id}`}>
                         <span class="job-text">
                           <span class="job-name">{w.name}</span>
-                          <span class="hint">{w.location}</span>
                         </span>
                         <span class="due" data-late={late() ? "" : undefined}>
-                          {late() ? "Overdue" : todo().length ? `${todo().length} to deliver` : "All delivered"}
+                          {late() ? "Overdue" : todo().length ? (
+                            <span class="dots" role="img" aria-label={`${todo().length} to deliver`}>
+                              <For each={todo()}>{() => <i />}</For>
+                            </span>
+                          ) : "All delivered"}
                           <Show when={todo()[0]}>{(j) => ` · ${short(j().due)}`}</Show>
                         </span>
                       </a>
@@ -41,29 +45,31 @@ export function WallsList() {
           </section>
         )}
       </For>
+      </div>
     </main>
   )
 }
 
-const LEGEND: BlocStatus[] = ["print", "printed", "delivered", "open"]
+const LEGEND: BlocStatus[] = ["open", "print", "printed", "delivered"]
 
 // The wall first, like the venue's: its bricks and where each stands. A clicked brick opens beside it.
 export function WallView(props: { id: string; code?: string; report?: boolean }) {
   const wall = () => wallOf(props.id)
   return (
-    <Show when={wall()} fallback={<p class="page">That wall doesn't exist. <a href="#/">Back to Walls</a></p>}>
+    <Show when={wall()} fallback={<p class="page">That wall doesn't exist. <a href="#/">Back to Venues</a></p>}>
       {(w) => (
         <div class="wall-layout">
           <main class="wall-main">
             <a class="back-link" href="#/">
-              ← Walls
+              ← Venues
             </a>
-            <div>
+            <div class="wall-title">
               <p class="hint">{w().venue}</p>
               <h1 class="page-title">{w().name}</h1>
-              <p class="hint">{w().location}</p>
             </div>
-            <WallMap wall={w()} selected={props.code} />
+            <div class="wall-frame">
+              <WallMap wall={w()} selected={props.code} />
+            </div>
             <ul class="legend">
               <For each={LEGEND}>
                 {(status) => (
@@ -76,6 +82,11 @@ export function WallView(props: { id: string; code?: string; report?: boolean })
             </ul>
           </main>
           <aside class="wall-side" ref={(el) => (columns.detail = el)}>
+            {/* On a wide screen the title heads the side panel, as on the venue's wall. */}
+            <div class="wall-title">
+              <p class="hint">{w().venue}</p>
+              <h1 class="page-title">{w().name}</h1>
+            </div>
             <Show when={props.code} keyed fallback={<WallJobs wallId={w().id} />}>
               {(code) => (
                 <Show when={props.report} fallback={<BlocDetail wall={w()} code={code} />}>

@@ -12,20 +12,20 @@ export const nodes: FlowNode[] = [
  {id:'renewed',text:'Renewed',x:5170,y:205,shape:'end',next:[]},
  {id:'term-end',text:'Term ends',x:4710,y:335,alternate:true,next:[['Pending removal','pending-remove']]},
  {id:'refund-email',text:'Refund email',x:1840,y:335,alternate:true,next:[['Find another bloc','find']]},
- {id:'needs',text:'Bloc to approve',x:1440,y:475,screen:'venue-walls',next:[['Review mark','review']]},
+ {id:'needs',text:'Bloc to approve',x:1440,y:475,screen:'review',next:[['Review mark','review']]},
  {id:'review',text:'Review mark',x:1660,y:475,screen:'review',next:[['Make decision','approve']]},
- {id:'approve',text:'Approve?',x:1900,y:475,shape:'decision',next:[['Yes · approve','approved'],['No · decline','decline']]},
- {id:'approved',text:'Approved',x:2140,y:475,screen:'approved',next:[['Update customer account','account']]},
+ {id:'approve',text:'Approve?',x:1900,y:475,shape:'decision',screen:'review',next:[['Yes · approve','approved'],['No · decline','decline']]},
+ {id:'approved',text:'Approved',x:2140,y:475,screen:'review',next:[['Update customer account','account']]},
  {id:'installs',text:'Delivery progress',x:2420,y:475,screen:'venue-walls',next:[['Progress updates as marks are printed','delivery-day']]},
  {id:'delivery-day',text:'Delivery day',x:3520,y:475,next:[['Install at the wall','install']]},
- {id:'live-venue',text:'On the wall',x:4480,y:475,screen:'venue-wall',next:[['Notify supporter','live-business']]},
+ {id:'live-venue',text:'On the wall',x:4480,y:475,screen:'venue-wall',next:[]},
  {id:'pending-remove',text:'Pending removal',x:4710,y:605,alternate:true,screen:'venue-wall',next:[['Create removal job','remove']]},
- {id:'decline',text:'Decline',x:1900,y:605,alternate:true,screen:'declined',next:[['Automatic refund','refund']]},
+ {id:'decline',text:'Decline',x:1900,y:605,alternate:true,screen:'review',next:[['Automatic refund','refund']]},
  {id:'payment',text:'Payment held',x:850,y:745,next:[['Confirm booking','confirmation']]},
  {id:'batch',text:'Auto-added to delivery',x:2420,y:745,next:[['Open delivery calendar','calendar']]},
  {id:'refund',text:'Automatic refund',x:1900,y:865,alternate:true,next:[['Send refund email','refund-email']]},
  {id:'problem-handling',text:'Problem handling',x:3390,y:865,alternate:true,next:[['Resolved · prepare again','artwork'],['Refund customer','refund']]},
- {id:'status',text:'Status: on the wall',x:4480,y:725,next:[['Update venue','live-venue'],['Monthly payouts','payout']]},
+ {id:'status',text:'Status: on the wall',x:4480,y:725,next:[['Notify venue','live-venue'],['Notify supporter','live-business'],['Monthly payouts','payout']]},
  {id:'payout',text:'Monthly payouts',x:4940,y:725,screen:'fabricator-money',next:[['Continue booked term','renew-decision']]},
  {id:'calendar',text:'Delivery calendar',x:2420,y:1045,screen:'calendar',next:[['Download artwork','artwork']]},
  {id:'artwork',text:'Download artwork',x:2670,y:1045,screen:'install',next:[['Print','print']]},
@@ -43,7 +43,7 @@ export const nodes: FlowNode[] = [
 // Messages sent to someone (email or notification): drawn purple.
 // Top of each lane, then the bottom of the last. Rows are packed to fit the diamonds and the return gutter.
 export const laneEdges = [120, 390, 660, 960, 1290]
-export const notifications = new Set(['live-venue>live-business', 'refund>refund-email', 'refund-email', 'live-business'])
+export const notifications = new Set(['status>live-venue', 'status>live-business', 'refund>refund-email', 'refund-email', 'live-venue', 'live-business'])
 export const getNode = (id: string) => nodes.find((node) => node.id === id)!
 export const phases = [{text:'Book',x:160},{text:'Approve',x:1340},{text:'Fabricate',x:2320},{text:'Deliver & install',x:3520},{text:'Live · end of term',x:4480}]
 export const lanes = ['Supporter','Venue','Blocparty','Fabricator']
@@ -51,7 +51,7 @@ const pages: Record<string, string> = {
   choose: '/app/?venue=rogers-centre&wall=1&step=bloc', business: '/app/?venue=rogers-centre&wall=1&spot=a4&step=business',
   checkout: '/app/?venue=rogers-centre&wall=1&spot=a4&term=6m&step=review', paid: '/app/?venue=rogers-centre&wall=1&spot=a4&term=6m&step=booked',
   'venue-walls': '/dashboard/#/walls', 'venue-wall': '/dashboard/#/walls/entrance-a',
-  review: '/dashboard/#/walls/entrance-a', approved: '/dashboard/#/walls/entrance-a', declined: '/dashboard/#/walls/entrance-a',
+  review: '/dashboard/#/walls/entrance-a/b5',
   calendar: '/fabricator/#/calendar', install: '/fabricator/#/wall/north-concourse/b2',
   problem: '/fabricator/#/wall/north-concourse/b2/report', 'fabricator-money': '/fabricator/#/money',
 }

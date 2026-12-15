@@ -1,6 +1,9 @@
 import { For, Show } from "solid-js"
 import { blocAt, codeAt, overdue, short, type FabWall } from "./data"
 
+// Same scale as the venue's wall, shrunk to fit a narrow screen.
+const PX_PER_CM = 2.2
+
 // The wall as brickwork, scaled to fit, every brick showing where it stands like the venue's wall.
 // Bricks with something to see open beside the wall; open bricks are just brick.
 export function WallMap(props: { wall: FabWall; selected?: string }) {
@@ -21,7 +24,7 @@ export function WallMap(props: { wall: FabWall; selected?: string }) {
     })
 
   return (
-    <div class="wall-map" style={{ "aspect-ratio": `${total().w} / ${total().h}` }}>
+    <div class="wall-map" style={{ "aspect-ratio": `${total().w} / ${total().h}`, width: `${total().w * PX_PER_CM}px` }}>
       <For each={bricks()}>
         {(b) => {
           const bloc = () => blocAt(w(), b.code)

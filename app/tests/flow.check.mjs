@@ -53,7 +53,7 @@ try {
   await page.getByRole('img',{name:'App screenshot: Find your bloc',exact:true}).waitFor()
   await press(book[1])
   for(const name of book.slice(2))await press(name)
-  await page.getByRole('complementary',{name:'State preview',exact:true}).getByText('No app screen for this step.',{exact:true}).waitFor()
+  await page.getByRole('img',{name:'App screenshot: Approve?',exact:true}).waitFor()
 
   await press('No · decline →');await press('Automatic refund →');await press('Send refund email →')
   assert(page.url().endsWith('#refund-email'))
@@ -75,7 +75,7 @@ try {
   assert.equal(await page.locator('.flow-node[data-node="review"][aria-current="step"]').count(),1)
   assert(await image.evaluate(e=>e.complete&&e.naturalWidth>0||new Promise(r=>{e.onload=()=>r(e.naturalWidth>0);e.onerror=()=>r(false)})))
   await page.getByRole('button',{name:'Open page: Review mark',exact:true}).click()
-  assert.equal(await page.getByRole('dialog',{name:'Review mark',exact:true}).locator('iframe').getAttribute('src'),'/dashboard/#/walls/entrance-a')
+  assert.equal(await page.getByRole('dialog',{name:'Review mark',exact:true}).locator('iframe').getAttribute('src'),'/dashboard/#/walls/entrance-a/b5')
   await page.getByRole('button',{name:'Close page',exact:true}).click();await page.locator('.page-overlay').waitFor({state:'hidden'})
   await press('Close preview')
   await press('Zoom in');await press('Locate current')

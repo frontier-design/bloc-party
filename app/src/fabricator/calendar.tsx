@@ -12,9 +12,12 @@ const statusOf = (d: Delivery) =>
 
 // One delivery a month per venue. Opens on the most pressing one: overdue first, else the next due.
 export function BatchCalendar() {
-  const first = () => deliveries().find((d) => !d.delivered)?.due ?? todayIso()
-  const [selected, setSelected] = createSignal(first())
-  const [month, setMonth] = createSignal(first().slice(0, 7))
+  const pressing = deliveries().find((d) => !d.delivered)
+  const first = pressing?.due ?? todayIso()
+  const [selected, setSelected] = createSignal(first)
+  const [month, setMonth] = createSignal(first.slice(0, 7))
+  // The delivery opened in the side panel, showing its walls.
+  const [open, setOpen] = createSignal<string | null>(pressing?.key ?? null)
   const onDay = (date: string) => deliveries().filter((d) => d.due === date)
   const inMonth = () => deliveries().filter((d) => d.due.startsWith(month()))
   const pick = (date: string) => {
@@ -69,40 +72,43 @@ export function BatchCalendar() {
           </ul>
         </div>
 
-        <section class="day-agenda" aria-label="Selected date deliveries" aria-live="polite">
-          <h2>{new Date(`${selected()}T00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</h2>
-          <Show when={onDay(selected()).length} fallback={<p class="hint">No delivery</p>}>
-            <For each={onDay(selected())}>{(d) => <DeliveryCard delivery={d} />}</For>
+        {/* The month's deliveries. Picking a day highlights its deliveries; a delivery opens to show its walls. */}
+        <section class="calendar-side month-agenda" aria-label="Month deliveries" aria-live="polite">
+          <h2>Deliveries this month</h2>
+          <Show when={inMonth().length} fallback={<p class="hint">None</p>}>
+            <ul class="delivery-rows">
+              <For each={inMonth()}>
+                {(d) => (
+                  <li data-day={selected() === d.due ? "" : undefined}>
+                    <Button
+                      class="batch-row"
+                      aria-expanded={open() === d.key ? "true" : "false"}
+                      onClick={() => {
+                        setSelected(d.due)
+                        setOpen(open() === d.key ? null : d.key)
+                      }}
+                    >
+                      <span class="batch-date">{short(d.due)}</span>
+                      <span class="job-text">
+                        <span class="job-name">{d.venue}</span>
+                        <span class="hint">
+                          {new Set(d.jobs.map((j) => j.wallId)).size} walls · {doneCount(d)} of {d.jobs.length} printed
+                        </span>
+                      </span>
+                      <span class="status" data-status={statusOf(d)}>
+                        {statusOf(d)}
+                      </span>
+                    </Button>
+                    <Show when={open() === d.key}>
+                      <DeliveryCard delivery={d} />
+                    </Show>
+                  </li>
+                )}
+              </For>
+            </ul>
           </Show>
         </section>
       </div>
-
-      <section class="month-agenda" aria-label="Month deliveries">
-        <h2>Deliveries this month</h2>
-        <Show when={inMonth().length} fallback={<p class="hint">None</p>}>
-          <ul class="delivery-rows">
-            <For each={inMonth()}>
-              {(d) => (
-                <li>
-                  <Button class="batch-row" onClick={() => setSelected(d.due)} aria-pressed={selected() === d.due ? "true" : "false"}>
-                    <span class="batch-date">{short(d.due)}</span>
-                    <span class="job-text">
-                      <span class="job-name">{d.venue}</span>
-                      <span class="hint">
-                        {new Set(d.jobs.map((j) => j.wallId)).size} walls · {doneCount(d)} of {d.jobs.length} printed
-                      </span>
-                    </span>
-                    <Progress delivery={d} />
-                    <span class="status" data-status={statusOf(d)}>
-                      {statusOf(d)}
-                    </span>
-                  </Button>
-                </li>
-              )}
-            </For>
-          </ul>
-        </Show>
-      </section>
     </main>
   )
 }
@@ -113,32 +119,12 @@ const deliver = (d: Delivery) => {
   toaster(`Delivered to ${d.venue}`, { action: { label: "Undo", onAction: () => markDelivered(ids, undefined) } })
 }
 
-function Progress(props: { delivery: Delivery }) {
-  return (
-    <span class="meter" role="img" aria-label={`${doneCount(props.delivery)} of ${props.delivery.jobs.length} printed`}>
-      <span class="meter-on" style={{ width: `${(doneCount(props.delivery) / props.delivery.jobs.length) * 100}%` }} />
-    </span>
-  )
-}
-
-// A venue's delivery: how much is printed, its marks by wall (what's left first), then hand it all over.
+// An opened delivery: its marks by wall (what's left first), then hand it all over.
 function DeliveryCard(props: { delivery: Delivery }) {
   const d = () => props.delivery
   const walls = () => [...new Set(d().jobs.map((j) => j.wallId))]
   return (
     <article class="deadline-batch">
-      <div class="batch-heading">
-        <h3>{d().venue}</h3>
-        <span class="pill" data-status={statusOf(d())}>
-          {statusOf(d())}
-        </span>
-      </div>
-      <div class="batch-progress">
-        <Progress delivery={d()} />
-        <span class="hint">
-          {doneCount(d())} of {d().jobs.length} printed
-        </span>
-      </div>
       <For each={walls()}>
         {(id) => {
           const list = () => d().jobs.filter((j) => j.wallId === id).sort((a, b) => Number(!!a.printed) - Number(!!b.printed))

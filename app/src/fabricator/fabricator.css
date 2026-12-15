@@ -20,6 +20,9 @@ a { color: inherit; }
 .job-name { font-size: 14px; font-weight: 500; }
 .due { flex: none; font-size: 13px; color: #555; }
 .due[data-late] { color: #000; font-weight: bold; }
+/* One dot per bloc still to deliver. */
+.dots { display: inline-flex; gap: 4px; vertical-align: middle; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: #000; }
 
 /* A wall: the bricks first, then whatever's open beside them (under them on the phone). */
 .back-link { align-self: flex-start; font-size: 14px; text-decoration: none; }
@@ -28,10 +31,11 @@ a { color: inherit; }
 .wall-main { display: flex; flex-direction: column; gap: 14px; }
 .wall-side { display: flex; flex-direction: column; flex: 1; }
 
-/* An 8px white margin inside the outline, so edge bricks don't touch it. */
-.wall-map { position: relative; container-type: inline-size; border: 8px solid #fff; box-shadow: 0 0 0 1px #000; }
-.brick { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; overflow: hidden; border: 1px solid #bbb; padding: 5px 7px; background: #fff; font-size: 10px; text-decoration: none; }
-a.brick { border-color: #000; }
+/* Framed like the venue's wall: the frame fills the column and the wall sits in it at a fixed scale. */
+.wall-frame { display: flex; border: 1px solid; padding: 10px; }
+.wall-side > .wall-title { display: none; }
+.wall-map { position: relative; flex: none; max-width: 100%; margin: auto 0; container-type: inline-size; }
+.brick { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; overflow: hidden; border: 1px solid; padding: 5px 7px; background: #fff; color: #000; font-size: 10px; text-decoration: none; }
 a.brick:hover { background-color: #f2f2f2; }
 .brick[aria-current] { z-index: 1; outline: 1px solid; outline-offset: 3px; }
 .brick:focus-visible { outline: 1px dashed; outline-offset: 3px; }
@@ -56,7 +60,6 @@ a.brick:hover { background-color: #f2f2f2; }
 .swatch-brick[data-status="print"] { border-style: dashed; }
 .swatch-brick[data-status="printed"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
 .swatch-brick[data-status="delivered"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)), linear-gradient(to bottom right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
-.swatch-brick[data-status="open"] { border-color: #bbb; }
 
 /* A brick's job */
 .job { display: flex; flex-direction: column; gap: 16px; flex: 1; padding-bottom: 8px; }
@@ -150,8 +153,10 @@ button.add-photo:hover { background: #f2f2f2; color: #000; }
 
   .view > .page { max-width: 720px; padding: 24px 40px; }
   .wall-layout { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 0; }
-  .wall-main { padding: 20px 40px 48px; }
-  .wall-map { max-width: 960px; }
+  .wall-main { height: calc(100vh - 64px); box-sizing: border-box; padding: 20px 24px 68px 40px; }
+  .wall-main > .wall-title { display: none; }
+  .wall-side > .wall-title { display: block; margin-bottom: 16px; }
+  .wall-frame { flex: 1; min-height: 0; overflow: auto; }
   .wall-side { position: sticky; top: 64px; height: calc(100vh - 64px); box-sizing: border-box; overflow-y: auto; padding: 20px; border-left: 1px solid; }
   .detail-col .back-link { display: none; }
   .mark { height: 160px; }
@@ -161,7 +166,7 @@ button.add-photo:hover { background: #f2f2f2; color: #000; }
   .toast-region { bottom: 24px; width: 400px; }
 }
 
-/* Walls · Money. On the phone they sit at the bottom, under your thumb. */
+/* Venues · Statements. On the phone they sit at the bottom, under your thumb. */
 .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .tabs button[aria-current] { border-width: 2px; padding: 5px 11px; font-weight: bold; }
 .tabs button[aria-current]:hover { background: #fff; color: #000; }
@@ -169,7 +174,7 @@ button.add-photo:hover { background: #f2f2f2; color: #000; }
 #root > .tabs button { padding-block: 10px; }
 #root > .tabs button[aria-current] { padding-block: 9px; }
 
-/* Money */
+/* Statements */
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .stat { display: flex; flex-direction: column; gap: 4px; border: 1px solid; padding: 10px 12px; text-decoration: none; }
 .stat-value { font-size: 22px; font-weight: bold; }
@@ -188,16 +193,18 @@ button.add-photo:hover { background: #f2f2f2; color: #000; }
   .top .tabs button { min-width: 92px; }
 }
 
-/* Walls: each venue, its walls indented under it. */
-.venue-group { display: flex; flex-direction: column; gap: 4px; }
-.venue-group + .venue-group { margin-top: 12px; }
-.venue-heading { margin: 0; font-size: 16px; }
-.venue-heading .hint { font-size: 13px; font-weight: normal; }
-.venue-walls { margin: 0 0 0 10px; padding-left: 14px; border-left: 1px solid #bbb; }
+/* Venues: a card each, its walls listed inside. */
+.venue-cards { display: grid; gap: 16px; }
+.venue-group { display: flex; flex-direction: column; border: 1px solid; padding: 20px 20px 4px; background: #fff; }
+.venue-heading { margin: 0 0 24px; font-size: 16px; }
+.venue-heading .hint { display: block; margin-top: 2px; font-size: 13px; font-weight: normal; }
+.venue-walls { margin: 0; padding: 0; }
+.venue-walls a { margin: 0; padding: 18px 0; }
 .status { white-space: nowrap; color: #555; }
 .status[data-status="Overdue"], .status[data-status="Problem"] { color: #000; font-weight: bold; }
 @media (min-width: 900px) {
   .view > .page.walls-page { max-width: none; }
+  .venue-cards { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); align-items: start; }
 }
 .batch-calendar h2 { margin: 0; font-size: 18px; }
 .batch-calendar h3 { margin: 0; font-size: 15px; }
@@ -220,32 +227,27 @@ button.add-photo:hover { background: #f2f2f2; color: #000; }
 .calendar-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; padding: 0; list-style: none; }
 .calendar-key li { display: flex; align-items: center; gap: 6px; }
 .calendar-key .delivery-chip { margin: 0; }
-.day-agenda, .month-agenda { display: flex; flex-direction: column; gap: 14px; }
-.day-agenda { border: 1px solid; padding: 16px 24px; }
+.month-agenda { display: flex; flex-direction: column; gap: 14px; }
+.calendar-side { border: 1px solid; padding: 16px 24px; }
 .deadline-batch { display: flex; flex-direction: column; gap: 14px; }
-.batch-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.pill[data-status="Overdue"] { background: #000; color: #fff; border-color: #000; }
-.batch-progress { display: flex; align-items: center; gap: 10px; }
-.batch-progress .meter { flex: 1; }
 .batch-wall h4 { margin: 0; font-size: 12px; font-weight: normal; color: #555; }
 .batch-wall .job-list { margin: 4px 0 0; }
 .batch-wall .job-list a { margin: 0; padding: 10px 0; }
 .job-list a[data-done] .kind { border-color: #bbb; color: #777; }
 .job-list a[data-done] .job-name { color: #777; font-weight: normal; }
-.meter { display: flex; height: 10px; border: 1px solid; background: #fff; }
-.meter-on { background: #000; }
 .delivery-rows { list-style: none; margin: 0; padding: 0; }
-.batch-row { display: flex; align-items: center; width: 100%; gap: 16px; border: 0; border-top: 1px solid #bbb; padding: 14px 8px; text-align: left; background: #fff; color: #000; }
+.batch-row { display: flex; align-items: center; width: 100%; gap: 12px; border: 0; border-top: 1px solid #bbb; padding: 12px 8px; text-align: left; background: #fff; color: #000; }
 .batch-row:hover { background: #f7f7f7; color: #000; }
-.batch-row[aria-pressed="true"] { background: #f2f2f2; }
-.batch-row .meter { display: none; }
+.delivery-rows li[data-day] .batch-row { background: #f2f2f2; }
+.batch-row[aria-expanded="true"] .job-name { font-weight: bold; }
+.delivery-rows .deadline-batch { padding: 4px 8px 16px; }
 .batch-date { flex: none; width: 52px; font-size: 13px; font-weight: bold; }
+.batch-row .job-text { flex: 1; min-width: 0; }
+.batch-row .status { flex: none; text-align: right; }
 @media (min-width: 900px) {
   .view > .page.batch-calendar { max-width: none; }
   .calendar-layout { grid-template-columns: minmax(0, 1.6fr) minmax(340px, 1fr); align-items: start; }
   .deadline-calendar [data-slot="calendar-day"] { height: 92px; }
   .chip-venue { display: inline; }
-  .day-agenda { position: sticky; top: 88px; }
-  .batch-row .meter { display: flex; flex: none; width: 160px; }
-  .batch-row .status { width: 80px; text-align: right; }
+  .calendar-side { position: sticky; top: 88px; max-height: calc(100vh - 112px); box-sizing: border-box; overflow-y: auto; }
 }
