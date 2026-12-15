@@ -6,6 +6,29 @@ try {
   const page = await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'})
   const errors=[];page.on('pageerror',e=>errors.push(e.message))
   await page.goto('http://localhost:5173/statemachine/',{waitUntil:'networkidle'})
+  const overlaps = await page.locator('.wire').evaluateAll((paths) => {
+    const segments = paths.map((path) => {
+      const coordinates = path.getAttribute('d').match(/-?\d+(?:\.\d+)?/g).map(Number)
+      const points = []
+      for (let i = 0; i < coordinates.length; i += 2) points.push([coordinates[i], coordinates[i + 1]])
+      return points.slice(1).map((p, i) => [points[i], p])
+    })
+    let count = 0
+    for (let i = 0; i < segments.length; i++) for (let j = i + 1; j < segments.length; j++) {
+      for (const [a, b] of segments[i]) for (const [c, d] of segments[j]) {
+        const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy)
+        if (length < .01) continue
+        const cross = (p) => dx * (p[1] - a[1]) - dy * (p[0] - a[0])
+        if (Math.abs(cross(c)) > .01 || Math.abs(cross(d)) > .01) continue
+        const project = (p) => ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length
+        const lo = Math.max(0, Math.min(project(c), project(d)))
+        const hi = Math.min(length, Math.max(project(c), project(d)))
+        if (hi - lo > 1) count++
+      }
+    }
+    return count
+  })
+  assert.equal(overlaps, 0, 'Different wires must not share a run')
   const press=async(name)=>{await page.getByRole('button',{name,exact:true}).click();await page.waitForTimeout(100)}
   for(const label of ['Choose a Bloc →','Add business & artwork →','Review booking →','Payment succeeds →','Send to venue review →','Reject →','Notify customer →','Initiate refund →']) await press(label)
   assert(page.url().endsWith('#refund'))

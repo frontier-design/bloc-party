@@ -3,6 +3,7 @@ import { Button } from "@ui-sdk/solid/button"
 import { createAgent } from "@ui-sdk/solid/agent"
 import { createSignal, For, Show } from "solid-js"
 import { states, stateOf, type State } from "./model"
+import { wires } from "./edges"
 import "./style.css"
 
 function Machine() {
@@ -39,13 +40,11 @@ function Machine() {
         <div style={{ width: `${2680 * zoom()}px`, height: `${1860 * zoom()}px` }}>
           <div class="world" style={{ transform: `scale(${zoom()})` }}>
             <svg class="edges" width="2680" height="1860" aria-hidden="true"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8" fill="#000" /></marker></defs>
-              <For each={states}>{(s) => <For each={s.next}>{([label, id]) => {
-                const t = stateOf(id)
-                const horizontal = Math.abs(t.x - s.x) > Math.abs(t.y - s.y)
-                const x1 = s.x + (horizontal ? t.x > s.x ? 280 : 0 : 140), y1 = s.y + (horizontal ? 70 : t.y > s.y ? 140 : 0)
-                const x2 = t.x + (horizontal ? t.x > s.x ? 0 : 280 : 140), y2 = t.y + (horizontal ? 70 : t.y > s.y ? 0 : 140)
-                return <g data-active={current().id === s.id ? '' : undefined}><path d={`M${x1},${y1} C${horizontal ? (x1+x2)/2 : x1},${horizontal ? y1 : (y1+y2)/2} ${horizontal ? (x1+x2)/2 : x2},${horizontal ? y2 : (y1+y2)/2} ${x2},${y2}`} marker-end="url(#arrow)" /><title>{s.title}: {label} → {t.title}</title></g>
-              }}</For>}</For>
+              <For each={wires}>{(wire) => <g data-active={current().id === wire.from ? '' : undefined}>
+                <path class="wire-gap" d={wire.d} />
+                <path class="wire" d={wire.d} marker-end="url(#arrow)" />
+                <title>{stateOf(wire.from).title} → {stateOf(wire.to).title}</title>
+              </g>}</For>
             </svg>
             <For each={states}>{(s) => <Button class="node" style={{ left: `${s.x}px`, top: `${s.y}px` }} data-current={current().id === s.id ? '' : undefined} data-visited={history().includes(s.id) ? '' : undefined} data-planned={s.planned ? '' : undefined} aria-label={`Preview ${s.title}`} aria-current={current().id === s.id ? 'step' : undefined} onMouseEnter={() => setPreview(s)} onFocus={() => setPreview(s)} onClick={() => setPreview(s)}>
               <strong>{s.title}</strong>

@@ -14,8 +14,9 @@ a { color: inherit; }
 .board:active { cursor: grabbing; }
 .world { width: 2680px; height: 1860px; position: relative; transform-origin: top left; }
 .edges { position: absolute; pointer-events: none; overflow: visible; }
-.edges g > path { fill: none; stroke: #000; stroke-width: 1; }
-.edges g[data-active] > path { stroke-width: 2; stroke-dasharray: 8 5; animation: march 1s linear infinite; }
+.edges .wire { fill: none; stroke: #000; stroke-width: 1; }
+.edges .wire-gap { fill: none; stroke: #fff; stroke-width: 6; }
+.edges g[data-active] > .wire { stroke-width: 2; stroke-dasharray: 8 5; animation: march 1s linear infinite; }
 @keyframes march { to { stroke-dashoffset: -26; } }
 .node { position: absolute; width: 280px; height: 140px; display: flex; flex-direction: column; justify-content: center; text-align: left; padding: 20px; gap: 12px; }
 .node:hover { text-decoration: none; }
@@ -48,4 +49,4 @@ h2 { margin: 0; font-size: 18px; font-weight: 500; }
   .actions { gap: 6px; }
   .actions button { font-size: 12px; }
 }
-@media (prefers-reduced-motion: reduce) { .edges g[data-active] > path { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .edges g[data-active] > .wire { animation: none; } }
