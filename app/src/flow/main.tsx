@@ -1,0 +1,72 @@
+import { render } from '@solidjs/web'
+import { Button } from '@ui-sdk/solid/button'
+import { createAgent } from '@ui-sdk/solid/agent'
+import { createSignal, For, Show } from 'solid-js'
+import { nodes, getNode, phases, lanes, notes, type FlowNode } from './model'
+import './style.css'
+
+const WIDTH = 5500, HEIGHT = 1650
+const edges = [
+  ...nodes.flatMap((node) => node.next.map(([label, id]) => ({ from: node, to: getNode(id), label }))),
+  { from: getNode('confirmation'), to: getNode('account'), label: 'Await venue approval' },
+  { from: getNode('account'), to: getNode('live-business'), label: 'Wait for the venue’s next delivery' },
+  { from: getNode('installs'), to: getNode('delivery-day'), label: 'Progress updates as jobs are marked done' },
+]
+const side = (a: FlowNode, b: FlowNode) => Math.abs(b.x - a.x) > Math.abs(b.y - a.y) ? b.x > a.x ? 'right' : 'left' : b.y > a.y ? 'bottom' : 'top'
+function port(node: FlowNode, direction: string, edge: typeof edges[number]) {
+  const attached = edges.filter((e) => e.from === node && side(node, e.to) === direction || e.to === node && side(node, e.from) === direction)
+  const offset = (attached.indexOf(edge) - (attached.length - 1) / 2) * 14
+  const halfWidth = node.shape === 'decision' ? 65 : node.shape === 'end' ? 48 : 95
+  const halfHeight = node.shape === 'decision' ? 65 : node.shape === 'end' ? 48 : 35
+  return { x: node.x + (direction === 'left' ? -halfWidth : direction === 'right' ? halfWidth : offset), y: node.y + (direction === 'top' ? -halfHeight : direction === 'bottom' ? halfHeight : offset) }
+}
+function route(edge: typeof edges[number], rank: number) {
+  const a = port(edge.from, side(edge.from, edge.to), edge), b = port(edge.to, side(edge.to, edge.from), edge)
+  const horizontal = Math.abs(b.x - a.x) > Math.abs(b.y - a.y)
+  const longReturn = edge.to.x < edge.from.x - 500
+  if (longReturn) {
+    const gutter = 1560 + (rank % 7) * 10
+    return `M ${a.x} ${a.y} L ${a.x - 20} ${a.y} L ${a.x - 20} ${gutter} L ${b.x + 20} ${gutter} L ${b.x + 20} ${b.y} L ${b.x} ${b.y}`
+  }
+  const middle = horizontal ? (a.x + b.x) / 2 + (rank % 5 - 2) * 8 : (a.y + b.y) / 2 + (rank % 5 - 2) * 8
+  return horizontal ? `M ${a.x} ${a.y} L ${middle} ${a.y} L ${middle} ${b.y} L ${b.x} ${b.y}` : `M ${a.x} ${a.y} L ${a.x} ${middle} L ${b.x} ${middle} L ${b.x} ${b.y}`
+}
+const laneOf = (node: FlowNode) => Math.floor((node.y - 120) / 360)
+
+function Flow() {
+  const hash = location.hash.slice(1)
+  const [history, setHistory] = createSignal([nodes.some((n) => n.id === hash) ? hash : 'scan'])
+  const current = () => getNode(history().at(-1)!)
+  const [preview, setPreview] = createSignal<FlowNode | null>(null)
+  const [zoom, setZoom] = createSignal(.85)
+  let board!: HTMLDivElement
+  const center = (node: FlowNode, scale = zoom()) => board.scrollTo({ left: node.x * scale - board.clientWidth / 2, top: node.y * scale - board.clientHeight / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+  const visit = (id: string) => { setHistory((h) => [...h, id]); setPreview(null); window.history.replaceState(null, '', `#${id}`); center(getNode(id)) }
+  const scale = (n: number) => { setZoom(n); requestAnimationFrame(() => center(current(), n)) }
+  const back = () => { const previous = getNode(history().at(-2)!); setHistory((h) => h.slice(0, -1)); setPreview(null); window.history.replaceState(null, '', `#${previous.id}`); center(previous) }
+  let drag: {x:number;y:number;left:number;top:number} | undefined
+  requestAnimationFrame(() => center(current()))
+  return <div class="flow-app">
+    <div class="flow-tools"><Button aria-label="Zoom out" onClick={() => scale(Math.max(.15, zoom() - .15))}>−</Button><span>{Math.round(zoom()*100)}%</span><Button aria-label="Zoom in" onClick={() => scale(Math.min(1.6, zoom() + .15))}>+</Button><Button onClick={() => center(current())}>Locate current</Button><Button onClick={() => scale(Math.min(board.clientWidth / WIDTH, board.clientHeight / HEIGHT))}>Fit all</Button></div>
+    <div class="flow-board" ref={board} tabindex="0" aria-label="End-to-end swimlane flowchart"
+      onPointerDown={(e) => { if ((e.target as HTMLElement).closest('button')) return; drag = {x:e.clientX,y:e.clientY,left:board.scrollLeft,top:board.scrollTop};board.setPointerCapture(e.pointerId) }}
+      onPointerMove={(e) => { if(drag) { board.scrollLeft=drag.left+drag.x-e.clientX;board.scrollTop=drag.top+drag.y-e.clientY } }} onPointerUp={() => {drag=undefined}} onPointerCancel={() => {drag=undefined}}>
+      <div style={{width:`${WIDTH*zoom()}px`,height:`${HEIGHT*zoom()}px`}}><div class="flow-world" style={{transform:`scale(${zoom()})`}}>
+        <For each={lanes}>{(lane, i) => <section class="lane" aria-label={`${lane} lane`} style={{top:`${120+i()*360}px`}}><span>{lane}</span></section>}</For>
+        <For each={phases}>{(phase) => <div class="phase" style={{left:`${phase.x}px`}}><span>{phase.text}</span></div>}</For>
+        <svg class="flow-edges" width={WIDTH} height={HEIGHT} aria-hidden="true"><defs><marker id="flow-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#000" /></marker></defs>
+          <For each={edges}>{(edge, i) => <g data-handoff={laneOf(edge.from)!==laneOf(edge.to) ? '' : undefined} data-active={current().id===edge.from.id ? '' : undefined}><path class="edge-gap" d={route(edge,i())}/><path class="edge-line" d={route(edge,i())} marker-end="url(#flow-arrow)"/><title>{edge.label}</title></g>}</For>
+        </svg>
+        <For each={notes}>{(note) => <div class="flow-note" style={{left:`${note.x-95}px`,top:`${note.y-30}px`}}>{note.text}</div>}</For>
+        <For each={nodes}>{(node) => <Button class="flow-node" data-shape={node.shape} data-alternate={node.alternate ? '' : undefined} data-current={current().id===node.id ? '' : undefined} aria-current={current().id===node.id ? 'step' : undefined} aria-label={`Preview ${node.text}`} style={{left:`${node.x-100}px`,top:`${node.y-70}px`}} onMouseEnter={() => setPreview(node)} onFocus={() => setPreview(node)} onClick={() => setPreview(node)}>
+          <svg width="200" height="140" aria-hidden="true"><Show when={node.shape === 'decision'} fallback={<Show when={node.shape === 'end'} fallback={<rect x="5" y="35" width="190" height="70"/>}><circle cx="100" cy="70" r="48"/></Show>}><polygon points="100,5 165,70 100,135 35,70"/></Show></svg>
+          <span>{node.text}<Show when={node.sub}><span>{node.sub}</span></Show></span>
+        </Button>}</For>
+      </div></div>
+    </div>
+    <Show when={preview()}>{(shown) => <aside class="flow-preview" aria-label="State preview"><div><strong>{shown().text}</strong><Button aria-label="Close preview" onClick={() => setPreview(null)}>×</Button></div><Show when={shown().screen}><a href={`/statemachine/${shown().screen}.jpg`} target="_blank" rel="noreferrer"><img src={`/statemachine/${shown().screen}.jpg`} alt={`App screenshot: ${shown().text}`}/></a></Show><Button onClick={() => visit(shown().id)}>Start here</Button></aside>}</Show>
+    <footer><span aria-live="polite">{current().text}</span><div><Button disabled={history().length<2} onClick={back}>Back</Button><For each={current().next}>{([label,id]) => <Button class="flow-next" onClick={() => visit(id)}>{label} →</Button>}</For><Button onClick={() => {setHistory(['scan']);setPreview(null);window.history.replaceState(null,'','#scan');center(getNode('scan'))}}>Restart</Button></div></footer>
+  </div>
+}
+Object.assign(window, {__agent:createAgent()})
+render(() => <Flow/>, document.getElementById('root')!)
