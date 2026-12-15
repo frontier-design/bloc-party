@@ -1,5 +1,6 @@
 import { For, Show } from "solid-js"
-import { totals, walls, type Wall } from "./data"
+import { deliveries, short, todayIso } from "../fabricator/data"
+import { findWall, totals, walls, type Wall } from "./data"
 import { MONEY } from "./money"
 import { rules, taken } from "./rules"
 
@@ -125,6 +126,8 @@ export function Home() {
         </section>
 
         <div class="home-side">
+          <Installs />
+
           <section class="home-section">
             <header>
               <h2 class="home-heading">Money</h2>
@@ -204,5 +207,57 @@ function Subs(props: { list: Sub[]; more: string }) {
         </Show>
       </ul>
     </Show>
+  )
+}
+
+// The fabricator printing this venue's next monthly delivery; Blocparty installs it once it arrives.
+const VENUE = "Ford Performance Centre"
+const FABRICATOR = "Northline Signs"
+
+function Installs() {
+  const next = () => deliveries().find((d) => d.venue === VENUE && (!d.delivered || d.due >= todayIso()))
+  return (
+    <section class="home-section">
+      <header>
+        <h2 class="home-heading">Delivery</h2>
+        <span class="hint">{FABRICATOR}</span>
+      </header>
+      <Show when={next()} fallback={<p class="hint">Nothing booked</p>}>
+        {(d) => {
+          const done = () => d().printed
+          return (
+            <>
+              <div class="install-next">
+                <span class="hint">{d().late ? "Overdue delivery" : "Next delivery"}</span>
+                <span class="payout-value">{short(d().due)}</span>
+              </div>
+              <div class="install-progress">
+                <span class="meter" role="img" aria-label={`${done()} of ${d().jobs.length} printed`}>
+                  <span class="meter-on" style={{ width: `${(done() / d().jobs.length) * 100}%` }} />
+                </span>
+                <span class="hint">
+                  {done()} of {d().jobs.length} printed
+                </span>
+              </div>
+              <ul class="install-rows">
+                <For each={[...d().jobs.filter((j) => !j.printed), ...d().jobs.filter((j) => j.printed)]}>
+                  {(j) => (
+                    <li>
+                      <a href={`#/walls/${j.wallId}/${j.code}`} data-done={j.printed ? "" : undefined}>
+                        <span>{j.business}</span>
+                        <span class="hint">
+                          {findWall(j.wallId)?.name} · {j.code}
+                        </span>
+                        <span class={j.problem && !j.printed ? "strong" : "hint"}>{j.delivered ? "Delivered" : j.printed ? `Printed ${short(j.printed)}` : j.problem ? "Problem" : "To print"}</span>
+                      </a>
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </>
+          )
+        }}
+      </Show>
+    </section>
   )
 }

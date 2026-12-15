@@ -6,7 +6,7 @@ export const nodes: FlowNode[] = [
  {id:'pay',text:'Review & pay',sub:'Stripe',x:850,y:200,screen:'checkout',next:[['Payment taken','payment']]},
  {id:'confirmation',text:'Confirmation',sub:'awaiting approval',x:1080,y:200,screen:'paid',next:[['Continue to review','needs']]},
  {id:'account',text:'My account',sub:'approved · install date',x:2140,y:200,screen:'paid',next:[['Prepare delivery','batch']]},
- {id:'live-business',text:'On the wall',sub:'install photo',x:4480,y:200,screen:'installed',next:[['Renew?','renew-decision']]},
+ {id:'live-business',text:'On the wall',sub:'install photo',x:4480,y:200,next:[['Renew?','renew-decision']]},
  {id:'renew-decision',text:'Renew?',x:4710,y:200,shape:'decision',next:[['Yes · renew','renew'],['No · term ends','term-end']]},
  {id:'renew',text:'Renew',sub:'same checkout',x:4940,y:200,next:[['Renewal complete','renewed']]},
  {id:'renewed',text:'Renewed',x:5170,y:200,shape:'end',next:[]},
@@ -16,7 +16,7 @@ export const nodes: FlowNode[] = [
  {id:'review',text:'Review',sub:'rules · same business',x:1660,y:560,screen:'review',next:[['Make decision','approve']]},
  {id:'approve',text:'Approve?',x:1900,y:560,shape:'decision',next:[['Yes · approve','approved'],['No · decline','decline']]},
  {id:'approved',text:'Approved',sub:'awaiting install',x:2140,y:560,screen:'approved',next:[['Update customer account','account']]},
- {id:'installs',text:'Installs on Home',sub:'next delivery · 2 of 6',x:2420,y:560,screen:'venue-walls',next:[['Make print file','print-file']]},
+ {id:'installs',text:'Delivery on Home',sub:'next delivery · 2 of 6 printed',x:2420,y:560,screen:'venue-walls',next:[['Make print file','print-file']]},
  {id:'delivery-day',text:'Delivery day',sub:'1st · 10th · 20th',x:3520,y:560,next:[['Install at the wall','install']]},
  {id:'live-venue',text:'On the wall',sub:'bloc status',x:4480,y:560,screen:'venue-wall',next:[['Notify business','live-business']]},
  {id:'pending-remove',text:'Pending removal',x:4710,y:710,alternate:true,screen:'venue-wall',next:[['Create removal job','remove']]},
@@ -30,16 +30,16 @@ export const nodes: FlowNode[] = [
  {id:'payout',text:'Monthly payouts',sub:'venue · fabricator, 1st',x:4940,y:920,screen:'fabricator-money',next:[['Continue booked term','renew-decision']]},
  {id:'calendar',text:'Calendar',sub:"this month’s delivery",x:2420,y:1280,screen:'calendar',next:[['Download artwork','artwork']]},
  {id:'artwork',text:'Download artwork',sub:'print file per bloc',x:2670,y:1280,screen:'install',next:[['Print','print']]},
- {id:'print',text:'Print',sub:'vinyl, to brick size',x:2910,y:1280,next:[['Assemble draft','draft']]},
+ {id:'print',text:'Print',sub:'vinyl · mark printed',x:2910,y:1280,next:[['Assemble draft','draft']]},
  {id:'draft',text:'Assemble draft',sub:'lay out batch by wall',x:3150,y:1280,next:[['Check draft','draft-right']]},
  {id:'draft-right',text:'Draft right?',x:3390,y:1280,shape:'decision',next:[['Yes · deliver','deliver'],['No · report','report']]},
- {id:'deliver',text:'Deliver',sub:"on the venue’s day",x:3650,y:1280,next:[['Confirm delivery day','delivery-day']]},
- {id:'install',text:'Install at the wall',sub:'map shows the brick',x:3890,y:1010,screen:'install',next:[['Take photo','photo'],['Problem at the wall','report']]},
- {id:'photo',text:'Take photo',sub:'proof',x:4130,y:1010,screen:'install',next:[['Mark installed','installed']]},
- {id:'installed',text:'Mark installed',x:4370,y:1010,screen:'installed',next:[['Update status','status']]},
- {id:'remove',text:'Remove mark',sub:'next delivery',x:4710,y:1280,alternate:true,screen:'remove',next:[['Mark removed','removed']]},
- {id:'removed',text:'Mark removed',x:4940,y:1280,alternate:true,next:[['Release spot','open']]},
- {id:'open',text:'Bloc opens',x:5170,y:1280,shape:'end',next:[['New booking','find']]},
+ {id:'deliver',text:'Deliver to venue',sub:'mark delivered',x:3650,y:1280,next:[['Confirm delivery day','delivery-day']]},
+ {id:'install',text:'Install at the wall',sub:'Blocparty team',x:3890,y:1010,next:[['Take photo','photo'],['Problem at the wall','problem-handling']]},
+ {id:'photo',text:'Take photo',sub:'proof',x:4130,y:1010,next:[['Mark installed','installed']]},
+ {id:'installed',text:'Mark installed',x:4370,y:1010,next:[['Update status','status']]},
+ {id:'remove',text:'Remove mark',sub:'Blocparty · next delivery day',x:4710,y:1110,alternate:true,next:[['Mark removed','removed']]},
+ {id:'removed',text:'Mark removed',x:4940,y:1110,alternate:true,next:[['Release spot','open']]},
+ {id:'open',text:'Bloc opens',x:5170,y:1110,shape:'end',next:[['New booking','find']]},
  {id:'report',text:'Report a problem',sub:'reason · photo',x:3390,y:1440,alternate:true,screen:'problem',next:[['Follow up','problem-handling']]},
 ]
 export const getNode = (id: string) => nodes.find((node) => node.id === id)!
@@ -50,8 +50,8 @@ export const notes = [
  {x:1440,y:710,text:'Rules flag a conflict; they never block'},
  {x:2420,y:1070,text:'One delivery a month per venue, same day'},
  {x:4940,y:350,text:'Reminders 30 · 14 · 3 days before term ends'},
- {x:3890,y:1130,text:'Problem at the wall? Same report, same follow-up'},
- {x:4230,y:1440,text:'Paid per job: install $45 · remove $25'},
+ {x:3890,y:1130,text:'Blocparty installs and removes; the fabricator only delivers'},
+ {x:3890,y:1440,text:'Fabricator paid $45 per mark delivered'},
 ]
 
 const pages: Record<string, string> = {
@@ -59,7 +59,6 @@ const pages: Record<string, string> = {
   'venue-walls': '/dashboard/#/walls', 'venue-wall': '/dashboard/#/walls/entrance-a',
   review: '/dashboard/#/walls/entrance-a', approved: '/dashboard/#/walls/entrance-a', declined: '/dashboard/#/walls/entrance-a',
   calendar: '/fabricator/#/calendar', install: '/fabricator/#/wall/north-concourse/b2',
-  installed: '/fabricator/#/wall/entrance-a/c3', remove: '/fabricator/#/wall/north-concourse/f1',
   problem: '/fabricator/#/wall/north-concourse/b2/report', 'fabricator-money': '/fabricator/#/money',
 }
 export const pageFor = (node: FlowNode) => node.screen ? pages[node.screen] : undefined

@@ -1,15 +1,14 @@
 import { Button } from "@ui-sdk/solid/button"
-import { createSignal, Show } from "solid-js"
-import { blocAt, DONE, findJob, overdue, short, todayIso, todoOn, updateJob, VERB, wallOf, type Bloc, type FabWall, type Job } from "./data"
+import { Show } from "solid-js"
+import { blocAt, findJob, overdue, short, todayIso, todoOn, updateJob, wallOf, type Bloc, type FabWall, type Job } from "./data"
 import { go, toaster } from "./routes"
 import { $, RATE } from "./pay"
 
-// A clicked brick, beside the wall: the job to do on it, or the mark that's up.
+// A clicked brick, beside the wall: the mark to print for it, or the one already delivered.
 export function BlocDetail(props: { wall: FabWall; code: string }) {
   const bloc = () => blocAt(props.wall, props.code)
   return (
-    // Keyed on the job, so a new one starts fresh (no photo carried over) but an edit to it doesn't.
-    <Show when={bloc().job && !bloc().job!.done ? bloc().job!.id : undefined} keyed fallback={<Installed wall={props.wall} code={props.code} bloc={bloc()} />}>
+    <Show when={bloc().job && !bloc().job!.delivered ? bloc().job!.id : undefined} keyed fallback={<Delivered wall={props.wall} code={props.code} bloc={bloc()} />}>
       {(id) => <JobView id={id} />}
     </Show>
   )
@@ -27,14 +26,14 @@ function Head(props: { wall: FabWall; code: string; title: string }) {
   )
 }
 
-function Installed(props: { wall: FabWall; code: string; bloc: Bloc }) {
+function Delivered(props: { wall: FabWall; code: string; bloc: Bloc }) {
   return (
     <section class="job">
       <Head wall={props.wall} code={props.code} title={props.bloc.business ?? "Open"} />
-      <Show when={props.bloc.on}>{(on) => <p class="due-line">Installed {short(on())}</p>}</Show>
-      <Show when={props.bloc.job?.done?.photo} fallback={<div class="mark x-box"><span>On the wall</span></div>}>
-        {(src) => <img class="mark" src={src()} alt="Photo of the finished brick" />}
-      </Show>
+      <Show when={props.bloc.on}>{(on) => <p class="due-line">Delivered {short(on())}</p>}</Show>
+      <div class="mark x-box">
+        <span>Delivered</span>
+      </div>
     </section>
   )
 }
@@ -49,21 +48,14 @@ const artwork = (job: Job) => {
 function JobView(props: { id: string }) {
   const job = () => findJob(props.id)!
   const wall = () => wallOf(job().wallId)
-  const [photo, setPhoto] = createSignal<string | null>(null)
-  let camera: HTMLInputElement | undefined
 
-  const take = (event: Event) => {
-    const file = (event.currentTarget as HTMLInputElement).files?.[0]
-    if (file) setPhoto(URL.createObjectURL(file))
-  }
-
-  // Done opens the next job on this wall, or closes; Undo puts it back.
-  const finish = () => {
-    const { id, kind, business, code, wallId } = job()
-    const next = todoOn(wallId).find((j) => j.id !== id)
-    go(next ? `#/wall/${wallId}/${next.code}` : `#/wall/${wallId}`, () => updateJob(id, { done: { on: todayIso(), photo: photo() } }))
-    toaster(`${DONE[kind]} ${business} · ${code}`, {
-      action: { label: "Undo", onAction: () => updateJob(id, { done: undefined }) },
+  // Printed opens the next mark to print on this wall, or closes; Undo puts it back.
+  const print = () => {
+    const { id, business, code, wallId } = job()
+    const next = todoOn(wallId).find((j) => j.id !== id && !j.printed)
+    go(next ? `#/wall/${wallId}/${next.code}` : `#/wall/${wallId}`, () => updateJob(id, { printed: todayIso() }))
+    toaster(`Printed ${business} · ${code}`, {
+      action: { label: "Undo", onAction: () => updateJob(id, { printed: undefined }) },
     })
   }
 
@@ -71,7 +63,7 @@ function JobView(props: { id: string }) {
     <section class="job">
       <Head wall={wall()} code={job().code} title={job().business} />
       <p class="due-line">
-        {VERB[job().kind]} by {short(job().due)}
+        Delivers {short(job().due)}
         <Show when={overdue(job())}>
           <strong> · overdue</strong>
         </Show>
@@ -81,64 +73,53 @@ function JobView(props: { id: string }) {
       </Show>
 
       <div class="mark x-box">
-        <span>{job().kind === "install" ? `Mark on ${wall().colour.toLowerCase()}` : "On the wall now"}</span>
+        <span>Mark on {wall().colour.toLowerCase()}</span>
       </div>
 
       <dl class="specs">
-        <Show when={job().kind === "install"}>
-          <div>
-            <dt>Brick</dt>
-            <dd>
-              {wall().brickWidth} × {wall().brickHeight} cm
-            </dd>
-          </div>
-          <div>
-            <dt>Wall colour</dt>
-            <dd>{wall().colour}</dd>
-          </div>
-        </Show>
+        <div>
+          <dt>Brick</dt>
+          <dd>
+            {wall().brickWidth} × {wall().brickHeight} cm
+          </dd>
+        </div>
+        <div>
+          <dt>Wall colour</dt>
+          <dd>{wall().colour}</dd>
+        </div>
         <div>
           <dt>Pay</dt>
-          <dd>{$(RATE[job().kind])}</dd>
+          <dd>{$(RATE)}</dd>
         </div>
       </dl>
 
-      <Show when={job().kind === "install"}>
-        <a class="button" href={artwork(job())} download={`${job().code}-${job().business}.svg`}>
-          Download artwork
-        </a>
-      </Show>
+      <a class="button" href={artwork(job())} download={`${job().code}-${job().business}.svg`}>
+        Download artwork
+      </a>
 
       <Button class="report-button" onClick={() => go(`#/wall/${job().wallId}/${job().code}/report`)}>
         Report a problem
       </Button>
 
-      {/* The camera opens straight away on a phone; on a computer it's a file picker. */}
-      <input ref={camera} class="visually-hidden" type="file" accept="image/*" capture="environment" tabindex="-1" onChange={take} />
       <div class="job-bar">
         <Show
-          when={photo()}
+          when={job().printed}
           fallback={
-            <Button class="primary" onClick={() => camera?.click()}>
-              Take photo
+            <Button class="primary" onClick={print}>
+              Mark printed
             </Button>
           }
         >
-          {(src) => (
-            <>
-              <div class="photo-row">
-                <img class="thumb photo-thumb" src={src()} alt="Your photo" />
-                <span class="job-text">
-                  <span class="job-name">Photo added</span>
-                  <button type="button" class="link-button" onClick={() => camera?.click()}>
-                    Retake
-                  </button>
-                </span>
-              </div>
-              <Button class="primary" onClick={finish}>
-                Mark {DONE[job().kind].toLowerCase()}
-              </Button>
-            </>
+          {(on) => (
+            <div class="photo-row">
+              <span class="job-text">
+                <span class="job-name">Printed {short(on())}</span>
+                <span class="hint">Goes with the {short(job().due)} delivery</span>
+              </span>
+              <button type="button" class="link-button" onClick={() => updateJob(job().id, { printed: undefined })}>
+                Undo
+              </button>
+            </div>
           )}
         </Show>
       </div>

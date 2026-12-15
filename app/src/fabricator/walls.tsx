@@ -1,22 +1,21 @@
 import { For, Show } from "solid-js"
-import { overdue, short, STATUS_LABEL, todoOn, VERB, wallOf, venuesWithWalls, type BlocStatus } from "./data"
+import { deliveryDay, ordinal, overdue, short, STATUS_LABEL, todoOn, wallOf, venuesWithWalls, type BlocStatus } from "./data"
 import { BlocDetail } from "./job"
 import { ReportPage } from "./report"
 import { columns } from "./routes"
 import { WallMap } from "./wall-map"
 
-// Every wall this fabricator looks after, the most urgent first.
+// Every wall this fabricator looks after, under its venue, the most urgent first.
 export function WallsList() {
   return (
-    <main class="page">
+    <main class="page walls-page">
       <h1 class="page-title">Walls</h1>
       <For each={venuesWithWalls()}>
         {(venue) => (
           <section class="venue-group" aria-label={venue.name}>
-            <header class="venue-heading">
-              <h2>{venue.name}</h2>
-              <span class="hint">{venue.walls.length} {venue.walls.length === 1 ? "wall" : "walls"}</span>
-            </header>
+            <h2 class="venue-heading">
+              {venue.name} <span class="hint">· delivers on the {ordinal(deliveryDay(venue.name))}</span>
+            </h2>
             <ul class="job-list venue-walls">
               <For each={venue.walls}>
                 {(w) => {
@@ -30,7 +29,8 @@ export function WallsList() {
                           <span class="hint">{w.location}</span>
                         </span>
                         <span class="due" data-late={late() ? "" : undefined}>
-                          {late() ? "Overdue" : todo().length ? `${todo().length} to do` : "All done"}
+                          {late() ? "Overdue" : todo().length ? `${todo().length} to deliver` : "All delivered"}
+                          <Show when={todo()[0]}>{(j) => ` · ${short(j().due)}`}</Show>
                         </span>
                       </a>
                     </li>
@@ -45,7 +45,7 @@ export function WallsList() {
   )
 }
 
-const LEGEND: BlocStatus[] = ["install", "remove", "installed", "open"]
+const LEGEND: BlocStatus[] = ["print", "printed", "delivered", "open"]
 
 // The wall first, like the venue's: its bricks and where each stands. A clicked brick opens beside it.
 export function WallView(props: { id: string; code?: string; report?: boolean }) {
@@ -90,16 +90,16 @@ export function WallView(props: { id: string; code?: string; report?: boolean })
   )
 }
 
-// With no brick open: what's to do on this wall, soonest first.
+// With no brick open: the marks still to hand over on this wall, soonest first.
 function WallJobs(props: { wallId: string }) {
   return (
-    <Show when={todoOn(props.wallId).length} fallback={<p class="hint">Nothing to do here</p>}>
+    <Show when={todoOn(props.wallId).length} fallback={<p class="hint">Nothing to deliver</p>}>
       <ul class="job-list">
         <For each={todoOn(props.wallId)}>
           {(j) => (
             <li>
-              <a href={`#/wall/${j.wallId}/${j.code}`}>
-                <span class="kind">{VERB[j.kind]}</span>
+              <a href={`#/wall/${j.wallId}/${j.code}`} data-done={j.printed ? "" : undefined}>
+                <span class="kind">{j.printed ? "Printed" : "Print"}</span>
                 <span class="job-text">
                   <span class="job-name">
                     {j.business} · {j.code}

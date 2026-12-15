@@ -1,6 +1,6 @@
-import {chromium} from 'playwright'
+import {chromium} from '@playwright/test'
 import assert from 'node:assert/strict'
-const browser = await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']})
+const browser = await chromium.launch({executablePath:process.env.CHROMIUM ?? '/usr/bin/chromium',args:['--no-sandbox']})
 try {
  for(const width of [1440,390]) {
   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'})
@@ -41,11 +41,12 @@ try {
         return onBoundary(g.dataset.from,p.getPointAtLength(0)) && onBoundary(g.dataset.to,p.getPointAtLength(p.getTotalLength()))
       }),
       installInBlocparty: ['install','photo','installed'].every(id => {const y=parseFloat(node(id).style.top)+70;return y-35>=840 && y+35<=1200}),
-      removalInFabricator: parseFloat(node('remove').style.top)+70>=1200,
+      removalInBlocparty: ['remove','removed','open'].every(id => {const y=parseFloat(node(id).style.top)+70;return y>=840 && y<=1200}),
+      fabricatorOnlyDelivers: [...document.querySelectorAll('[data-node]')].filter(el => parseFloat(el.style.top)+70>=1200).every(el => !/install|remov/i.test(el.textContent)),
       deliveryHandoff: document.querySelector('[data-from="delivery-day"][data-to="install"]').hasAttribute('data-handoff'),
     }
   })
-  assert.deepEqual(geometry,{angled:true,needsExitRight:true,connected:true,installInBlocparty:true,removalInFabricator:true,deliveryHandoff:true})
+  assert.deepEqual(geometry,{angled:true,needsExitRight:true,connected:true,installInBlocparty:true,removalInBlocparty:true,fabricatorOnlyDelivers:true,deliveryHandoff:true})
   const press=async(name)=>{await page.getByRole('button',{name,exact:true}).click();await page.waitForTimeout(50)}
   const book=['Find your bloc →','Add details →','Review & pay →','Payment taken →','Confirm booking →','Continue to review →','Review mark →','Make decision →']
   await press(book[0])

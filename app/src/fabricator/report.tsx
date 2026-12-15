@@ -5,13 +5,7 @@ import { createSignal, For, Show } from "solid-js"
 import { blocAt, updateJob, type FabWall } from "./data"
 import { go, toaster } from "./routes"
 
-const REASONS = [
-  "Bloc isn't where the map says",
-  "Surface won't take vinyl",
-  "Something is in the way",
-  "Print file problem",
-  "Something else",
-]
+const REASONS = ["Print file problem", "Artwork doesn't fit the brick", "Wrong colour for the wall", "Something else"]
 
 // Its own screen on the phone; beside the wall on a wide screen. Back returns to the Bloc.
 export function ReportPage(props: { wall: FabWall; code: string }) {
@@ -90,8 +84,8 @@ export function ReportPage(props: { wall: FabWall; code: string }) {
         </label>
 
         <p class="info-box">
-          The platform team is told right away. If the Bloc can't be used, the Member is offered another or a refund, and
-          the wall map is corrected.
+          The platform team is told right away and sends a fixed file. If the Bloc can't be used, the Member is offered
+          another or a refund.
         </p>
 
         <div class="job-bar">

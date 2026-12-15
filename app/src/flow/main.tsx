@@ -11,7 +11,7 @@ const edges = [
   ...nodes.flatMap((node) => node.next.map(([label, id]) => ({ from: node, to: getNode(id), label }))),
   { from: getNode('confirmation'), to: getNode('account'), label: 'Await venue approval' },
   { from: getNode('account'), to: getNode('live-business'), label: 'Wait for the venue’s next delivery' },
-  { from: getNode('installs'), to: getNode('delivery-day'), label: 'Progress updates as jobs are marked done' },
+  { from: getNode('installs'), to: getNode('delivery-day'), label: 'Progress updates as marks are printed' },
 ]
 const side = (a: FlowNode, b: FlowNode) => {
   const dx = Math.abs(b.x - a.x), dy = Math.abs(b.y - a.y)

@@ -1,25 +1,22 @@
-import { jobs, todayIso, wallOf, type Job } from "./data"
+import { jobs, todayIso, wallOf } from "./data"
 
-// Made-up rates: Blocparty pays per finished job, once a month on the 1st, for last month's jobs.
-export const RATE = { install: 45, remove: 25 } as const
+// Made-up rate: Blocparty pays per mark printed and delivered, once a month on the 1st, for last month's deliveries.
+export const RATE = 45
 export const BANK = "RBC ····2290"
 
-type Line = { on: string; kind: Job["kind"]; business: string; code: string; wallId: string }
+type Line = { on: string; business: string; code: string; wallId: string }
 
-// Jobs from before this prototype's job list.
+// Deliveries from before this prototype's job list.
 const EARLIER: Line[] = [
-  { on: "2026-09-08", kind: "install", business: "Cabbagetown Cycles", code: "a3", wallId: "north-concourse" },
-  { on: "2026-09-17", kind: "install", business: "Riverdale Books", code: "b1", wallId: "entrance-a" },
-  { on: "2026-09-29", kind: "remove", business: "Corktown Coffee", code: "c4", wallId: "upper-c" },
-  { on: "2026-10-03", kind: "install", business: "Little Italy Gelato", code: "d2", wallId: "north-concourse" },
-  { on: "2026-10-11", kind: "install", business: "Bloorcourt Barbers", code: "e1", wallId: "entrance-a" },
-  { on: "2026-10-19", kind: "remove", business: "Cabbagetown Cycles", code: "a3", wallId: "north-concourse" },
-  { on: "2026-10-27", kind: "install", business: "Distillery Candles", code: "f2", wallId: "upper-c" },
-  { on: "2026-11-05", kind: "install", business: "Queen West Vinyl", code: "b4", wallId: "north-concourse" },
-  { on: "2026-11-12", kind: "install", business: "Annex Ramen", code: "c2", wallId: "entrance-a" },
-  { on: "2026-11-14", kind: "remove", business: "Parkdale Print", code: "d1", wallId: "upper-c" },
-  { on: "2026-11-21", kind: "install", business: "Dundas Dental", code: "e3", wallId: "north-concourse" },
-  { on: "2026-11-26", kind: "install", business: "Liberty Pilates", code: "a2", wallId: "upper-c" },
+  { on: "2026-09-10", business: "Cabbagetown Cycles", code: "a3", wallId: "north-concourse" },
+  { on: "2026-09-01", business: "Riverdale Books", code: "b1", wallId: "entrance-a" },
+  { on: "2026-10-10", business: "Little Italy Gelato", code: "d2", wallId: "north-concourse" },
+  { on: "2026-10-01", business: "Bloorcourt Barbers", code: "e1", wallId: "entrance-a" },
+  { on: "2026-10-01", business: "Distillery Candles", code: "f2", wallId: "upper-c" },
+  { on: "2026-11-10", business: "Queen West Vinyl", code: "b4", wallId: "north-concourse" },
+  { on: "2026-11-01", business: "Annex Ramen", code: "c2", wallId: "entrance-a" },
+  { on: "2026-11-10", business: "Dundas Dental", code: "e3", wallId: "north-concourse" },
+  { on: "2026-11-01", business: "Liberty Pilates", code: "a2", wallId: "upper-c" },
 ]
 
 const MONTHS = ["2026-12", "2026-11", "2026-10", "2026-09"]
@@ -43,15 +40,15 @@ export type Statement = {
   paid: boolean
 }
 
-// One statement per month: jobs finished here (live, so marking one done shows up) plus earlier ones.
+// One statement per month: marks delivered here (live, so marking a delivery shows up) plus earlier ones.
 export const statements = (): Statement[] =>
   MONTHS.map((id) => {
-    const finished = jobs()
-      .filter((j) => j.done?.on.startsWith(id))
-      .map((j) => ({ on: j.done!.on, kind: j.kind, business: j.business, code: j.code, wallId: j.wallId }))
-    const lines = [...finished, ...EARLIER.filter((l) => l.on.startsWith(id))]
+    const delivered = jobs()
+      .filter((j) => j.delivered?.startsWith(id))
+      .map((j) => ({ on: j.delivered!, business: j.business, code: j.code, wallId: j.wallId }))
+    const lines = [...delivered, ...EARLIER.filter((l) => l.on.startsWith(id))]
       .sort((a, b) => b.on.localeCompare(a.on))
-      .map((l) => ({ ...l, amount: RATE[l.kind] }))
+      .map((l) => ({ ...l, amount: RATE }))
     const payDate = payDay(id)
     return {
       id,
@@ -70,9 +67,9 @@ export const day = short
 
 export const csv = (s: Statement) => {
   const rows = [
-    ["Date", "Job", "Brick", "Wall", "Type", "Amount"],
-    ...s.lines.map((l) => [l.on, l.business, l.code, wallOf(l.wallId).name, l.kind, String(l.amount)]),
-    ["", "", "", "", "Total", String(s.total)],
+    ["Delivered", "Mark", "Brick", "Wall", "Amount"],
+    ...s.lines.map((l) => [l.on, l.business, l.code, wallOf(l.wallId).name, String(l.amount)]),
+    ["", "", "", "Total", String(s.total)],
   ]
   const text = rows.map((r) => r.map((c) => `"${c.replaceAll('"', '""')}"`).join(",")).join("\n")
   return `data:text/csv;charset=utf-8,${encodeURIComponent(text)}`

@@ -1,6 +1,6 @@
-import { chromium } from 'playwright'
+import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
-const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] })
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? '/usr/bin/chromium', args: ['--no-sandbox'] })
 try {
  for (const width of [1440,390]) {
   const page = await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'})

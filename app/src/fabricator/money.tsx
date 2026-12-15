@@ -1,6 +1,6 @@
 import { Button } from "@ui-sdk/solid/button"
 import { For, Show } from "solid-js"
-import { VERB, wallOf } from "./data"
+import { wallOf } from "./data"
 import { $, BANK, csv, day, findStatement, lineDate, payLabel, statements } from "./pay"
 
 // Like the venue panel's Money: what's coming, where it goes, then a statement a month.
@@ -46,7 +46,7 @@ export function Money(props: { selected?: string }) {
                 <span class="job-text">
                   <span class="job-name">{s.month}</span>
                   <span class="hint">
-                    {s.lines.length} jobs · {payLabel(s)}
+                    {s.lines.length} delivered · {payLabel(s)}
                   </span>
                 </span>
                 <span class="amount">{$(s.total)}</span>
@@ -76,7 +76,6 @@ export function StatementPage(props: { id: string }) {
               {(l) => (
                 <li>
                   <div class="line">
-                    <span class="kind">{VERB[l.kind]}</span>
                     <span class="job-text">
                       <span class="job-name">
                         {l.business} · {l.code}

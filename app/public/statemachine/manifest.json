@@ -32,22 +32,22 @@
   {
     "name": "fabricator-walls",
     "url": "http://localhost:5173/fabricator/#/",
-    "capturedAt": "2026-12-15T13:12:59.300Z"
+    "capturedAt": "2026-12-15T14:50:02.884Z"
   },
   {
     "name": "calendar",
     "url": "http://localhost:5173/fabricator/#/calendar",
-    "capturedAt": "2026-12-15T13:13:00.234Z"
+    "capturedAt": "2026-12-15T14:50:04.422Z"
   },
   {
     "name": "install",
     "url": "http://localhost:5173/fabricator/#/wall/north-concourse/b2",
-    "capturedAt": "2026-12-15T13:13:01.182Z"
+    "capturedAt": "2026-12-15T14:50:05.960Z"
   },
   {
     "name": "problem",
     "url": "http://localhost:5173/fabricator/#/wall/north-concourse/b2/report",
-    "capturedAt": "2026-12-15T13:13:02.233Z"
+    "capturedAt": "2026-12-15T14:50:07.640Z"
   },
   {
     "name": "installed",
@@ -62,7 +62,7 @@
   {
     "name": "fabricator-money",
     "url": "http://localhost:5173/fabricator/#/money",
-    "capturedAt": "2026-12-15T13:13:05.066Z"
+    "capturedAt": "2026-12-15T14:50:09.174Z"
   },
   {
     "name": "venue-money",

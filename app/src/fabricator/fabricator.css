@@ -35,27 +35,27 @@ a.brick { border-color: #000; }
 a.brick:hover { background-color: #f2f2f2; }
 .brick[aria-current] { z-index: 1; outline: 1px solid; outline-offset: 3px; }
 .brick:focus-visible { outline: 1px dashed; outline-offset: 3px; }
-.brick[data-status="install"] { border-style: dashed; }
-.brick[data-status="remove"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
+.brick[data-status="print"] { border-style: dashed; }
+.brick[data-status="printed"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
 .brick-flag { font-size: 10px; }
 .brick-name { overflow: hidden; padding-right: 16px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; }
 .brick-mark { width: 40%; height: 28%; flex: none; border: 1px solid; }
 .brick-note { margin-top: auto; color: #555; }
 .brick-note[data-late] { color: #000; font-weight: bold; }
 .brick-code { position: absolute; right: 6px; bottom: 5px; color: #555; }
-/* Too small for words: just the code, and the installed mark crosses the whole brick, as in the legend. */
+/* Too small for words: just the code, and the delivered mark crosses the whole brick, as in the legend. */
 @container (max-width: 560px) {
   .brick { display: grid; place-items: center; padding: 0; }
   .brick-name, .brick-note, .brick-flag, .brick-mark { display: none; }
   .brick-code { position: static; padding: 0 2px; background: #fff; color: #000; font-weight: bold; }
-  .brick[data-status="installed"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)), linear-gradient(to bottom right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
+  .brick[data-status="delivered"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)), linear-gradient(to bottom right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
 }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
 .legend li { display: flex; align-items: center; gap: 6px; }
 .swatch-brick { width: 14px; height: 14px; flex: none; box-sizing: border-box; border: 1px solid; }
-.swatch-brick[data-status="install"] { border-style: dashed; }
-.swatch-brick[data-status="remove"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
-.swatch-brick[data-status="installed"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)), linear-gradient(to bottom right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
+.swatch-brick[data-status="print"] { border-style: dashed; }
+.swatch-brick[data-status="printed"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
+.swatch-brick[data-status="delivered"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)), linear-gradient(to bottom right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
 .swatch-brick[data-status="open"] { border-color: #bbb; }
 
 /* A brick's job */
@@ -162,7 +162,7 @@ button.add-photo:hover { background: #f2f2f2; color: #000; }
 }
 
 /* Walls · Money. On the phone they sit at the bottom, under your thumb. */
-.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .tabs button[aria-current] { border-width: 2px; padding: 5px 11px; font-weight: bold; }
 .tabs button[aria-current]:hover { background: #fff; color: #000; }
 #root > .tabs { position: sticky; bottom: -34px; z-index: 2; margin: auto -16px -34px; border-top: 1px solid; padding: 10px 16px 34px; background: #fff; }
@@ -188,17 +188,22 @@ button.add-photo:hover { background: #f2f2f2; color: #000; }
   .top .tabs button { min-width: 92px; }
 }
 
-.venue-group { display: flex; flex-direction: column; gap: 8px; }
+/* Walls: each venue, its walls indented under it. */
+.venue-group { display: flex; flex-direction: column; gap: 4px; }
 .venue-group + .venue-group { margin-top: 12px; }
-.venue-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.venue-heading h2 { margin: 0; font-size: 16px; }
+.venue-heading { margin: 0; font-size: 16px; }
+.venue-heading .hint { font-size: 13px; font-weight: normal; }
 .venue-walls { margin: 0 0 0 10px; padding-left: 14px; border-left: 1px solid #bbb; }
-.venue-walls .job-name { font-weight: 500; }
+.status { white-space: nowrap; color: #555; }
+.status[data-status="Overdue"], .status[data-status="Problem"] { color: #000; font-weight: bold; }
+@media (min-width: 900px) {
+  .view > .page.walls-page { max-width: none; }
+}
 .batch-calendar h2 { margin: 0; font-size: 18px; }
 .batch-calendar h3 { margin: 0; font-size: 15px; }
 .calendar-layout { display: grid; gap: 24px; }
 .calendar-toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
-.calendar-toolbar [data-slot="calendar-heading"] { flex: 1; font-weight: bold; font-size: 16px; }
+.calendar-toolbar [data-slot="calendar-heading"] { flex: 1; display: flex; align-items: center; min-height: 38px; box-sizing: border-box; border: 1px solid; padding: 0 12px; font-weight: bold; font-size: 16px; }
 .calendar-toolbar button { min-width: 36px; min-height: 38px; padding: 6px 10px; }
 .deadline-calendar table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .deadline-calendar th { height: 32px; font-size: 12px; font-weight: normal; color: #555; }
@@ -208,20 +213,39 @@ button.add-photo:hover { background: #f2f2f2; color: #000; }
 .deadline-calendar [data-today] > span:first-child { text-decoration: underline; text-underline-offset: 3px; font-weight: bold; }
 .deadline-calendar [data-selected] { outline: 2px solid #000; outline-offset: -2px; background: #f0f0f0; color: #000; }
 .deadline-calendar [data-slot="calendar-day"]:focus-visible { outline: 2px dashed #000; outline-offset: -3px; }
-.deadline-count { display: table; margin-top: 10px; font-size: 10px; font-weight: bold; border: 1px solid; padding: 1px 3px; }
-.deadline-count[data-late] { background: #000; color: #fff; }
-.batch-word { display: none; }
-.calendar-key { margin-top: 10px; }
+.delivery-chip { display: block; width: fit-content; margin-top: 6px; border: 1px solid; padding: 1px 4px; background: #fff; font-size: 10px; font-weight: bold; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.delivery-chip[data-status="Overdue"] { background: #000; color: #fff; }
+.delivery-chip[data-status="Delivered"] { border-color: #bbb; color: #777; text-decoration: line-through; }
+.chip-venue { display: none; font-weight: normal; }
+.calendar-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; padding: 0; list-style: none; }
+.calendar-key li { display: flex; align-items: center; gap: 6px; }
+.calendar-key .delivery-chip { margin: 0; }
 .day-agenda, .month-agenda { display: flex; flex-direction: column; gap: 14px; }
-.deadline-batch { display: flex; flex-direction: column; gap: 8px; border: 1px solid; padding: 16px; }
+.day-agenda { border: 1px solid; padding: 16px 24px; }
+.deadline-batch { display: flex; flex-direction: column; gap: 14px; }
 .batch-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.overdue-callout { border: 1px solid; padding: 12px; font-size: 13px; text-decoration: none; }
-.batch-row { display: flex; align-items: center; width: 100%; gap: 16px; border: 0; border-top: 1px solid #bbb; padding: 14px 0; text-align: left; background: #fff; color: #000; }
+.pill[data-status="Overdue"] { background: #000; color: #fff; border-color: #000; }
+.batch-progress { display: flex; align-items: center; gap: 10px; }
+.batch-progress .meter { flex: 1; }
+.batch-wall h4 { margin: 0; font-size: 12px; font-weight: normal; color: #555; }
+.batch-wall .job-list { margin: 4px 0 0; }
+.batch-wall .job-list a { margin: 0; padding: 10px 0; }
+.job-list a[data-done] .kind { border-color: #bbb; color: #777; }
+.job-list a[data-done] .job-name { color: #777; font-weight: normal; }
+.meter { display: flex; height: 10px; border: 1px solid; background: #fff; }
+.meter-on { background: #000; }
+.delivery-rows { list-style: none; margin: 0; padding: 0; }
+.batch-row { display: flex; align-items: center; width: 100%; gap: 16px; border: 0; border-top: 1px solid #bbb; padding: 14px 8px; text-align: left; background: #fff; color: #000; }
+.batch-row:hover { background: #f7f7f7; color: #000; }
 .batch-row[aria-pressed="true"] { background: #f2f2f2; }
+.batch-row .meter { display: none; }
 .batch-date { flex: none; width: 52px; font-size: 13px; font-weight: bold; }
 @media (min-width: 900px) {
-  .view > .page.batch-calendar { max-width: 1200px; }
-  .calendar-layout { grid-template-columns: minmax(380px, 1.3fr) minmax(300px, 1fr); }
-  .deadline-calendar [data-slot="calendar-day"] { height: 80px; }
-  .batch-word { display: inline; }
+  .view > .page.batch-calendar { max-width: none; }
+  .calendar-layout { grid-template-columns: minmax(0, 1.6fr) minmax(340px, 1fr); align-items: start; }
+  .deadline-calendar [data-slot="calendar-day"] { height: 92px; }
+  .chip-venue { display: inline; }
+  .day-agenda { position: sticky; top: 88px; }
+  .batch-row .meter { display: flex; flex: none; width: 160px; }
+  .batch-row .status { width: 80px; text-align: right; }
 }

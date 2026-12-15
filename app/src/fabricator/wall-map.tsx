@@ -41,16 +41,16 @@ export function WallMap(props: { wall: FabWall; selected?: string }) {
                 aria-label={`${b.code}, ${bloc().business}`}
                 style={style()}
               >
-                <Show when={bloc().job?.problem && !bloc().job?.done}>
+                <Show when={bloc().job?.problem && !bloc().job?.delivered}>
                   <strong class="brick-flag">Problem</strong>
                 </Show>
                 <span class="brick-name">{bloc().business}</span>
-                <Show when={bloc().status === "installed"}>
+                <Show when={bloc().status === "delivered"}>
                   <span class="brick-mark x-box" aria-hidden="true" />
                 </Show>
-                <Show when={bloc().status === "install" || bloc().status === "remove"}>
+                <Show when={bloc().status === "print" || bloc().status === "printed"}>
                   <span class="brick-note" data-late={overdue(bloc().job!) ? "" : undefined}>
-                    {overdue(bloc().job!) ? "Overdue" : `${bloc().status === "install" ? "Install" : "Remove"} by ${short(bloc().job!.due)}`}
+                    {overdue(bloc().job!) ? "Overdue" : bloc().status === "printed" ? "Printed" : `Delivers ${short(bloc().job!.due)}`}
                   </span>
                 </Show>
                 <span class="brick-code">{b.code}</span>
