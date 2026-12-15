@@ -11,8 +11,9 @@ try {
   const geometry = await page.evaluate(() => {
     const node = (id) => document.querySelector(`[data-node="${id}"]`)
     const onBoundary = (id, p) => {
-      const el = node(id), w = parseFloat(el.style.width) / 2, x = p.x - parseFloat(el.style.left) - w, y = p.y - parseFloat(el.style.top) - 22
-      return Math.abs(Math.abs(x)-w)<.01 && Math.abs(y)<=22.01 || Math.abs(Math.abs(y)-22)<.01 && Math.abs(x)<=w+.01
+      const el = node(id), w = parseFloat(el.style.width) / 2, h = parseFloat(el.style.height) / 2, x = p.x - parseFloat(el.style.left) - w, y = p.y - parseFloat(el.style.top) - h
+      if (el.dataset.shape === 'decision') return Math.abs(Math.abs(x) / w + Math.abs(y) / h - 1) < .01
+      return Math.abs(Math.abs(x)-w)<.01 && Math.abs(y)<=h+.01 || Math.abs(Math.abs(y)-h)<.01 && Math.abs(x)<=w+.01
     }
     return {
       rounded: [...document.querySelectorAll('.edge-line')].some(path => path.getAttribute('d').includes(' Q ')),
@@ -27,9 +28,9 @@ try {
         const p = g.querySelector('.edge-line')
         return onBoundary(g.dataset.from,p.getPointAtLength(0)) && onBoundary(g.dataset.to,p.getPointAtLength(p.getTotalLength()))
       }),
-      installInBlocparty: ['install','photo','installed'].every(id => {const y=parseFloat(node(id).style.top)+22;return y-22>=840 && y+22<=1200}),
-      removalInBlocparty: ['remove','removed','open'].every(id => {const y=parseFloat(node(id).style.top)+22;return y>=840 && y<=1200}),
-      fabricatorOnlyDelivers: [...document.querySelectorAll('[data-node]')].filter(el => parseFloat(el.style.top)+22>=1200).every(el => !/install|remov/i.test(el.textContent)),
+      installInBlocparty: ['install','photo','installed'].every(id => {const y=parseFloat(node(id).style.top)+parseFloat(node(id).style.height)/2;return y-22>=840 && y+22<=1200}),
+      removalInBlocparty: ['remove','removed','open'].every(id => {const y=parseFloat(node(id).style.top)+parseFloat(node(id).style.height)/2;return y>=840 && y<=1200}),
+      fabricatorOnlyDelivers: [...document.querySelectorAll('[data-node]')].filter(el => parseFloat(el.style.top)+parseFloat(el.style.height)/2>=1200).every(el => !/install|remov/i.test(el.textContent)),
       deliveryHandoff: document.querySelector('[data-from="delivery-day"][data-to="install"]').hasAttribute('data-handoff'),
     }
   })

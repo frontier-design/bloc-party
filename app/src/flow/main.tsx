@@ -12,7 +12,17 @@ const WIDTH = 5500, HEIGHT = 1561
 // Every step is the same box; lines attach to its edges.
 const HALF_W = 85, HALF_H = 22
 // Start and end markers are shorter boxes.
-const halfW = (node: FlowNode) => (node.shape === 'end' ? 60 : HALF_W)
+const halfW = (node: FlowNode) => (node.shape === 'end' ? 60 : node.shape === 'decision' ? 62 : HALF_W)
+// Decisions are square diamonds.
+const halfH = (node: FlowNode) => (node.shape === 'decision' ? 62 : HALF_H)
+// Where a line `offset` from the middle of a side meets the shape.
+function edgePoint(node: FlowNode, direction: string, offset: number) {
+  const w = halfW(node), h = halfH(node), horizontal = direction === 'left' || direction === 'right'
+  const reach = node.shape === 'decision' ? 1 - Math.abs(offset) / (horizontal ? h : w) : 1
+  return horizontal
+    ? { x: node.x + (direction === 'left' ? -1 : 1) * w * reach, y: node.y + offset }
+    : { x: node.x + offset, y: node.y + (direction === 'top' ? -1 : 1) * h * reach }
+}
 const edges = [
   ...nodes.flatMap((node) => node.next.map(([label, id]) => ({ from: node, to: getNode(id), label }))),
   { from: getNode('confirmation'), to: getNode('account'), label: 'Await venue approval' },
@@ -27,21 +37,22 @@ const side = (a: FlowNode, b: FlowNode) => {
 const detoured = (edge: typeof edges[number]) => edge.from.id === 'refund' && edge.to.id === 'refund-email'
 // Long returns travel the bottom gutter, so they come up into their target from below.
 const longReturn = (edge: typeof edges[number]) => edge.to.x < edge.from.x - 500
-const exit = (edge: typeof edges[number]) => (longReturn(edge) ? 'bottom' : side(edge.from, edge.to))
+// Lines that would otherwise run up behind the decision above them.
+const sideways = new Set(['report>problem-handling'])
+const exit = (edge: typeof edges[number]) => (sideways.has(`${edge.from.id}>${edge.to.id}`) ? 'right' : longReturn(edge) ? 'bottom' : side(edge.from, edge.to))
 const entry = (edge: typeof edges[number]) => (longReturn(edge) ? 'bottom' : side(edge.to, edge.from))
 function port(node: FlowNode, direction: string, edge: typeof edges[number]) {
   const attached = edges.filter((e) => !detoured(e)).filter((e) => e.from === node && exit(e) === direction || e.to === node && entry(e) === direction)
   const offset = (attached.indexOf(edge) - (attached.length - 1) / 2) * 32
-  const horizontal = direction === 'left' || direction === 'right'
-  return { x: node.x + (horizontal ? (direction === 'left' ? -1 : 1) * halfW(node) : offset), y: node.y + (horizontal ? offset : (direction === 'top' ? -1 : 1) * HALF_H) }
+  return edgePoint(node, direction, offset)
 }
 function route(edge: typeof edges[number], rank: number) {
-  const a = port(edge.from, exit(edge), edge), b = port(edge.to, entry(edge), edge)
+  let a = port(edge.from, exit(edge), edge), b = port(edge.to, entry(edge), edge)
   const direction = side(edge.from, edge.to)
   const horizontal = direction === 'left' || direction === 'right'
   // Ports only a slot apart: run straight on whichever slot is further out, so paired lines stay apart.
-  if (!longReturn(edge) && horizontal && Math.abs(a.y - b.y) < 40) { const y = Math.abs(a.y - edge.from.y) >= Math.abs(b.y - edge.to.y) ? a.y : b.y; if (Math.abs(y - edge.to.y) < HALF_H && Math.abs(y - edge.from.y) < HALF_H) a.y = b.y = y }
-  if (!longReturn(edge) && !horizontal && Math.abs(a.x - b.x) < 40) { const x = Math.abs(a.x - edge.from.x) >= Math.abs(b.x - edge.to.x) ? a.x : b.x; if (Math.abs(x - edge.to.x) < halfW(edge.to) && Math.abs(x - edge.from.x) < halfW(edge.from)) a.x = b.x = x }
+  if (!longReturn(edge) && horizontal && Math.abs(a.y - b.y) < 40) { const y = Math.abs(a.y - edge.from.y) >= Math.abs(b.y - edge.to.y) ? a.y : b.y; if (Math.abs(y - edge.to.y) < halfH(edge.to) / 2 && Math.abs(y - edge.from.y) < halfH(edge.from) / 2) { a = edgePoint(edge.from, exit(edge), y - edge.from.y); b = edgePoint(edge.to, entry(edge), y - edge.to.y) } }
+  if (!longReturn(edge) && !horizontal && Math.abs(a.x - b.x) < 40) { const x = Math.abs(a.x - edge.from.x) >= Math.abs(b.x - edge.to.x) ? a.x : b.x; if (Math.abs(x - edge.to.x) < halfW(edge.to) / 2 && Math.abs(x - edge.from.x) < halfW(edge.from) / 2) { a = edgePoint(edge.from, exit(edge), x - edge.from.x); b = edgePoint(edge.to, entry(edge), x - edge.to.x) } }
   const sign = direction === 'left' || direction === 'top' ? -1 : 1
   const stub = 16
   const p = { x: a.x + (horizontal ? sign * stub : 0), y: a.y + (horizontal ? 0 : sign * stub) }
@@ -51,6 +62,7 @@ function route(edge: typeof edges[number], rank: number) {
     const out = { x: edge.from.x + HALF_W, y: edge.from.y - 12 }, into = { x: edge.to.x + HALF_W, y: edge.to.y }, channel = edge.from.x + HALF_W + 40
     return `M ${out.x} ${out.y} L ${channel} ${out.y} L ${channel} ${into.y} L ${into.x} ${into.y}`
   }
+  if (sideways.has(`${edge.from.id}>${edge.to.id}`)) return `M ${a.x} ${a.y} L ${b.x} ${a.y} L ${b.x} ${b.y}`
   if (longReturn(edge)) {
     // Below the lowest fabricator node, above the lane's bottom edge.
     const gutter = 1495 + (rank % 7) * 9
@@ -101,7 +113,8 @@ function Flow() {
           <For each={edges}>{(edge, i) => <g data-from={edge.from.id} data-to={edge.to.id} data-notify={notifications.has(`${edge.from.id}>${edge.to.id}`) ? '' : undefined} data-handoff={laneOf(edge.from)!==laneOf(edge.to) ? '' : undefined} data-active={current().id===edge.from.id ? '' : undefined}><path class="edge-gap" d={roundedRoute(route(edge,i()))}/><path class="edge-line" d={roundedRoute(route(edge,i()))} marker-end={notifications.has(`${edge.from.id}>${edge.to.id}`) ? "url(#flow-arrow-notify)" : "url(#flow-arrow)"}/><title>{edge.label}</title></g>}</For>
         </svg>
         <svg class="flow-edges" width={WIDTH} height={HEIGHT} aria-hidden="true"><For each={edges}>{(edge) => <Show when={pill(edge)}>{(tag) => <g class="edge-pill"><rect x={tag().x - tag().width / 2} y={tag().y - 11} width={tag().width} height="22" rx="11" /><text x={tag().x} y={tag().y + 4}>{tag().text}</text></g>}</Show>}</For></svg>
-        <For each={nodes}>{(node) => <Button class="flow-node" data-node={node.id} data-notify={notifications.has(node.id) ? '' : undefined} data-shape={node.shape} data-alternate={node.alternate ? '' : undefined} data-current={current().id===node.id ? '' : undefined} aria-current={current().id===node.id ? 'step' : undefined} aria-label={`Start at ${node.text}`} style={{left:`${node.x-halfW(node)}px`,top:`${node.y-HALF_H}px`,width:`${halfW(node)*2}px`}} onClick={() => (current().id === node.id ? setPreview(node) : visit(node.id))}>
+        <For each={nodes}>{(node) => <Button class="flow-node" data-node={node.id} data-notify={notifications.has(node.id) ? '' : undefined} data-shape={node.shape} data-alternate={node.alternate ? '' : undefined} data-current={current().id===node.id ? '' : undefined} aria-current={current().id===node.id ? 'step' : undefined} aria-label={`Start at ${node.text}`} style={{left:`${node.x-halfW(node)}px`,top:`${node.y-halfH(node)}px`,width:`${halfW(node)*2}px`,height:`${halfH(node)*2}px`}} onClick={() => (current().id === node.id ? setPreview(node) : visit(node.id))}>
+          <Show when={node.shape === 'decision'}><svg class="diamond" viewBox="0 0 124 124" aria-hidden="true"><polygon points="62,1 123,62 62,123 1,62" /></svg></Show>
           <span>{node.text}</span>
         </Button>}</For>
       </div></div>

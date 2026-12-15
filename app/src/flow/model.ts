@@ -26,7 +26,7 @@ export const nodes: FlowNode[] = [
  {id:'refund',text:'Automatic refund',x:1900,y:1070,alternate:true,next:[['Send refund email','refund-email']]},
  {id:'problem-handling',text:'Problem handling',x:3390,y:1070,alternate:true,next:[['Resolved · prepare again','artwork'],['Refund customer','refund']]},
  {id:'status',text:'Status: on the wall',x:4480,y:900,next:[['Update venue','live-venue'],['Monthly payouts','payout']]},
- {id:'payout',text:'Monthly payouts',x:4940,y:920,screen:'fabricator-money',next:[['Continue booked term','renew-decision']]},
+ {id:'payout',text:'Monthly payouts',x:4940,y:900,screen:'fabricator-money',next:[['Continue booked term','renew-decision']]},
  {id:'calendar',text:'Delivery calendar',x:2420,y:1280,screen:'calendar',next:[['Download artwork','artwork']]},
  {id:'artwork',text:'Download artwork',x:2670,y:1280,screen:'install',next:[['Print','print']]},
  {id:'print',text:'Print',x:2910,y:1280,next:[['Check print','draft-right']]},
