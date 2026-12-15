@@ -55,7 +55,8 @@ export const notes = [
 ]
 
 const pages: Record<string, string> = {
-  choose: '/app/', business: '/app/', checkout: '/app/', paid: '/app/',
+  choose: '/app/?venue=rogers-centre&wall=1&step=bloc', business: '/app/?venue=rogers-centre&wall=1&spot=a4&step=business',
+  checkout: '/app/?venue=rogers-centre&wall=1&spot=a4&term=6m&step=review', paid: '/app/?venue=rogers-centre&wall=1&spot=a4&term=6m&step=booked',
   'venue-walls': '/dashboard/#/walls', 'venue-wall': '/dashboard/#/walls/entrance-a',
   review: '/dashboard/#/walls/entrance-a', approved: '/dashboard/#/walls/entrance-a', declined: '/dashboard/#/walls/entrance-a',
   calendar: '/fabricator/#/calendar', install: '/fabricator/#/wall/north-concourse/b2',

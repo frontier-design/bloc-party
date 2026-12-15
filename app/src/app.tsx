@@ -1,9 +1,9 @@
 import { Portal } from "@solidjs/web"
 import { animate, stagger } from "motion"
-import { createMemo, createSignal, flush, For, onCleanup, Show, untrack } from "solid-js"
+import { createEffect, createMemo, createSignal, flush, For, onCleanup, Show, untrack } from "solid-js"
 import { AccountSheet } from "./account-sheet"
-import { BlocStep, type Term } from "./bloc-step"
-import { BusinessStep, type Business } from "./business-step"
+import { BlocStep, TERMS, type Term } from "./bloc-step"
+import { BusinessStep, sampleBusiness, type Business } from "./business-step"
 import { DetailsStep, SpotStep } from "./logo-first"
 import { Account } from "./account"
 import { Confirmation, type BookedBloc } from "./confirmation"
@@ -14,7 +14,7 @@ import { ProcessView, type ProcessContext } from "./process-view"
 import { setSignedIn, signedIn } from "./session"
 import { ReviewStep } from "./review-step"
 import { VenuePicker } from "./venue-picker"
-import { findVenue } from "./venues"
+import { findVenue, spotName, spotsOf } from "./venues"
 
 type Stage = "venue" | "bloc" | "business" | "review" | "booked" | "account"
 type Picked = { venueId: string; wallId: string }
@@ -54,24 +54,72 @@ const clock = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`
 }
 
-function qrSelection(): Picked | null {
+type Held = { name: string; spotId: string; term: Term }
+type Linked = { flow: Flow; stage: Stage; picked: Picked | null; spot: Spot | null; bloc: Held | null }
+
+// The booking lives in the URL (?venue=…&wall=…&spot=c3&term=6m&step=review&flow=alt), so any step
+// can be linked to, reloaded or gone back to. A step missing what it needs falls back to an earlier one.
+function readUrl(): Linked {
   const params = new URLSearchParams(location.search)
+  const flow: Flow = params.get("flow") === "alt" ? "alt" : "primary"
   const venue = findVenue(params.get("venue"))
   const wall = venue?.walls.find((w) => w.id === params.get("wall"))
-  return venue && wall ? { venueId: venue.id, wallId: wall.id } : null
+  const picked = venue && wall ? { venueId: venue.id, wallId: wall.id } : null
+  const open = venue && wall ? spotsOf(wall, `${venue.id}/${wall.id}`).find((s) => !s.taken && spotName(s) === params.get("spot")) : undefined
+  const spot = open ? { name: spotName(open), spotId: open.id } : null
+  const term = TERMS.find((t) => t.id === params.get("term"))
+  const bloc = spot && term ? { ...spot, term } : null
+  const asked = params.get("step") as Stage | null
+  const reachable: Stage[] = ["venue"]
+  if (picked) reachable.push("bloc")
+  if (flow === "primary" ? spot : bloc) reachable.push("business")
+  if (bloc) reachable.push("review", "booked")
+  const stage = !asked || asked === "account" || reachable.includes(asked) ? (asked ?? "venue") : reachable.at(-1)!
+  return { flow, stage, picked, spot: flow === "primary" ? spot : null, bloc }
+}
+
+function writeUrl(l: Linked) {
+  const params = new URLSearchParams()
+  if (l.flow === "alt") params.set("flow", "alt")
+  if (l.picked) params.set("venue", l.picked.venueId), params.set("wall", l.picked.wallId)
+  const name = l.flow === "primary" ? l.spot?.name : l.bloc?.name
+  if (name) params.set("spot", name)
+  if (l.bloc) params.set("term", l.bloc.term.id)
+  if (l.stage !== "venue") params.set("step", l.stage)
+  const query = params.toString()
+  return query ? `?${query}` : location.pathname
+}
+
+// A link to the account page only makes sense signed in.
+if (new URLSearchParams(location.search).get("step") === "account") setSignedIn(true)
+
+const needsBusiness = (stage: Stage) => stage === "review" || stage === "booked"
+const holds = (l: Linked) => (l.stage === "bloc" || l.stage === "business" || l.stage === "review") && Boolean(l.spot ?? l.bloc)
+
+// Typed business details stay for the tab's session, so a reload keeps them.
+const BUSINESS_KEY = "blocparty.business"
+function storedBusiness(): Business | null {
+  try {
+    const b = JSON.parse(sessionStorage.getItem(BUSINESS_KEY) ?? "null") as Business | null
+    // An uploaded file's blob URL dies with the page.
+    return b && b.logo.url.startsWith("blob:") ? { ...b, logo: sampleBusiness.logo } : b
+  } catch {
+    return null
+  }
 }
 
 function App() {
-  const qr = qrSelection()
-  const [flow, setFlow] = createSignal<Flow>("primary")
+  const linked = readUrl()
+  const qr = linked.picked
+  const [flow, setFlow] = createSignal<Flow>(linked.flow)
   const stepOf = (s: Stage) => STEP_OF[flow()][s]
-  const [start, setStart] = createSignal(qr)
-  const [stage, setStage] = createSignal<Stage>("venue")
+  const [start, setStart] = createSignal(linked.stage === "venue" ? qr : null)
+  const [stage, setStage] = createSignal<Stage>(linked.stage)
   const [picked, setPicked] = createSignal<Picked | null>(qr)
   const [editingVenue, setEditingVenue] = createSignal(false)
-  const [bloc, setBloc] = createSignal<{ name: string; spotId: string; term: Term } | null>(null)
+  const [bloc, setBloc] = createSignal<Held | null>(linked.bloc)
   // The confirmed spot is held for a while; the clock ticks every second.
-  const [holdUntil, setHoldUntil] = createSignal<number | null>(null)
+  const [holdUntil, setHoldUntil] = createSignal<number | null>(holds(linked) ? Date.now() + HOLD_MS : null)
   const [now, setNow] = createSignal(Date.now())
   const tick = setInterval(() => setNow(Date.now()), 1000)
   onCleanup(() => clearInterval(tick))
@@ -79,9 +127,11 @@ function App() {
   let venueControls: { unfold: () => void; find: () => void } | undefined
   // Bumped on restart so the venue card is built fresh for a new booking.
   const [run, setRun] = createSignal(1)
-  const [business, setBusiness] = createSignal<Business | null>(null)
+  const [business, setBusiness] = createSignal<Business | null>(
+    storedBusiness() ?? (needsBusiness(linked.stage) ? sampleBusiness : null),
+  )
   // Primary flow only: the spot from its first step, before the term is picked.
-  const [spot, setSpot] = createSignal<Spot | null>(null)
+  const [spot, setSpot] = createSignal<Spot | null>(linked.spot)
   const [paidOn, setPaidOn] = createSignal(new Date())
   // Why the account sheet is up: to pay, to save and come back later, or to leave the booking.
   const [sheet, setSheet] = createSignal<"pay" | "save" | "cancel" | "signup" | null>(null)
@@ -90,6 +140,42 @@ function App() {
   const [booked, setBooked] = createSignal<BookedBloc[]>([])
   let main!: HTMLElement
   let card: HTMLElement | undefined
+
+  // Moving to another step adds a history entry; changes within a step replace the current one.
+  let urlStage = linked.stage
+  createEffect(
+    () => writeUrl({ flow: flow(), stage: stage(), picked: picked(), spot: spot(), bloc: bloc() }),
+    (url) => {
+      if (url === location.pathname + location.search || url === location.search) return
+      if (stage() === urlStage) history.replaceState(null, "", url)
+      else history.pushState(null, "", url)
+      urlStage = stage()
+    },
+  )
+  createEffect(business, (b) => {
+    if (b) sessionStorage.setItem(BUSINESS_KEY, JSON.stringify(b))
+    else sessionStorage.removeItem(BUSINESS_KEY)
+  })
+
+  // Back and forward in the browser move between steps as the URL describes them.
+  const onPop = () => {
+    const l = readUrl()
+    urlStage = l.stage
+    go(l.stage, () => {
+      setFlow(l.flow)
+      setStart(l.stage === "venue" ? l.picked : null)
+      setPicked(l.picked)
+      setSpot(l.spot)
+      setBloc(l.bloc)
+      if (needsBusiness(l.stage) && !business()) setBusiness(sampleBusiness)
+      setHoldUntil(holds(l) ? (holdUntil() ?? Date.now() + HOLD_MS) : null)
+      setSheet(null)
+      setEditingVenue(false)
+      setRun((n) => n + 1)
+    })
+  }
+  addEventListener("popstate", onPop)
+  onCleanup(() => removeEventListener("popstate", onPop))
 
   // A new object per pick, so the Bloc step below starts fresh for each wall.
   const booking = createMemo(() => {

@@ -48,6 +48,9 @@ type Business = {
   caption: string
 }
 
+// Stands in when a link opens a step that needs business details nobody has typed.
+const sampleBusiness: Business = { ...SAMPLE, logo: { name: "northside-logo.svg", url: sampleLogo } }
+
 
 type Details = Omit<Business, "logo" | "caption">
 type Mark = Pick<Business, "logo" | "caption">
@@ -383,6 +386,7 @@ export {
   DetailsFields,
   isAutofill,
   MarkFields,
+  sampleBusiness,
   type Business,
   type Details,
   type Mark,

@@ -51,7 +51,7 @@ try {
   const book=['Find your bloc →','Add details →','Review & pay →','Payment taken →','Confirm booking →','Continue to review →','Review mark →','Make decision →']
   await press(book[0])
   await page.getByRole('img',{name:'App screenshot: Find your bloc',exact:true}).waitFor()
-  assert.equal(await page.getByRole('link',{name:'Open page ↗',exact:true}).getAttribute('href'),'/app/')
+  assert.equal(await page.getByRole('link',{name:'Open page ↗',exact:true}).getAttribute('href'),'/app/?venue=rogers-centre&wall=1&step=bloc')
   await press(book[1])
   await page.getByRole('img',{name:'App screenshot: Details',exact:true}).waitFor()
   await press('Back')
