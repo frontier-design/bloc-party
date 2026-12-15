@@ -8,9 +8,57 @@ try {
   await page.goto('http://localhost:5173/flow/',{waitUntil:'networkidle'})
   assert.equal(await page.locator('.lane').count(),4)
   assert.equal(await page.locator('.phase').count(),5)
+  const geometry = await page.evaluate(() => {
+    const node = (id) => document.querySelector(`[data-node="${id}"]`)
+    const onBoundary = (id, p) => {
+      const el = node(id), x = p.x - parseFloat(el.style.left) - 100, y = p.y - parseFloat(el.style.top) - 70
+      const shape = el.dataset.shape
+      return shape === 'decision' ? Math.abs(Math.abs(x) + Math.abs(y) - 65) < .01 : shape === 'end' ? Math.abs(Math.hypot(x,y)-48)<.01 : Math.abs(Math.abs(x)-95)<.01 && Math.abs(y)<=35.01 || Math.abs(Math.abs(y)-35)<.01 && Math.abs(x)<=95.01
+    }
+    return {
+      angled: (() => {
+        let diagonals = 0
+        for (const path of document.querySelectorAll('.edge-line')) {
+          const coordinates = path.getAttribute('d').match(/-?\d+(?:\.\d+)?/g).map(Number)
+          for (let i = 2; i < coordinates.length; i += 2) {
+            const dx = Math.abs(coordinates[i] - coordinates[i - 2]), dy = Math.abs(coordinates[i + 1] - coordinates[i - 1])
+            if (dx > .01 && dy > .01) {
+              if (Math.abs(dx - dy) > .01) return false
+              diagonals++
+            }
+          }
+        }
+        return diagonals > 0
+      })(),
+      needsExitRight: (() => {
+        const wire = document.querySelector('[data-from="needs"][data-to="review"] .edge-line')
+        const p = wire.getPointAtLength(0), next = wire.getPointAtLength(5)
+        const el = node('needs')
+        return Math.abs(p.x - parseFloat(el.style.left) - 195) < .01 && next.x > p.x && Math.abs(next.y - p.y) < .01
+      })(),
+      connected: [...document.querySelectorAll('.flow-edges g')].every(g => {
+        const p = g.querySelector('.edge-line')
+        return onBoundary(g.dataset.from,p.getPointAtLength(0)) && onBoundary(g.dataset.to,p.getPointAtLength(p.getTotalLength()))
+      }),
+      installInBlocparty: ['install','photo','installed'].every(id => {const y=parseFloat(node(id).style.top)+70;return y-35>=840 && y+35<=1200}),
+      removalInFabricator: parseFloat(node('remove').style.top)+70>=1200,
+      deliveryHandoff: document.querySelector('[data-from="delivery-day"][data-to="install"]').hasAttribute('data-handoff'),
+    }
+  })
+  assert.deepEqual(geometry,{angled:true,needsExitRight:true,connected:true,installInBlocparty:true,removalInFabricator:true,deliveryHandoff:true})
   const press=async(name)=>{await page.getByRole('button',{name,exact:true}).click();await page.waitForTimeout(50)}
   const book=['Find your bloc →','Add details →','Review & pay →','Payment taken →','Confirm booking →','Continue to review →','Review mark →','Make decision →']
-  for(const name of book)await press(name)
+  await press(book[0])
+  await page.getByRole('img',{name:'App screenshot: Find your bloc',exact:true}).waitFor()
+  assert.equal(await page.getByRole('link',{name:'Open page ↗',exact:true}).getAttribute('href'),'/app/')
+  await press(book[1])
+  await page.getByRole('img',{name:'App screenshot: Details',exact:true}).waitFor()
+  await press('Back')
+  await page.getByRole('img',{name:'App screenshot: Find your bloc',exact:true}).waitFor()
+  await press(book[1])
+  for(const name of book.slice(2))await press(name)
+  await page.getByRole('complementary',{name:'State preview',exact:true}).getByText('No app screen for this step.',{exact:true}).waitFor()
+
   await press('No · decline →');await press('Automatic refund →');await press('Send refund email →')
   assert(page.url().endsWith('#refund-email'))
   await press('Restart')
@@ -18,10 +66,17 @@ try {
   assert(page.url().endsWith('#problem-handling'))
   await press('Back');assert(page.url().endsWith('#report'))
   await press('Fit all')
-  await page.getByRole('button',{name:'Preview Review',exact:true}).focus()
+  await press('Close preview')
+  const reviewNode=page.getByRole('button',{name:'Preview Review',exact:true})
+  await reviewNode.hover()
+  assert.equal(await page.locator('.flow-preview').count(),0)
+  await reviewNode.focus()
+  assert.equal(await page.locator('.flow-preview').count(),0)
+  await reviewNode.press('Enter')
   const image=page.getByRole('img',{name:'App screenshot: Review',exact:true})
   await image.waitFor()
   assert(await image.evaluate(e=>e.complete&&e.naturalWidth>0))
+  assert.equal(await page.getByRole('link',{name:'Open page ↗',exact:true}).getAttribute('href'),'/dashboard/#/walls/entrance-a')
   await press('Close preview')
   await press('Zoom in');await press('Locate current')
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
