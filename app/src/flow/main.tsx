@@ -142,7 +142,8 @@ function Flow() {
     <Dialog open={frameOpen()} onOpenChange={setFrameOpen}>
       <DialogBackdrop class="page-backdrop" />
       <DialogContent class="page-overlay">
-        <div><DialogTitle>{framed().title}</DialogTitle><DialogClose aria-label="Close page">×</DialogClose></div>
+        {/* A plain browser window: dots and close. */}
+        <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i /><i /><i /></span><DialogTitle class="visually-hidden">{framed().title}</DialogTitle><DialogClose aria-label="Close page">×</DialogClose></div>
         <iframe src={framed().href} title={framed().title} />
       </DialogContent>
     </Dialog>

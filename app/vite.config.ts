@@ -8,7 +8,7 @@ export default defineConfig({
   plugins: [solid()],
   optimizeDeps: { exclude: ["@ui-sdk/core"] },
   server: { port: 5173, strictPort: true, allowedHosts: ["caizo.exe.xyz"] },
-  // One page each: / redirects, /app is the booking app, /dashboard is the venue panel, /fabricator is the sign shop.
+  // One page each: / opens /flow (QR links go on to /app), /app is the booking app, /dashboard is the venue panel, /fabricator is the sign shop.
   build: {
     rollupOptions: {
       input: {

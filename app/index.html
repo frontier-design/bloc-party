@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <title>Blocparty</title>
-    <!-- The booking app lives at /app; keep any QR query string on the way. -->
-    <script>location.replace("/app/" + location.search)</script>
+    <!-- The root opens the flow; a QR query string still goes to the booking app. -->
+    <script>location.replace(location.search ? "/app/" + location.search : "/flow/" + location.hash)</script>
   </head>
   <body>
-    <a href="/app/">Blocparty</a> · <a href="/dashboard/">Dashboard</a>
+    <a href="/flow/">Flow</a> · <a href="/app/">Blocparty</a> · <a href="/dashboard/">Dashboard</a>
   </body>
 </html>

@@ -3,6 +3,7 @@
   "buildCommand": "pnpm run build",
   "outputDirectory": "app/dist",
   "rewrites": [
+    { "source": "/flow", "destination": "/flow/index.html" },
     { "source": "/app", "destination": "/app/index.html" },
     { "source": "/dashboard", "destination": "/dashboard/index.html" },
     { "source": "/fabricator", "destination": "/fabricator/index.html" }
