@@ -28,7 +28,7 @@ try {
         const p = g.querySelector('.edge-line')
         return onBoundary(g.dataset.from,p.getPointAtLength(0)) && onBoundary(g.dataset.to,p.getPointAtLength(p.getTotalLength()))
       }),
-      installInFabricator: ['install','photo','installed','remove','removed'].every(id => {const y=parseFloat(node(id).style.top)+parseFloat(node(id).style.height)/2;return y-22>=660}),
+      installInFabricator: ['install','photo','installed','remove','removed'].every(id => {const y=parseFloat(node(id).style.top)+parseFloat(node(id).style.height)/2;return y-22>=585}),
       installHandoff: document.querySelector('[data-from="installed"][data-to="live-venue"]').hasAttribute('data-handoff'),
     }
   })

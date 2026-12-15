@@ -16,8 +16,8 @@ a { color: inherit; }
 ::-webkit-scrollbar-thumb { background: #000; border: 3px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { border-width: 1px; }
 @supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: #000 transparent; } }
-.flow-world { position: relative; width: 5500px; transform-origin: top left; }
-.lane { position: absolute; left: 0; width: 5450px; border: 1px solid #000; border-left: 0; }
+.flow-world { position: relative; width: 4700px; transform-origin: top left; }
+.lane { position: absolute; left: 0; width: 4700px; border: 1px solid #000; border-left: 0; }
 .lane + .lane { border-top: 0; }
 /* The footer's top border closes the last lane. */
 .lane:last-of-type, .lane-labels span:last-child { border-bottom: 0; }
@@ -26,9 +26,13 @@ a { color: inherit; }
 .lane-labels > div { position: absolute; top: 0; left: 0; transform-origin: top left; }
 .lane-labels span { position: absolute; left: 0; width: 120px; display: flex; align-items: center; justify-content: center; border: 1px solid #000; border-left: 0; background: #fff; font-size: 13px; font-weight: bold; text-transform: uppercase; }
 .lane-labels span + span { border-top: 0; }
-.phase { position: absolute; top: 75px; bottom: 0; pointer-events: none; }
+.phase { position: absolute; top: 0; bottom: 0; pointer-events: none; }
 .phase:first-of-type { border: 0; }
-.phase span { display: block; padding: 12px 20px; font-size: 13px; font-weight: bold; text-transform: uppercase; }
+/* Phases band the board, grey and white in turn: the top bar a shade darker than the column under it. Behind the lanes, so their lines show. */
+.phase { z-index: -1; }
+.phase[data-shade] { background: #fafafa; }
+.phase[data-shade] span { background: #f2f2f2; }
+.phase span { display: flex; align-items: center; box-sizing: border-box; padding: 0 20px; font-size: 13px; font-weight: bold; text-transform: uppercase; }
 .flow-edges { position: absolute; pointer-events: none; }
 .edge-gap { stroke: #fff; stroke-width: 6; fill: none; }
 .edge-line { stroke: #000; stroke-width: 1.5; fill: none; stroke-linejoin: round; }
