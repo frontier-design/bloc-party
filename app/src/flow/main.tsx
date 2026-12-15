@@ -116,7 +116,6 @@ function Flow() {
   let board!: HTMLDivElement, world!: HTMLDivElement
   // The step the walkthrough opens on, or null while it's closed.
   const [walking, setWalking] = createSignal<string | null>(null)
-  const walkable = new Set(supporterToVenue.steps.map((step) => step.node))
   const center = (node: FlowNode, scale = zoom()) => board.scrollTo({ left: node.x * scale - board.clientWidth / 2, top: node.y * scale - board.clientHeight / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
   const visit = (id: string) => { setHistory((h) => [...h, id]); setPreview(getNode(id)); window.history.replaceState(null, '', `#${id}`); center(getNode(id)) }
   const scale = (n: number) => { setZoom(n); requestAnimationFrame(() => center(current(), n)) }
@@ -146,7 +145,7 @@ function Flow() {
         </Button>}</For>
       </div></div>
     </div>
-    <Show when={preview()}>{(shown) => <aside class="flow-preview" aria-label="State preview"><div><strong>{shown().text}</strong><Button aria-label="Close preview" onClick={() => setPreview(null)}>×</Button></div><Show when={shown().screen} fallback={<span class="no-screen">No app screen for this step.</span>}><Show when={pageFor(shown())} fallback={<img src={`/statemachine/${shown().screen}.jpg`} alt={`App screenshot: ${shown().text}`}/>}>{(href) => <Button class="preview-shot" aria-label={`Open page: ${shown().text}`} onClick={() => (walkable.has(shown().id) ? setWalking(shown().id) : openPage(shown().text, href()))}><img src={`/statemachine/${shown().screen}.jpg`} alt={`App screenshot: ${shown().text}`}/><span class="shot-arrow" aria-hidden="true">↗</span></Button>}</Show></Show></aside>}</Show>
+    <Show when={preview()}>{(shown) => <aside class="flow-preview" aria-label="State preview"><div><strong>{shown().text}</strong><Button aria-label="Close preview" onClick={() => setPreview(null)}>×</Button></div><Show when={shown().screen} fallback={<span class="no-screen">No app screen for this step.</span>}><Show when={pageFor(shown())} fallback={<img src={`/statemachine/${shown().screen}.jpg`} alt={`App screenshot: ${shown().text}`}/>}>{(href) => <Button class="preview-shot" aria-label={`Open page: ${shown().text}`} onClick={() => openPage(shown().text, href())}><img src={`/statemachine/${shown().screen}.jpg`} alt={`App screenshot: ${shown().text}`}/><span class="shot-arrow" aria-hidden="true">↗</span></Button>}</Show></Show></aside>}</Show>
     <Dialog open={frameOpen()} onOpenChange={setFrameOpen}>
       <DialogBackdrop class="page-backdrop" />
       <DialogContent class="page-overlay">

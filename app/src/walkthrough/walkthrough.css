@@ -2,16 +2,16 @@
 .walkthrough > footer { background: #fff; }
 /* The minimap stands beside the window on the white wash. */
 .wt-overlay { min-height: 0; display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 24px; padding: 24px; background: rgb(255 255 255 / 0.85); }
-.wt-window { min-height: 0; display: grid; grid-template-rows: auto 1fr; overflow: hidden; border: 1px solid #000; border-radius: 8px; background: #fff; box-shadow: 0 0 35px 40px #fff; transition: border-color 400ms, background-color 400ms, box-shadow 400ms; }
+.wt-window { min-height: 0; display: grid; grid-template-rows: auto 1fr; overflow: hidden; border: 1px solid var(--tool); border-radius: 8px; background: #fff; box-shadow: 0 0 35px 40px #fff; transition: border-color 400ms, background-color 400ms, box-shadow 400ms; }
 .wt-window > header { transition: opacity 400ms, border-color 400ms; }
 /* A phone page shows bare: the browser window around it fades away. */
 .wt-window:has(> .wt-stage[data-device="phone"]) { grid-template-rows: 1fr; border-color: transparent; background-color: transparent; box-shadow: none; }
 .wt-window:has(> .wt-stage[data-device="phone"]) > header { display: none; }
-.wt-window > header { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 6px 12px; border-bottom: 1px solid #000; }
-.wt-window > header button { width: 24px; height: 24px; padding: 0; border: 0; background: none; font-size: 16px; }
+.wt-window > header { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 6px 12px; border-bottom: 1px solid var(--tool); }
+.wt-window > header button { width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--tool); font-size: 16px; }
 .wt-dots { display: flex; gap: 6px; }
-.wt-dots i { width: 10px; height: 10px; border: 1px solid #000; border-radius: 50%; }
-.wt-count { margin-right: 8px; color: #777; font-variant-numeric: tabular-nums; }
+.wt-dots i { width: 10px; height: 10px; border: 1px solid var(--tool); border-radius: 50%; }
+.wt-count { margin-right: 8px; color: var(--tool-faint); font-variant-numeric: tabular-nums; }
 .wt-failed { color: #b00; }
 
 /* Pages sit in the middle of the stage, scaled to fit. */
@@ -27,11 +27,11 @@
 /* The fake cursor and its click ring; pointer-events off so they never catch the real mouse. */
 .wt-cursor { position: absolute; top: 0; left: 0; z-index: 2; width: 0; height: 0; pointer-events: none; transition: opacity 200ms; }
 .wt-cursor svg { position: absolute; top: -2px; left: -4px; width: 26px; height: 26px; overflow: visible; transform-origin: 4px 2px; }
-.wt-cursor path { fill: #000; stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; }
-.wt-ring { position: absolute; top: -22px; left: -22px; z-index: 1; width: 44px; height: 44px; border: 2px solid #000; border-radius: 50%; pointer-events: none; }
+.wt-cursor path { fill: var(--tool); stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; }
+.wt-ring { position: absolute; top: -22px; left: -22px; z-index: 1; width: 44px; height: 44px; border: 2px solid var(--tool); border-radius: 50%; pointer-events: none; }
 
 /* A crop of the flow chart, panned to the step. */
-.wt-minimap { position: relative; align-self: end; height: 190px; overflow: hidden; border: 1px solid #000; background: #fff; box-shadow: 0 0 35px 40px #fff; }
+.wt-minimap { position: relative; align-self: end; height: 190px; overflow: hidden; border: 1px solid var(--tool); background: #fff; box-shadow: 0 0 35px 40px #fff; }
 .wt-minimap-world { position: absolute; top: 0; left: 0; transform-origin: 0 0; transition: transform 700ms cubic-bezier(.2,.8,.2,1); }
 
 @media (max-width: 700px) {
