@@ -3,8 +3,8 @@ import { Calendar, CalendarDay, CalendarGrid, CalendarHeading, CalendarNext, Cal
 import { animate, stagger } from "motion"
 import { createSignal, flush, For, Show } from "solid-js"
 import { easeOut } from "../motion-prefs"
-import { deliveries, short, todayIso, updateJob, wallOf, type Delivery } from "./data"
-import { toaster } from "./routes"
+import { deliveries, PRINT_CUTOFF_DAYS, short, todayIso, updateJob, wallOf, type Delivery } from "./data"
+import { route, toaster } from "./routes"
 import { artworkName, artworkSvg, save, zip } from "./artwork"
 import { BlocDetail, type Open } from "./job"
 import { ReportPage } from "./report"
@@ -33,9 +33,34 @@ const ready = (d: Delivery) => d.printed === d.jobs.length
 const statusOf = (d: Delivery) =>
   d.installed ? "Installed" : d.late ? "Overdue" : d.due === todayIso() ? "Due today" : d.todo.some((j) => j.problem) ? "Problem" : ready(d) ? "Ready" : "To print"
 
-// One install day a month per venue. Opens on the most pressing one: overdue first, else the next due.
+// The install days still to do chain like Home's timeline: each runs from the one before it (the
+// first from today) up to its own day; green once all printed, orange until.
+const runOn = (date: string) => {
+  const ahead = deliveries().filter((d) => !d.installed)
+  const i = ahead.findIndex((d) => date <= d.due)
+  if (i < 0) return undefined
+  const from = i === 0 ? todayIso() : ahead[i - 1].due
+  return date > from || (i === 0 && date === from) ? ahead[i] : undefined
+}
+
+const dayBefore = (date: string) => {
+  const d = new Date(`${date}T00:00`)
+  d.setDate(d.getDate() - 1)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+}
+
+// One of the days just before an install day, after printing stops.
+const inCutoff = (date: string, due: string) => {
+  let day = due
+  for (let i = 0; i < PRINT_CUTOFF_DAYS; i++) if ((day = dayBefore(day)) === date) return true
+  return false
+}
+
+// One install day a month per venue. Opens on the day asked for (#/calendar/<date>), else the most
+// pressing one: overdue first, else the next due.
 export function BatchCalendar() {
-  const pressing = deliveries().find((d) => !d.installed)
+  const asked = route()[1]
+  const pressing = deliveries().find((d) => d.due === asked) ?? deliveries().find((d) => !d.installed)
   const first = pressing?.due ?? todayIso()
   const [selected, setSelected] = createSignal(first)
   const [month, setMonth] = createSignal(first.slice(0, 7))
@@ -87,7 +112,24 @@ export function BatchCalendar() {
                     {(state) => (
                       <>
                         <span>{state.label}</span>
-                        <For each={onDay(state.date)}>
+                        <Show when={runOn(state.date)}>
+                          {(d) => (
+                            <span
+                              class="cal-run"
+                              data-ready={ready(d()) ? "" : undefined}
+                              data-end={d().due === state.date ? "" : undefined}
+                              data-cutoff={inCutoff(state.date, d().due) ? "" : undefined}
+                              data-start={runOn(dayBefore(state.date))?.key !== d().key ? "" : undefined}
+                            >
+                              {/* The install day's end of the run is its box, and says which it is. */}
+                              <Show when={d().due === state.date}>
+                                <span class="chip-venue">{venueShort(d().venue)} </span>
+                                <b>{doneCount(d())}/{d().jobs.length}</b>
+                              </Show>
+                            </span>
+                          )}
+                        </Show>
+                        <For each={onDay(state.date).filter((d) => d.installed)}>
                           {(d) => (
                             <span class="delivery-chip" data-status={statusOf(d)}>
                               <span class="chip-venue">{venueShort(d.venue)} </span>
@@ -103,7 +145,6 @@ export function BatchCalendar() {
             </CalendarGrid>
             <ul class="calendar-key hint">
               <li><span class="delivery-chip">1/3</span> Printed</li>
-              <li><span class="delivery-chip" data-status="Overdue">0/3</span> Overdue</li>
               <li><span class="delivery-chip" data-status="Installed">3/3</span> Installed</li>
             </ul>
             </div>
@@ -168,7 +209,7 @@ export function BatchCalendar() {
 }
 
 // Every mark still to print that day, as one zip of artwork.
-const downloadToPrint = (d: Delivery) => {
+export const downloadToPrint = (d: Delivery) => {
   const left = d.jobs.filter((j) => !j.printed)
   save(zip(left.map((j) => ({ name: `${wallOf(j.wallId).name}/${artworkName(j)}`, text: artworkSvg(j) }))), `To print · ${d.venue} · ${short(d.due)}.zip`)
 }
@@ -249,7 +290,7 @@ function DeliveryCard(props: { delivery: Delivery; onOpen: (bloc: Opened) => voi
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11" />
           </svg>
-          To print
+          Print Files
         </Button>
       </Show>
     </article>

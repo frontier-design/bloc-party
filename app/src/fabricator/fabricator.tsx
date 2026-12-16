@@ -8,6 +8,7 @@ import { wallOf } from "./data"
 import { ReportPage } from "./report"
 import { WallsList, WallView } from "./walls"
 import { BatchCalendar } from "./calendar"
+import { Home } from "./home"
 
 export function Fabricator() {
   // Each page starts at the top of the phone's screen.
@@ -44,6 +45,7 @@ export function Fabricator() {
       </header>
       <div class="view">
         <Switch fallback={<WallsList />}>
+          <Match when={section() === "home"}><Home /></Match>
           <Match when={section() === "calendar"}><BatchCalendar /></Match>
           <Match when={!wide() && route()[0] === "wall" && route()[3] === "report" && route()[2]}>
             {(code) => <ReportPage wall={wallOf(route()[1])} code={code()} />}
@@ -87,7 +89,7 @@ export function Fabricator() {
 }
 
 const TABS = [
-  { label: "Calendar", section: "calendar", href: "#/" },
+  { label: "Calendar", section: "calendar", href: "#/calendar" },
   { label: "Venues", section: "walls", href: "#/venues" },
   { label: "Statements", section: "money", href: "#/money" },
 ] as const
@@ -95,6 +97,11 @@ const TABS = [
 function Tabs() {
   return (
     <nav class="tabs" aria-label="Fabricator">
+      <Button class="home-button" aria-label="Home" aria-current={section() === "home" ? "page" : undefined} onClick={() => go("#/")}>
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M3 9.5 10 3l7 6.5M5 8v9h4v-5h2v5h4V8" />
+        </svg>
+      </Button>
       <For each={TABS}>
         {(t) => (
           <Button aria-current={section() === t.section ? "page" : undefined} onClick={() => go(t.href)}>

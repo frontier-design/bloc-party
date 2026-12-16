@@ -67,7 +67,7 @@ export function BlocDetail(props: { wall: Wall; code: string; onClose: () => voi
         </Match>
         <Match when={bloc().status === "approved"}>
           <section class="panel-section">
-            <Rows pairs={[["Installs", d().install], ["Length", d().length]]} />
+            <Timeline start={d().start ?? ""} end={d().end ?? ""} label={d().length} />
           </section>
         </Match>
         <Match when={bloc().status === "removal"}>

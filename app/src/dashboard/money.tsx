@@ -71,6 +71,8 @@ export function Money() {
           </For>
         </tbody>
       </table>
+      {/* Placeholder: Stripe's own dashboard goes here. */}
+      <div class="stripe-embed">Embed Stripe Dashboard</div>
     </main>
   )
 }

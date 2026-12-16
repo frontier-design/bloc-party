@@ -11,13 +11,15 @@ export type Target = string
 
 export type Ctx = {
   fast: boolean
-  /** Show a page; another one showing leaves the opposite way. */
-  frame: (name: string, options: { src: string; device: Device; enter?: Enter }) => Promise<void>
+  /** Show a page; another one showing leaves the opposite way. With `keep`, a page already up shows as it was left. */
+  frame: (name: string, options: { src: string; device: Device; enter?: Enter; keep?: boolean }) => Promise<void>
   move: (target: Target) => Promise<HTMLElement>
   click: (target: Target) => Promise<HTMLElement>
   type: (target: Target, text: string) => Promise<void>
   /** Keys pressed together, like `Meta+Shift+Enter`, sent to whatever has focus. */
   key: (combo: string) => Promise<void>
+  /** Puts a stand-in picture into a file input, as if a photo were just taken. */
+  photo: (target: Target) => Promise<void>
   waitFor: (target: Target, timeout?: number) => Promise<HTMLElement>
   wait: (ms: number) => Promise<void>
 }
@@ -115,8 +117,9 @@ export class Stage {
     return doc
   }
 
-  async frame(name: string, { src, device, enter = 'fade' }: { src: string; device: Device; enter?: Enter }) {
+  async frame(name: string, { src, device, enter = 'fade', keep }: { src: string; device: Device; enter?: Enter; keep?: boolean }) {
     let f = this.frames.get(name)
+    const kept = keep && f
     if (!f) {
       const el = document.createElement('div')
       el.className = 'wt-frame'
@@ -132,7 +135,9 @@ export class Stage {
       this.frames.set(name, f)
     }
     const was = f.iframe.getAttribute('src')
-    if (was && was !== src && was.split('#')[0] === src.split('#')[0]) {
+    if (kept) {
+      // Keep the page as it stands.
+    } else if (was && was !== src && was.split('#')[0] === src.split('#')[0]) {
       // Same page, another hash: the app routes in place and the iframe fires no load.
       f.iframe.setAttribute('src', src)
       f.iframe.contentWindow!.location.hash = new URL(src, location.href).hash
@@ -250,6 +255,26 @@ export class Stage {
     await this.wait(300)
   }
 
+  async photo(target: Target) {
+    const doc = this.doc(), view = doc.defaultView as Window & typeof globalThis
+    const input = doc.querySelector<HTMLInputElement>(target)
+    if (!input) throw new Error(`Walkthrough: nothing matches ${target}`)
+    const canvas = doc.createElement('canvas')
+    canvas.width = 320
+    canvas.height = 240
+    const g = canvas.getContext('2d')!
+    g.fillStyle = '#ddd'
+    g.fillRect(0, 0, 320, 240)
+    g.fillStyle = '#999'
+    g.fillRect(90, 60, 140, 120)
+    const blob = await new Promise<Blob>((done) => canvas.toBlob((b) => done(b!), 'image/png'))
+    const files = new view.DataTransfer()
+    files.items.add(new view.File([blob], 'install.png', { type: 'image/png' }))
+    input.files = files.files
+    input.dispatchEvent(new view.Event('change', { bubbles: true }))
+    await this.wait(400)
+  }
+
   ctx(): Ctx {
     const stage = this
     return {
@@ -259,6 +284,7 @@ export class Stage {
       click: (t) => stage.click(t),
       type: (t, text) => stage.type(t, text),
       key: (combo) => stage.key(combo),
+      photo: (t) => stage.photo(t),
       waitFor: (t, timeout) => stage.waitFor(t, timeout),
       wait: (ms) => stage.wait(ms),
     }

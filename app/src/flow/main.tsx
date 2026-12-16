@@ -2,6 +2,7 @@ import { render } from '@solidjs/web'
 import { Button } from '@ui-sdk/solid/button'
 import { createAgent } from '@ui-sdk/solid/agent'
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle } from '@ui-sdk/solid/dialog'
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@ui-sdk/solid/popover'
 import { createSignal, For, onCleanup, Show } from 'solid-js'
 import { nodes, getNode, notifications, pageFor, phases, lanes, laneEdges, type FlowNode } from './model'
 import { roundedRoute } from './edges'
@@ -14,7 +15,7 @@ const WIDTH = 4700, HEIGHT = laneEdges.at(-1)! + 1
 // Every step is the same box; lines attach to its edges.
 const HALF_W = 85, HALF_H = 22
 // Start and end markers are shorter boxes.
-const halfW = (node: FlowNode) => (node.shape === 'end' ? 60 : node.shape === 'decision' ? 62 : HALF_W)
+const halfW = (node: FlowNode) => (node.shape === 'end' ? 72 : node.shape === 'decision' ? 62 : HALF_W)
 // Decisions are square diamonds.
 const halfH = (node: FlowNode) => (node.shape === 'decision' ? 62 : HALF_H)
 // Where a line `offset` from the middle of a side meets the shape.
@@ -38,6 +39,19 @@ const WIREFRAMES = [
   { name: 'Supporter', path: 'app/' },
   { name: 'Venue', path: 'dashboard/' },
   { name: 'Fabricator', path: 'fabricator/' },
+]
+
+// What's still undecided, from the footer's Open questions.
+const QUESTIONS = [
+  'How do we onboard venues and fabricators?',
+  'Do we make a map? How do we make a map?',
+  "Who adds walls: the venue, or Bloc Party staff? It won't be a regular thing, and we could test an automated way internally to scale later.",
+  'Who does Report a problem go to?',
+  'Do venues need to be able to contact supporters? And fabricators?',
+  'How do the category rules work? What controls do we need (locked, capped, reserved)?',
+  'Who does the install at the venue?',
+  'How do we coordinate delivery, and do we need another panel for installers?',
+  "Fabricators probably don't need to see the wall and positions, since they just print the files?",
 ]
 
 const END = 'renewed'
@@ -193,7 +207,7 @@ function Flow() {
       <nav class="lane-labels" aria-label="Lane apps"><div style={{transform:`scale(${zoom()})`}}><For each={lanes}>{(lane, i) => <a href={laneRoutes[lane]} style={{top:`${laneEdges[i()]}px`,height:`${laneEdges[i()+1]-laneEdges[i()]}px`}}>{lane}</a>}</For></div></nav>
       <div style={{width:`${WIDTH*zoom()}px`,height:`${HEIGHT*zoom()}px`}}><div class="flow-world" ref={world} style={{transform:`scale(${zoom()})`,height:`${HEIGHT}px`}}>
         <For each={lanes}>{(lane, i) => <section class="lane" aria-label={`${lane} lane`} style={{top:`${laneEdges[i()]}px`,height:`${laneEdges[i()+1]-laneEdges[i()]}px`}}><span /></section>}</For>
-        <For each={phases}>{(phase, i) => <div class="phase" data-shade={i() % 2 ? '' : undefined} style={{left:`${phase.x}px`,width:`${(phases[i()+1]?.x ?? WIDTH) - phase.x}px`}}><span style={{height:`${laneEdges[0]}px`}}>{phase.text}</span></div>}</For>
+        <For each={phases}>{(phase, i) => <div class="phase" data-shade={i() % 2 ? '' : undefined} data-phase={phase.text.toLowerCase()} style={{left:`${phase.x}px`,width:`${(phases[i()+1]?.x ?? WIDTH) - phase.x}px`}}><span style={{height:`${laneEdges[0]}px`}}>{phase.text}</span></div>}</For>
         <svg class="flow-edges" width={WIDTH} height={HEIGHT} aria-hidden="true"><defs><marker id="flow-arrow" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="12" refY="8" orient="auto"><path d="M4 2 L12 8 L4 14" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></marker><marker id="flow-arrow-notify" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="12" refY="8" orient="auto"><path d="M4 2 L12 8 L4 14" fill="none" stroke="#7c3aed" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
           <For each={edges}>{(edge, i) => <g data-from={edge.from.id} data-to={edge.to.id} data-notify={notifications.has(`${edge.from.id}>${edge.to.id}`) ? '' : undefined} data-handoff={laneOf(edge.from)!==laneOf(edge.to) ? '' : undefined} data-active={current().id===edge.from.id ? '' : undefined}><path class="edge-gap" d={roundedRoute(route(edge,i()))}/><path class="edge-line" d={roundedRoute(route(edge,i()))} marker-end={notifications.has(`${edge.from.id}>${edge.to.id}`) ? "url(#flow-arrow-notify)" : "url(#flow-arrow)"}/><title>{edge.label}</title></g>}</For>
         </svg>
@@ -225,7 +239,7 @@ function Flow() {
       </DialogContent>
     </Dialog>
     <Show when={walking()}>{(start) => <Walkthrough script={supporterToVenue} world={world} node={getNode} start={start()} onExit={() => setWalking(null)} />}</Show>
-    <footer><span aria-live="polite">{current().text}</span><div><Button disabled={history().length<2} onClick={back}>Back</Button><For each={current().next}>{([label,id]) => <Button class="flow-next" onClick={() => visit(id)}>{label} →</Button>}</For><Button onClick={() => {setHistory(['scan']);setPreview(null);window.history.replaceState(null,'','#scan');center(getNode('scan'))}}>Restart</Button></div></footer>
+    <footer><Popover><PopoverTrigger class="questions-open">Open questions</PopoverTrigger><PopoverContent class="questions" side="top" align="start" sideOffset={8}><PopoverTitle class="questions-title">Open questions</PopoverTitle><ol><For each={QUESTIONS}>{(q) => <li>{q}</li>}</For></ol></PopoverContent></Popover><div><Button disabled={history().length<2} onClick={back}>Back</Button><For each={current().next}>{([label,id]) => <Button class="flow-next" onClick={() => visit(id)}>{label} →</Button>}</For><Button onClick={() => {setHistory(['scan']);setPreview(null);window.history.replaceState(null,'','#scan');center(getNode('scan'))}}>Restart</Button></div></footer>
   </div>
 }
 Object.assign(window, {__agent:createAgent()})

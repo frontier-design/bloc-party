@@ -107,9 +107,9 @@ const SEED: Wall[] = [
       c5: on("Maple Leaf Dental", "Dental", 10, 3),
       e5: { status: "removal", business: "Harbour Yoga", legal: "Harbour Yoga Ltd.", category: "Fitness", website: "harbouryoga.ca", dates: { ended: "Nov 30, 2026", remove: "Jan 1" } },
       e4: { status: "installed", business: "Corso Gelato", legal: "Corso Gelato Inc.", category: "Café", website: "corsogelato.ca", dates: { start: "Jan 1, 2027", end: "Mar 31, 2027", installed: "Dec 11, 2026" } },
-      b6: { status: "approved", business: "Bathurst Bikes", legal: "Bathurst Bikes Ltd.", category: "Bike shop", website: "bathurstbikes.ca", dates: { install: "Feb 1", length: "3 months" } },
+      b6: { status: "approved", business: "Bathurst Bikes", legal: "Bathurst Bikes Ltd.", category: "Bike shop", website: "bathurstbikes.ca", dates: { install: "Feb 1", length: "3 months", start: "Feb 1, 2027", end: "Apr 30, 2027" } },
       f5: on("Queen St Barbers", "Barber", 9, 6),
-      a4: { status: "approved", business: "Bloor Street Books", legal: "Bloor Street Books Ltd.", category: "Bookshop", website: "bloorstreetbooks.ca", dates: { install: "Jan 1", length: "3 months" } },
+      a4: { status: "approved", business: "Bloor Street Books", legal: "Bloor Street Books Ltd.", category: "Bookshop", website: "bloorstreetbooks.ca", dates: { install: "Jan 1", length: "3 months", start: "Jan 1, 2027", end: "Mar 31, 2027" } },
       b4: on("Danforth Bakery", "Bakery", 11, 3),
       d4: on("Harbour Yoga", "Fitness", 7, 6),
       b3: on("Queen St Barbers", "Barber", 12, 3),
@@ -162,7 +162,7 @@ const SEED: Wall[] = [
       a4: on("Ossington Tacos", "Restaurant", 7, 6),
       b4: on("Northside Coffee", "Café", 9, 6),
       e3: { status: "removal", business: "Harbour Yoga", legal: "Harbour Yoga Ltd.", category: "Fitness", website: "harbouryoga.ca", dates: { ended: "Dec 31, 2026", remove: "Jan 1" } },
-      f3: { status: "approved", business: "Leslieville Pets", legal: "Leslieville Pet Supply Inc.", category: "Pet shop", website: "leslievillepets.ca", dates: { install: "Jan 1", length: "1 month" } },
+      f3: { status: "approved", business: "Leslieville Pets", legal: "Leslieville Pet Supply Inc.", category: "Pet shop", website: "leslievillepets.ca", dates: { install: "Jan 1", length: "1 month", start: "Jan 1, 2027", end: "Jan 31, 2027" } },
       b1: { status: "installed", business: "Riverdale Vet", legal: "Riverdale Vet Clinic Inc.", category: "Vet", website: "riverdalevet.ca", dates: { start: "Jan 1, 2027", end: "Jun 30, 2027", installed: "Dec 12, 2026" } },
       c2: { status: "review", business: "Queen St Barbers", legal: "Queen St Barbers Inc.", category: "Barber", website: "queenstbarbers.ca", dates: { paid: "Dec 8", due: "Dec 15", length: "3 months · from Jan 1", start: "Jan 1, 2027", end: "Mar 31, 2027" } },
       h1: on("Danforth Bakery", "Bakery", 12, 1),
@@ -204,7 +204,8 @@ export const decide = (wall: Wall, code: string, decision: "Approved" | "Decline
     blocs[code] = {
       ...bloc,
       status: "approved",
-      dates: { install: "Jan 1", length: (bloc.dates?.length ?? "").split(" · ")[0] },
+      // Keeps the term it was booked for, so its timeline still shows.
+      dates: { ...bloc.dates, install: "Jan 1", length: (bloc.dates?.length ?? "").split(" · ")[0] },
     }
   else delete blocs[code]
   updateWall(wall.id, { blocs })

@@ -1,9 +1,15 @@
+import { Button } from "@ui-sdk/solid/button"
 import { For, Show } from "solid-js"
-import { deliveryDay, ordinal, overdue, short, STATUS_LABEL, todoOn, wallOf, venuesWithWalls, type BlocStatus } from "./data"
+import { downloadToPrint } from "./calendar"
+import { deliveries, deliveryDay, ordinal, overdue, short, STATUS_LABEL, todayIso, todoOn, wallOf, venuesWithWalls, type BlocStatus } from "./data"
 import { BlocDetail } from "./job"
 import { ReportPage } from "./report"
 import { columns } from "./routes"
 import { WallMap } from "./wall-map"
+
+const daysUntil = (iso: string) =>
+  Math.round((new Date(`${iso}T00:00`).getTime() - new Date(`${todayIso()}T00:00`).getTime()) / 86400000)
+const inDays = (n: number) => (n === 0 ? "Today" : n < 0 ? `${-n} day${n === -1 ? "" : "s"} ago` : `In ${n} day${n === 1 ? "" : "s"}`)
 
 // Every wall this fabricator looks after, under its venue, the most urgent first.
 export function WallsList() {
@@ -12,7 +18,10 @@ export function WallsList() {
       <h1 class="visually-hidden">Venues</h1>
       <div class="venue-cards">
       <For each={venuesWithWalls()}>
-        {(venue) => (
+        {(venue) => {
+          // Its next install day: how far off, and everything still to print for it in one go.
+          const next = () => deliveries().find((d) => d.venue === venue.name && !d.installed)
+          return (
           <section class="venue-group" aria-label={venue.name}>
             <h2 class="venue-heading">
               {venue.name} <span class="hint">Installs on the {ordinal(deliveryDay(venue.name))}</span>
@@ -42,8 +51,24 @@ export function WallsList() {
                 }}
               </For>
             </ul>
+            <Show when={next()}>
+              {(d) => (
+                <div class="venue-next">
+                  <span class="hint">{inDays(daysUntil(d().due))}</span>
+                  <Show when={d().jobs.some((j) => !j.printed)} fallback={<span class="hint">All printed</span>}>
+                    <Button class="download-button" aria-label={`Download print files for ${venue.name}`} onClick={() => downloadToPrint(d())}>
+                      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11" />
+                      </svg>
+                      Print Files
+                    </Button>
+                  </Show>
+                </div>
+              )}
+            </Show>
           </section>
-        )}
+          )
+        }}
       </For>
       </div>
     </main>

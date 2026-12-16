@@ -55,6 +55,8 @@ export function Money(props: { selected?: string }) {
           )}
         </For>
       </ul>
+      {/* Placeholder: Stripe's own dashboard goes here. */}
+      <div class="stripe-embed">Embed Stripe Dashboard</div>
     </main>
   )
 }

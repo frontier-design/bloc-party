@@ -35,3 +35,11 @@
 .corner-card .corner-close:hover { background: var(--tool); color: #fff; }
 .corner-card:not([data-state="open"]) .corner-close { display: none; }
 .corner-card:focus { outline: none; }
+
+/* The floating button: a blue rounded square with one white ring. */
+.floater.floater { position: fixed; z-index: 2147483644; top: 0; left: 0; box-sizing: border-box; width: 40px; height: 40px; padding: 0; border: 1.5px solid #0a7cd8; border-radius: 12px; background: #0a7cd8; cursor: pointer; touch-action: none; transition: left 320ms cubic-bezier(.2, .9, .3, 1.15), top 320ms cubic-bezier(.2, .9, .3, 1.15), scale 150ms; }
+.floater.floater:hover { background: #0a7cd8; }
+.floater.floater[data-dragging] { transition: scale 150ms; scale: 1.06; cursor: grabbing; }
+.floater.floater:active { scale: 0.94; }
+.floater.floater:focus-visible { outline: 2px solid #0a7cd8; outline-offset: 2px; }
+.floater.floater span { position: absolute; inset: 0; margin: auto; box-sizing: border-box; width: 26px; height: 26px; border: 1.5px solid #0a7cd8; border-radius: 50%; background: #fff; }

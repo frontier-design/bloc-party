@@ -4,6 +4,9 @@ import type { Ctx, Script } from '../walkthrough/engine'
 const booking = '/app/?venue=rogers-centre&wall=1'
 const phone = (src: string) => (c: Ctx) => c.frame('supporter', { src, device: 'phone' })
 const venue = (src: string) => (c: Ctx) => c.frame('venue', { src, device: 'desktop' })
+// Yorkville Florist printed, then open on its wall, where the install steps pick up.
+const printedYorkville = ['text^=Dec 28', 'text*=Yorkville Florist', 'text=Mark printed']
+const yorkvilleOnWall = (c: Ctx) => c.frame('fabricator', { src: '/fabricator/#/wall/galleria/a2', device: 'desktop' })
 const fabricator = async (c: Ctx, ...clicks: string[]) => {
   await c.frame('fabricator', { src: '/fabricator/#/calendar', device: 'desktop' })
   for (const target of clicks) await c.click(target)
@@ -11,7 +14,7 @@ const fabricator = async (c: Ctx, ...clicks: string[]) => {
 
 // The whole flow, as far as there are screens for it: a supporter books a bloc on their phone, the
 // venue approves it, the fabricator prints it, and it goes live on the venue's wall until its term
-// ends. Install, renewal and removal have no screens yet, so the minimap passes over them.
+// ends. Renewal and removal have no screens yet, so the minimap passes over them.
 // Each step's node is where the minimap sits while it plays.
 export const supporterToVenue: Script = {
   title: 'Book, approve, print, go live',
@@ -112,19 +115,44 @@ export const supporterToVenue: Script = {
       },
     },
     {
+      title: 'Supporter: My account',
+      node: 'account',
+      // The booking only lives in the page that paid for it, so pay again to get there directly.
+      from: async (c) => {
+        await phone(`${booking}&spot=b3&term=6m&step=review`)(c)
+        await c.click('text^=Pay $')
+        await c.click('text=Continue with Google')
+        await c.waitFor("text=You're booked!", 15000)
+        await venue('/dashboard/#/walls/entrance-a/b5')(c)
+        await c.click('text=Approve')
+      },
+      run: async (c) => {
+        // Back to the phone that paid, then home and into the account. Opened past the payment,
+        // there's no signed-in phone to go back to, so the account page loads directly.
+        const account = '/app/?step=account'
+        const has = (target: string) => c.waitFor(target, 300).then(() => true, () => false)
+        await c.frame('supporter', { src: account, device: 'phone', enter: 'left', keep: true })
+        if (await has("text=You're booked!")) await c.click('text=Done')
+        if (await has('text=Account')) await c.click('text=Account')
+        else if (!(await has('text=My account'))) await c.frame('supporter', { src: account, device: 'phone' })
+        await c.move('text=My account')
+        await c.wait(600)
+      },
+    },
+    {
       title: 'Fabricator: install calendar',
       node: 'calendar',
       from: async (c) => { await venue('/dashboard/#/walls/entrance-a/b5')(c); await c.click('text=Approve') },
       run: async (c) => {
         await c.frame('fabricator', { src: '/fabricator/#/calendar', device: 'desktop', enter: 'right' })
-        await c.click('text^=Dec 20')
+        await c.click('text^=Dec 28')
         await c.waitFor('text*=Yorkville Florist')
       },
     },
     {
       title: 'Download artwork',
       node: 'artwork',
-      from: (c) => fabricator(c, 'text^=Dec 20'),
+      from: (c) => fabricator(c, 'text^=Dec 28'),
       run: async (c) => {
         await c.click('text*=Yorkville Florist')
         // Moving, not clicking: a click would really download the file.
@@ -135,28 +163,59 @@ export const supporterToVenue: Script = {
     {
       title: 'Print',
       node: 'print',
-      from: (c) => fabricator(c, 'text^=Dec 20', 'text*=Yorkville Florist'),
+      from: (c) => fabricator(c, 'text^=Dec 28', 'text*=Yorkville Florist'),
       run: async (c) => {
         await c.click('text=Mark printed')
         await c.waitFor('text^=Printed Yorkville Florist')
         await c.wait(600)
+        // Printing moves the panel on to the next mark; open this one on its wall to install it.
+        await yorkvilleOnWall(c)
+        await c.waitFor('text=Take photo')
       },
     },
     {
       title: 'Problem at the wall',
       node: 'report',
-      from: (c) => fabricator(c, 'text^=Dec 20', 'text*=Yorkville Florist', 'text=Mark printed'),
+      from: (c) => fabricator(c, ...printedYorkville).then(() => yorkvilleOnWall(c)),
       run: async (c) => {
         await c.click('text=Report a problem')
         await c.click('text=Wrong colour for the wall')
         await c.move('text=Send report')
         await c.wait(600)
+        // Back out: the print is fine, so on to install it.
+        await c.click('[aria-label="Back"]')
+        await c.waitFor('text=Take photo')
+      },
+    },
+    {
+      title: 'Install: take a photo',
+      node: 'photo',
+      from: (c) => fabricator(c, ...printedYorkville).then(() => yorkvilleOnWall(c)),
+      run: async (c) => {
+        await c.click('text=Take photo')
+        // A click can't take a real photo, so a stand-in goes straight into the camera input.
+        await c.photo('input[type=file]')
+        await c.waitFor('text=Photo added')
+        await c.wait(600)
+      },
+    },
+    {
+      title: 'Mark installed',
+      node: 'installed',
+      from: async (c) => {
+        await fabricator(c, ...printedYorkville).then(() => yorkvilleOnWall(c))
+        await c.photo('input[type=file]')
+      },
+      run: async (c) => {
+        await c.click('text=Mark installed')
+        await c.waitFor('text^=Installed Yorkville Florist')
+        await c.wait(900)
       },
     },
     {
       title: 'Live: on the venue\'s wall',
       node: 'live-venue',
-      from: (c) => fabricator(c, 'text^=Dec 20', 'text*=Yorkville Florist', 'text=Mark printed', 'text=Report a problem'),
+      from: (c) => fabricator(c, 'text^=Dec 28'),
       run: async (c) => {
         await c.frame('venue', { src: '/dashboard/#/walls/entrance-a', device: 'desktop', enter: 'left' })
         await c.move('text=Installed')

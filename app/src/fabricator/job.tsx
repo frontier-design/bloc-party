@@ -78,11 +78,12 @@ function JobView(props: { id: string; open: Open; closes: boolean }) {
 
   // Printed opens the next mark to print on this wall, or closes; Undo puts it back.
   const print = () => {
-    const { id, business, code, wallId } = job()
+    const { id, business, code, wallId, problem } = job()
     const next = todoOn(wallId).find((j) => j.id !== id && !j.printed)
-    props.open(next?.code ?? null, false, () => updateJob(id, { printed: todayIso() }))
+    // Printing it again is what fixes a problem reported before it; Undo brings the problem back.
+    props.open(next?.code ?? null, false, () => updateJob(id, { printed: todayIso(), problem: undefined }))
     toaster(`Printed ${business} · ${code}`, {
-      action: { label: "Undo", onAction: () => updateJob(id, { printed: undefined }) },
+      action: { label: "Undo", onAction: () => updateJob(id, { printed: undefined, problem }) },
     })
   }
 
