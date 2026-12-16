@@ -2,9 +2,9 @@ import { Button } from "@ui-sdk/solid/button"
 import { Field, FieldLabel } from "@ui-sdk/solid/field"
 import { Input } from "@ui-sdk/solid/input"
 import type { JSX } from "@solidjs/web"
-import { createSignal, Match, Show, Switch } from "solid-js"
+import { createSignal, For, Match, Show, Switch } from "solid-js"
 import { AFFILIATIONS, blocAt, blocCount, COLOURS, PATTERNS, STATUS_LABEL, today, updateWall, type Wall } from "./data"
-import { ChoiceField, Lock, Rows, Swatch, TextField, Timeline } from "./fields"
+import { BrickDiagram, ChoiceField, Lock, Rows, Swatch, TextField, Timeline } from "./fields"
 import { createWallForm, patchOf } from "./form"
 import { foldOpen, panelIn } from "./motion"
 import { Review } from "./review"
@@ -82,6 +82,8 @@ export function BlocDetail(props: { wall: Wall; code: string; onClose: () => voi
 
 // ---------- Wall settings ----------
 
+const PRICE_TERMS = [["1 month", "1"], ["3 months", "3"], ["6 months", "6"]] as const
+
 // Always shown, read-only. Live walls are locked: a password unlocks editing and saving locks again.
 // Draft walls don't lock until they're published, so Edit needs no password.
 export function WallSettings(props: { wall: Wall }) {
@@ -103,35 +105,6 @@ export function WallSettings(props: { wall: Wall }) {
 
   return (
     <Panel title="Wall settings">
-      <div class="lock-row">
-        <Lock open={draft() || mode() === "edit"} />
-        <strong>{mode() === "edit" ? "Editing" : draft() ? "Locks when published" : "Locked"}</strong>
-        <Show when={mode() === "locked"}>
-          <Button class="lock-action" onClick={() => (draft() ? edit() : setMode("unlock"))}>
-            {draft() ? "Edit" : "Unlock"}
-          </Button>
-        </Show>
-      </div>
-      <Show when={mode() === "unlock"}>
-        <form
-          class="unlock"
-          ref={foldOpen}
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (password()) edit()
-          }}
-        >
-          <Field class="field">
-            <FieldLabel>Password</FieldLabel>
-            <div class="unlock-row">
-              <Input class="text-input" type="password" ref={(el: HTMLInputElement) => queueMicrotask(() => el.focus())} value={password()} onValueChange={setPassword} />
-              <Button type="submit" class="strong" data-primary="">
-                Unlock
-              </Button>
-            </div>
-          </Field>
-        </form>
-      </Show>
       <Show
         when={mode() === "edit"}
         fallback={
@@ -158,24 +131,55 @@ export function WallSettings(props: { wall: Wall }) {
                 pairs={[
                   ["Rows", String(props.wall.rows)],
                   ["Bricks per row", String(props.wall.perRow)],
-                  ["Brick size", `${props.wall.brickWidth} × ${props.wall.brickHeight} cm`],
-                  ["Pattern", props.wall.pattern],
                 ]}
               />
+              <BrickDiagram width={props.wall.brickWidth} height={props.wall.brickHeight} pattern={props.wall.pattern} />
             </Section>
             <Section>
-              <Rows
-                pairs={[
-                  ["1 month", `$${props.wall.prices["1"]}`],
-                  ["3 months", `$${props.wall.prices["3"]}`],
-                  ["6 months", `$${props.wall.prices["6"]}`],
-                ]}
-              />
+              <div class="stats">
+                <For each={PRICE_TERMS}>
+                  {([label, key]) => (
+                    <div class="stat">
+                      <span class="hint">{label}</span>
+                      <span class="stat-value">${props.wall.prices[key]}</span>
+                    </div>
+                  )}
+                </For>
+              </div>
             </Section>
             <Section>
               <Rows pairs={[["Blocs on this wall", String(blocCount(props.wall))]]} />
             </Section>
             <p class="hint">Last edited by {props.wall.edited}</p>
+            <Show when={mode() === "locked"}>
+              <Button
+                class="lock-button"
+                aria-label={draft() ? "Edit wall settings" : "Unlock wall settings"}
+                onClick={() => (draft() ? edit() : setMode("unlock"))}
+              >
+                <Lock open={draft()} />
+              </Button>
+            </Show>
+            <Show when={mode() === "unlock"}>
+              <form
+                class="unlock"
+                ref={foldOpen}
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  if (password()) edit()
+                }}
+              >
+                <Field class="field">
+                  <FieldLabel>Password</FieldLabel>
+                  <div class="unlock-row">
+                    <Input class="text-input" type="password" ref={(el: HTMLInputElement) => queueMicrotask(() => el.focus())} value={password()} onValueChange={setPassword} />
+                    <Button type="submit" class="strong" data-primary="">
+                      Unlock
+                    </Button>
+                  </div>
+                </Field>
+              </form>
+            </Show>
           </>
         }
       >
