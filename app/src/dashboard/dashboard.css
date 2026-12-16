@@ -211,33 +211,22 @@ button.select-trigger:hover { background: #fff; color: #000; }
 .todo-go { margin-left: auto; font-size: 18px; }
 
 .home-grid { flex: 1; display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 24px; align-items: stretch; }
-.home-side { align-self: start; }
 .home-side { display: flex; flex-direction: column; gap: 24px; }
+.home-side > .home-section { flex: 1; }
 .home-section { display: flex; flex-direction: column; gap: 14px; border: 1px solid; padding: 16px 20px; }
 .home-section > header { display: flex; align-items: baseline; gap: 12px; }
 
-.wall-rows, .rule-rows { list-style: none; padding: 0; display: flex; flex-direction: column; }
-.wall-rows > li + li, .rule-rows li + li { border-top: 1px solid #ddd; }
+.wall-rows { list-style: none; padding: 0; display: flex; flex-direction: column; }
+.wall-rows > li + li { border-top: 1px solid #ddd; }
 .wall-rows > li > a { display: grid; grid-template-columns: minmax(0, 1fr) 260px; align-items: center; gap: 24px; padding: 14px 0; text-decoration: none; }
 .wall-rows > li > a:hover .strong { text-decoration: underline; }
 .wall-row-name, .wall-row-meter { display: flex; flex-direction: column; gap: 4px; }
 .wall-row-meter .pill { align-self: flex-start; }
 .meter { display: flex; height: 10px; border: 1px solid; background: #fff; }
-.meter-on, .key-on { background: #000; }
-.meter-booked, .key-booked { background: repeating-linear-gradient(135deg, #000 0 1px, #fff 1px 4px); }
-.meter-key { margin-top: auto; display: flex; align-items: center; gap: 6px; }
-.meter-key span { display: inline-block; width: 10px; height: 10px; border: 1px solid #000; }
-.meter-key span:not(:first-child) { margin-left: 10px; }
+.meter-on { background: #000; }
 
-.payout { display: flex; flex-direction: column; gap: 2px; }
 .payout-value { font-size: 32px; font-weight: 800; letter-spacing: -0.01em; }
-.home-figures { display: flex; flex-direction: column; border-top: 1px solid #ddd; }
-.home-figures div { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0; border-bottom: 1px solid #ddd; }
-.home-figures div:last-child { border-bottom: 0; padding-bottom: 0; }
-.home-figures dt { font-size: 13px; }
 
-.rule-rows li { display: grid; grid-template-columns: 1fr auto 76px; align-items: center; gap: 12px; padding: 9px 0; font-size: 14px; }
-.rule-rows .pill { justify-self: end; }
 
 /* Rules */
 .rules-side .panel { border-top: 0; padding-top: 0; }

@@ -1,12 +1,9 @@
 import { For, Show } from "solid-js"
 import { deliveries, short, todayIso } from "../fabricator/data"
 import { findWall, totals, walls, type Wall } from "./data"
-import { MONEY } from "./money"
-import { rules, taken } from "./rules"
 
-// Home answers "what needs me?" first, then how the walls are doing, then money and rules at a glance.
+// Home answers "what needs me?" first, then how the walls are doing, then the next delivery.
 
-const size = (w: Wall) => w.rows * w.perRow
 const live = () => walls().filter((w) => w.state === "live")
 const SHOWN = 3
 
@@ -86,8 +83,6 @@ export function Home() {
           <ul class="wall-rows">
             <For each={walls()}>
               {(w) => {
-                const t = () => totals(w)
-                const pct = (n: number) => `${(n / size(w)) * 100}%`
                 return (
                   <li>
                     <a href={`#/walls/${w.id}`}>
@@ -95,22 +90,9 @@ export function Home() {
                         <span class="strong">{w.name}</span>
                         <span class="hint">{w.location}</span>
                       </span>
-                      <Show
-                        when={w.state === "live"}
-                        fallback={
-                          <span class="wall-row-meter">
-                            <span class="pill">Draft</span>
-                          </span>
-                        }
-                      >
+                      <Show when={w.state !== "live"}>
                         <span class="wall-row-meter">
-                          <span class="meter" role="img" aria-label={`${t().installed + t().removal} of ${size(w)} on the wall`}>
-                            <span class="meter-on" style={{ width: pct(t().installed + t().removal) }} />
-                            <span class="meter-booked" style={{ width: pct(t().approved + t().review) }} />
-                          </span>
-                          <span class="hint">
-                            {t().installed + t().removal} of {size(w)} on the wall
-                          </span>
+                          <span class="pill">Draft</span>
                         </span>
                       </Show>
                     </a>
@@ -120,63 +102,10 @@ export function Home() {
               }}
             </For>
           </ul>
-          <p class="meter-key hint">
-            <span class="key-on" /> On the wall <span class="key-booked" /> Booked <span class="key-open" /> Open
-          </p>
         </section>
 
         <div class="home-side">
           <Installs />
-
-          <section class="home-section">
-            <header>
-              <h2 class="home-heading">Money</h2>
-              <a class="home-more" href="#/money">
-                Statements →
-              </a>
-            </header>
-            <div class="payout">
-              <span class="hint">{MONEY[0].label}</span>
-              <span class="payout-value">{MONEY[0].value}</span>
-            </div>
-            <dl class="home-figures">
-              <For each={MONEY.slice(1)}>
-                {(s) => (
-                  <div>
-                    <dt class="hint">{s.label}</dt>
-                    <dd class="strong">{s.value}</dd>
-                  </div>
-                )}
-              </For>
-            </dl>
-          </section>
-
-          <section class="home-section">
-            <header>
-              <h2 class="home-heading">Rules</h2>
-              <a class="home-more" href="#/rules">
-                Edit →
-              </a>
-            </header>
-            <ul class="rule-rows">
-              <For each={rules()}>
-                {(r) => {
-                  const full = () => r.kind === "Capped" && taken(r.category) >= Number(r.cap)
-                  return (
-                    <li>
-                      <span>{r.category}</span>
-                      <span class={full() ? "strong" : "hint"}>
-                        {r.kind === "Capped" ? `${taken(r.category)} of ${r.cap}${full() ? " · full" : ""}` : ""}
-                      </span>
-                      <span class="pill" data-kind={r.kind}>
-                        {r.kind}
-                      </span>
-                    </li>
-                  )
-                }}
-              </For>
-            </ul>
-          </section>
         </div>
       </div>
     </main>
