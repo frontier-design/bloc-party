@@ -54,6 +54,30 @@ const towardEnd = (node: FlowNode) => {
   const pick = (main.length ? main : reach).sort((a, b) => stepsToEnd(b.id, new Set([node.id])) - stepsToEnd(a.id, new Set([node.id])))[0]
   return pick ?? outOf(node.id)[0]
 }
+// ← mirrors →: back along the steps that lead here, toward the start.
+const START = 'scan'
+const into = (id: string) => edges.filter((e) => e.to.id === id).map((e) => e.from)
+function stepsToStart(id: string, seen: Set<string> = new Set()): number {
+  if (id === START) return 0
+  if (seen.has(id)) return -1
+  const prev = into(id).map((n) => stepsToStart(n.id, new Set([...seen, id]))).filter((n) => n >= 0)
+  return prev.length ? 1 + Math.max(...prev) : -1
+}
+const towardStart = (node: FlowNode) => {
+  const reach = into(node.id).filter((n) => stepsToStart(n.id, new Set([node.id])) >= 0)
+  const main = reach.filter((n) => !n.alternate)
+  const pick = (main.length ? main : reach).sort((a, b) => stepsToStart(b.id, new Set([node.id])) - stepsToStart(a.id, new Set([node.id])))[0]
+  return pick ?? into(node.id)[0]
+}
+// ↑ and ↓ take the step drawn above or below, the nearest first: a way on if there is one,
+// else the way here (so the keys run back up a column as well as down it).
+const vertically = (node: FlowNode, dir: 1 | -1) => {
+  const nearest = (list: FlowNode[]) =>
+    list
+      .filter((n) => (n.y - node.y) * dir > 0)
+      .sort((a, b) => Math.abs(a.y - node.y) - Math.abs(b.y - node.y) || Math.abs(a.x - node.x) - Math.abs(b.x - node.x))[0]
+  return nearest(outOf(node.id)) ?? nearest(into(node.id))
+}
 const side = (a: FlowNode, b: FlowNode) => {
   const dx = Math.abs(b.x - a.x), dy = Math.abs(b.y - a.y)
   return dx > 0 && (dy === 0 || dx >= 206 && (dx > dy || dy < 110)) ? b.x > a.x ? 'right' : 'left' : b.y > a.y ? 'bottom' : 'top'
@@ -150,16 +174,18 @@ function Flow() {
   const maxZoom = () => Math.min(.85, Math.floor(board.clientHeight / HEIGHT * 100) / 100)
   const fitHeight = () => setZoom(maxZoom())
   requestAnimationFrame(() => { fitHeight(); new ResizeObserver(fitHeight).observe(board); requestAnimationFrame(() => center(current())) })
-  // ← and → step back and along the path to the end; the walkthrough and an open page keep their own keys.
+  // → heads along the path to the end and ← back toward the start; ↑ and ↓ take a branch above or below.
+  // The walkthrough and an open page keep their own keys.
   const keys = (e: KeyboardEvent) => {
     if (walking() || frameOpen() || wireframes() || e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest('input, textarea, select')) return
     if (e.key === 'ArrowRight') { const to = towardEnd(current()); if (to) { e.preventDefault(); visit(to.id) } }
-    if (e.key === 'ArrowLeft' && history().length > 1) { e.preventDefault(); back() }
+    if (e.key === 'ArrowLeft') { const to = towardStart(current()); if (to) { e.preventDefault(); visit(to.id) } }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { const to = vertically(current(), e.key === 'ArrowDown' ? 1 : -1); if (to) { e.preventDefault(); visit(to.id) } }
   }
   addEventListener('keydown', keys)
   onCleanup(() => removeEventListener('keydown', keys))
   return <div class="flow-app">
-    <div class="flow-tools"><Button aria-label="Zoom out" onClick={() => scale(Math.max(.15, zoom() - .15))}>−</Button><span>{Math.round(zoom()*100)}%</span><Button aria-label="Zoom in" onClick={() => scale(Math.min(maxZoom(), zoom() + .15))}>+</Button><Button onClick={() => center(current())}>Locate current</Button><Button onClick={() => scale(Math.min(board.clientWidth / WIDTH, board.clientHeight / HEIGHT))}>Fit all</Button><Button class="wireframes-open" onClick={() => setWireframes(true)}>View Wireframes</Button><Button class="walkthrough-open" onClick={() => setWalking(current().id)}>Walkthrough</Button></div>
+    <div class="flow-tools"><Button aria-label="Zoom out" onClick={() => scale(Math.max(.15, zoom() - .15))}>−</Button><span>{Math.round(zoom()*100)}%</span><Button aria-label="Zoom in" onClick={() => scale(Math.min(maxZoom(), zoom() + .15))}>+</Button><Button onClick={() => scale(Math.min(board.clientWidth / WIDTH, board.clientHeight / HEIGHT))}>Fit all</Button><Button class="wireframes-open" onClick={() => setWireframes(true)}>View Wireframes</Button><Button class="walkthrough-open" onClick={() => setWalking(current().id)}>Walkthrough</Button></div>
     <div class="flow-board" ref={board} tabindex="0" aria-label="End-to-end swimlane flowchart"
       onPointerDown={(e) => { if ((e.target as HTMLElement).closest('button, a')) return; drag = {x:e.clientX,y:e.clientY,left:board.scrollLeft,top:board.scrollTop};board.setPointerCapture(e.pointerId) }}
       onPointerMove={(e) => { if(drag) { board.scrollLeft=drag.left+drag.x-e.clientX;board.scrollTop=drag.top+drag.y-e.clientY } }} onPointerUp={() => {drag=undefined}} onPointerCancel={() => {drag=undefined}}>

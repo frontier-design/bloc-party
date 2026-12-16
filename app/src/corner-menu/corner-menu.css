@@ -1,16 +1,16 @@
 /* Prototype tooling, in the flow's blue. */
 .corner-card { --tool: #0a7cd8; position: fixed; z-index: 2147483646; top: 0; left: 0; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; width: min(420px, 90vw); padding: 24px; border: 1px solid var(--tool); background: #fff; color: var(--tool); font: 14px Arial, sans-serif; transition: left 380ms cubic-bezier(.2, .8, .2, 1), top 380ms cubic-bezier(.2, .8, .2, 1), translate 380ms cubic-bezier(.2, .8, .2, 1), opacity 200ms; }
-.corner-card[data-corner="right"] { left: 100%; }
+/* Which corner it comes from: where it sits, and which way is out of sight (x, y as -1 or 0). */
+.corner-card { --out-x: -100%; --out-y: -100%; --in-x: 1; --in-y: 1; }
+.corner-card[data-corner$="right"] { left: 100%; --out-x: 0%; --in-x: -1; }
+.corner-card[data-corner^="bottom"] { top: 100%; --out-y: 0%; --in-y: -1; }
 
 /* Tucked away past the corner. */
-.corner-card[data-state="hidden"] { translate: -100% -100%; opacity: 0; pointer-events: none; }
-.corner-card[data-corner="right"][data-state="hidden"] { translate: 0 -100%; }
+.corner-card[data-state="hidden"] { translate: var(--out-x) var(--out-y); opacity: 0; pointer-events: none; }
 
 /* Sneaking out: just its corner shows. */
-.corner-card[data-state="peek"] { translate: calc(-100% + 46px) calc(-100% + 34px); cursor: pointer; }
-.corner-card[data-corner="right"][data-state="peek"] { translate: -46px calc(-100% + 34px); }
-.corner-card[data-state="peek"]:hover { translate: calc(-100% + 58px) calc(-100% + 44px); }
-.corner-card[data-corner="right"][data-state="peek"]:hover { translate: -58px calc(-100% + 44px); }
+.corner-card[data-state="peek"] { translate: calc(var(--out-x) + var(--in-x) * 46px) calc(var(--out-y) + var(--in-y) * 34px); cursor: pointer; }
+.corner-card[data-state="peek"]:hover { translate: calc(var(--out-x) + var(--in-x) * 58px) calc(var(--out-y) + var(--in-y) * 44px); }
 .corner-card[data-state="peek"] a { pointer-events: none; }
 
 /* Grown into the menu, in the middle. */
@@ -26,8 +26,9 @@
 
 /* The hot corners. */
 .corner-zone { position: fixed; z-index: 2147483647; top: 0; width: 8px; height: 8px; }
-.corner-zone[data-corner="left"] { left: 0; }
-.corner-zone[data-corner="right"] { right: 0; }
+.corner-zone[data-corner$="left"] { left: 0; }
+.corner-zone[data-corner$="right"] { right: 0; }
+.corner-zone[data-corner^="bottom"] { top: auto; bottom: 0; }
 
 /* The same corner × as the flow's modal, once open. */
 .corner-card .corner-close { position: absolute; top: -13px; right: -13px; width: 26px; height: 26px; padding: 0; border: 1px solid var(--tool); background: #fff; color: var(--tool); font: 16px Arial, sans-serif; cursor: pointer; }

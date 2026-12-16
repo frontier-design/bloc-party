@@ -1,18 +1,18 @@
 import "./corner-menu.css"
 
-// A way between the prototype's pages, out of sight: hover a top corner and a card sneaks out;
+// A way between the prototype's pages, out of sight: hover any corner and a card sneaks out;
 // click it and it grows into a menu of the three surfaces and the flow.
 // Not inside the flow's page previews or walkthrough, which are framed.
 
 const ROUTES = [
+  { name: "Home (flow)", path: "flow/" },
   { name: "Supporter", path: "app/" },
   { name: "Venue", path: "dashboard/" },
   { name: "Fabricator", path: "fabricator/" },
-  { name: "Home (flow)", path: "flow/" },
 ]
 
 type State = "hidden" | "peek" | "open"
-type Corner = "left" | "right"
+type Corner = "top-left" | "top-right" | "bottom-left" | "bottom-right"
 
 export function cornerMenu() {
   if (window.top !== window || !matchMedia("(hover: hover)").matches) return
@@ -37,7 +37,7 @@ export function cornerMenu() {
     card.append(a)
   }
 
-  const zones = (["left", "right"] as Corner[]).map((corner) => {
+  const zones = (["top-left", "top-right", "bottom-left", "bottom-right"] as Corner[]).map((corner) => {
     const zone = document.createElement("div")
     zone.className = "corner-zone"
     zone.dataset.corner = corner
@@ -51,7 +51,14 @@ export function cornerMenu() {
   let hide = 0
   const set = (state: State, corner?: Corner) => {
     clearTimeout(hide)
-    if (corner) card.dataset.corner = corner
+    // A different corner: jump there out of sight first, rather than slide across the screen.
+    if (corner && corner !== card.dataset.corner && card.dataset.state !== "open") {
+      card.style.transition = "none"
+      card.dataset.corner = corner
+      card.dataset.state = "hidden"
+      void card.offsetWidth
+      card.style.transition = ""
+    }
     card.dataset.state = state
     backdrop.dataset.state = state
     for (const a of card.querySelectorAll("a")) a.tabIndex = state === "open" ? 0 : -1
@@ -80,6 +87,6 @@ export function cornerMenu() {
   card.querySelector(".corner-close")!.addEventListener("click", close)
   addEventListener("keydown", (e) => e.key === "Escape" && card.dataset.state === "open" && close())
 
-  set("hidden", "left")
+  set("hidden", "top-left")
   document.body.append(backdrop, card, ...zones)
 }
