@@ -1,3 +1,4 @@
+import { cornerMenu } from "./corner-menu/corner-menu"
 import { render } from "@solidjs/web"
 import { createAgent } from "@ui-sdk/solid/agent"
 import { App } from "./app"
@@ -8,3 +9,4 @@ if (import.meta.env.DEV) {
 }
 
 render(() => <App />, document.getElementById("root")!)
+cornerMenu()

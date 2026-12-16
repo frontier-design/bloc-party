@@ -84,6 +84,8 @@ a.brick:hover { background-color: #f2f2f2; }
 
 .button { display: block; border: 1px solid; padding: 12px; text-align: center; font-size: 14px; text-decoration: none; }
 .button:hover { background: #000; color: #fff; }
+.button.dark { border-color: #000; background: #000; color: #fff; }
+.button.dark:hover { background: #333; }
 
 /* What's left to do sits at the bottom of the screen, under your thumb. */
 .job-bar { position: sticky; bottom: -34px; z-index: 2; display: flex; flex-direction: column; gap: 12px; margin: auto -16px -34px; border-top: 1px solid; padding: 12px 16px 34px; background: #fff; }

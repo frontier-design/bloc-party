@@ -120,13 +120,9 @@ function JobView(props: { id: string; open: Open; closes: boolean }) {
         </div>
       </dl>
 
-      <a class="button" href={artwork(job())} download={artworkName(job())}>
+      <a class="button dark" href={artwork(job())} download={artworkName(job())}>
         Download artwork
       </a>
-
-      <Button class="report-button" onClick={() => props.open(job().code, true)}>
-        Report a problem
-      </Button>
 
       {/* The camera opens straight away on a phone; on a computer it's a file picker. */}
       <input ref={camera} class="visually-hidden" type="file" accept="image/*" capture="environment" tabindex="-1" onChange={take} />
@@ -171,6 +167,9 @@ function JobView(props: { id: string; open: Open; closes: boolean }) {
             </>
           )}
         </Show>
+        <Button class="report-button" onClick={() => props.open(job().code, true)}>
+          Report a problem
+        </Button>
       </div>
     </section>
   )

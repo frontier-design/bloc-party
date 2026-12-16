@@ -33,6 +33,13 @@ const edges = [
 // The arrow keys follow one path to the end of the main flow. At a choice, → takes the branch that
 // still reaches it, off the alternate (decline, problem) branches when it can, by the longest way so
 // the whole flow gets seen. Dead ends fall back to their first way out.
+// The prototype's three surfaces, from the flow's View Wireframes.
+const WIREFRAMES = [
+  { name: 'Supporter', path: 'app/' },
+  { name: 'Venue', path: 'dashboard/' },
+  { name: 'Fabricator', path: 'fabricator/' },
+]
+
 const END = 'renewed'
 const outOf = (id: string) => edges.filter((e) => e.from.id === id).map((e) => e.to)
 function stepsToEnd(id: string, seen: Set<string> = new Set()): number {
@@ -133,6 +140,7 @@ function Flow() {
   let board!: HTMLDivElement, world!: HTMLDivElement
   // The step the walkthrough opens on, or null while it's closed.
   const [walking, setWalking] = createSignal<string | null>(null)
+  const [wireframes, setWireframes] = createSignal(false)
   const center = (node: FlowNode, scale = zoom()) => board.scrollTo({ left: node.x * scale - board.clientWidth / 2, top: node.y * scale - board.clientHeight / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
   const visit = (id: string) => { setHistory((h) => [...h, id]); setPreview(getNode(id)); window.history.replaceState(null, '', `#${id}`); center(getNode(id)) }
   const scale = (n: number) => { setZoom(n); requestAnimationFrame(() => center(current(), n)) }
@@ -144,14 +152,14 @@ function Flow() {
   requestAnimationFrame(() => { fitHeight(); new ResizeObserver(fitHeight).observe(board); requestAnimationFrame(() => center(current())) })
   // ← and → step back and along the path to the end; the walkthrough and an open page keep their own keys.
   const keys = (e: KeyboardEvent) => {
-    if (walking() || frameOpen() || e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest('input, textarea, select')) return
+    if (walking() || frameOpen() || wireframes() || e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest('input, textarea, select')) return
     if (e.key === 'ArrowRight') { const to = towardEnd(current()); if (to) { e.preventDefault(); visit(to.id) } }
     if (e.key === 'ArrowLeft' && history().length > 1) { e.preventDefault(); back() }
   }
   addEventListener('keydown', keys)
   onCleanup(() => removeEventListener('keydown', keys))
   return <div class="flow-app">
-    <div class="flow-tools"><Button aria-label="Zoom out" onClick={() => scale(Math.max(.15, zoom() - .15))}>−</Button><span>{Math.round(zoom()*100)}%</span><Button aria-label="Zoom in" onClick={() => scale(Math.min(maxZoom(), zoom() + .15))}>+</Button><Button onClick={() => center(current())}>Locate current</Button><Button onClick={() => scale(Math.min(board.clientWidth / WIDTH, board.clientHeight / HEIGHT))}>Fit all</Button><Button class="walkthrough-open" onClick={() => setWalking(current().id)}>Walkthrough</Button></div>
+    <div class="flow-tools"><Button aria-label="Zoom out" onClick={() => scale(Math.max(.15, zoom() - .15))}>−</Button><span>{Math.round(zoom()*100)}%</span><Button aria-label="Zoom in" onClick={() => scale(Math.min(maxZoom(), zoom() + .15))}>+</Button><Button onClick={() => center(current())}>Locate current</Button><Button onClick={() => scale(Math.min(board.clientWidth / WIDTH, board.clientHeight / HEIGHT))}>Fit all</Button><Button class="wireframes-open" onClick={() => setWireframes(true)}>View Wireframes</Button><Button class="walkthrough-open" onClick={() => setWalking(current().id)}>Walkthrough</Button></div>
     <div class="flow-board" ref={board} tabindex="0" aria-label="End-to-end swimlane flowchart"
       onPointerDown={(e) => { if ((e.target as HTMLElement).closest('button, a')) return; drag = {x:e.clientX,y:e.clientY,left:board.scrollLeft,top:board.scrollTop};board.setPointerCapture(e.pointerId) }}
       onPointerMove={(e) => { if(drag) { board.scrollLeft=drag.left+drag.x-e.clientX;board.scrollTop=drag.top+drag.y-e.clientY } }} onPointerUp={() => {drag=undefined}} onPointerCancel={() => {drag=undefined}}>
@@ -177,6 +185,17 @@ function Flow() {
         {/* A plain browser window: dots and close. */}
         <DialogTitle class="visually-hidden">{framed().title}</DialogTitle><DialogClose class="page-close" aria-label="Close page">×</DialogClose>
         <iframe src={framed().href} title={framed().title} />
+      </DialogContent>
+    </Dialog>
+    {/* The three surfaces, each opened at its own page. */}
+    <Dialog open={wireframes()} onOpenChange={setWireframes}>
+      <DialogBackdrop class="page-backdrop" />
+      <DialogContent class="wireframes">
+        <DialogTitle class="wireframes-title">Wireframes</DialogTitle>
+        <DialogClose class="page-close" aria-label="Close">×</DialogClose>
+        <nav class="wireframes-list">
+          <For each={WIREFRAMES}>{(w) => <a href={import.meta.env.BASE_URL + w.path}>{w.name}</a>}</For>
+        </nav>
       </DialogContent>
     </Dialog>
     <Show when={walking()}>{(start) => <Walkthrough script={supporterToVenue} world={world} node={getNode} start={start()} onExit={() => setWalking(null)} />}</Show>

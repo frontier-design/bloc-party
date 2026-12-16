@@ -8,6 +8,8 @@ a { color: inherit; }
 .flow-app { height: 100dvh; display: flex; flex-direction: column; }
 .flow-tools { position: relative; z-index: 3; padding: 12px 16px; border-bottom: 1px solid #000; display: flex; align-items: center; gap: 8px; background: #fff; font-size: 12px; }
 .flow-tools > span { min-width: 32px; text-align: center; }
+/* View Wireframes sits in the middle of the bar; Walkthrough at its right end. */
+.wireframes-open { position: absolute; left: 50%; translate: -50% 0; }
 .walkthrough-open { margin-left: auto; font-weight: bold; }
 .flow-board { flex: 1; min-height: 0; overflow: auto hidden; cursor: grab; touch-action: none; }
 .flow-board:active { cursor: grabbing; }
@@ -91,3 +93,13 @@ footer > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .page-overlay button { color: var(--tool); }
 ::-webkit-scrollbar-thumb { background-color: var(--tool); }
 @supports not selector(::-webkit-scrollbar) { * { scrollbar-color: var(--tool) transparent; } }
+
+/* View Wireframes: a small box of the three surfaces. */
+.wireframes { position: fixed; z-index: 11; top: 50%; left: 50%; translate: -50% -50%; width: min(420px, 90vw); box-sizing: border-box; padding: 24px; border: 1px solid var(--tool); background: #fff; color: var(--tool); transition: opacity 200ms; }
+.wireframes[data-starting-style], .wireframes[data-ending-style] { opacity: 0; }
+.wireframes-title { margin: 0 0 16px; font-size: 18px; }
+.wireframes-list { display: flex; flex-direction: column; gap: 8px; }
+.wireframes-list a { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--tool); padding: 12px 14px; color: var(--tool); text-decoration: none; }
+.wireframes-list a:hover { background: var(--tool); color: #fff; }
+.wireframes .page-close { border-color: var(--tool); color: var(--tool); }
+.wireframes :focus-visible { outline-color: var(--tool); }
