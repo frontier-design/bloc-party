@@ -211,7 +211,7 @@ button.add-photo:hover { background: #f2f2f2; color: #000; }
 .batch-calendar h2 { margin: 0; font-size: 18px; }
 .batch-calendar h3 { margin: 0; font-size: 15px; }
 .calendar-layout { display: grid; gap: 24px; }
-.calendar-toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+.calendar-toolbar { display: flex; align-items: center; gap: 8px; }
 .calendar-toolbar [data-slot="calendar-heading"] { flex: 1; display: flex; align-items: center; min-height: 38px; box-sizing: border-box; border: 1px solid; padding: 0 12px; font-weight: bold; font-size: 16px; }
 .calendar-toolbar button { min-width: 36px; min-height: 38px; padding: 6px 10px; }
 .deadline-calendar table { width: 100%; border-collapse: collapse; table-layout: fixed; }
@@ -226,7 +226,10 @@ button.add-photo:hover { background: #f2f2f2; color: #000; }
 .delivery-chip[data-status="Overdue"] { background: #000; color: #fff; }
 .delivery-chip[data-status="Installed"] { border-color: #bbb; color: #777; text-decoration: line-through; }
 .chip-venue { display: none; font-weight: normal; }
-.calendar-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: -14px 0 0; padding: 0; list-style: none; }
+/* The month controls above; the grid and its key in a box, like the panel beside it. */
+.deadline-calendar { display: flex; flex-direction: column; gap: 14px; }
+.calendar-box { display: flex; flex-direction: column; gap: 14px; border: 1px solid; padding: 12px; }
+.calendar-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; }
 .calendar-key li { display: flex; align-items: center; gap: 6px; }
 .calendar-key .delivery-chip { margin: 0; }
 .month-agenda { display: flex; flex-direction: column; gap: 14px; }
@@ -241,6 +244,7 @@ button.add-photo:hover { background: #f2f2f2; color: #000; }
 .job-list a[data-done] .job-name { color: #777; font-weight: normal; }
 .delivery-rows { display: flex; flex-direction: column; gap: 8px; list-style: none; margin: 0; padding: 0; }
 .batch-row { display: flex; align-items: center; width: 100%; gap: 12px; border: 0; border-top: 1px solid #bbb; padding: 12px 8px; text-align: left; background: #fff; color: #000; }
+.delivery-rows .batch-row { padding: 18px 12px; }
 .delivery-rows .batch-row:hover { background: #f7f7f7; color: #000; }
 .delivery-rows li[data-day] .batch-row { background: #f2f2f2; color: #000; }
 .batch-row[aria-expanded="true"] .job-name { font-weight: bold; }
@@ -256,4 +260,19 @@ button.add-photo:hover { background: #f2f2f2; color: #000; }
   .chip-venue { display: inline; }
   /* As tall as the calendar beside it, top to bottom edge; a long list scrolls inside. */
   .calendar-side { grid-column: 2; grid-row: 1; contain: size; box-sizing: border-box; overflow-y: auto; }
+  /* The calendar and the panel run to the bottom of the window; the weeks share the height. */
+  .page.batch-calendar { flex: none; height: calc(100vh - 64px); box-sizing: border-box; }
+  .calendar-layout { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .calendar-main, .deadline-calendar, .calendar-box { min-height: 0; }
+  .calendar-main { display: flex; flex-direction: column; height: 100%; }
+  .calendar-box { flex: 1; padding: 16px 24px; }
+  .deadline-calendar { flex: 1; }
+  .deadline-calendar table { flex: 1; height: 100%; }
+  .deadline-calendar [data-slot="calendar-day"] { height: 60px; }
+  .deadline-calendar thead tr { height: 32px; }
+  .calendar-side { grid-row: 1; }
 }
+/* A Bloc opened in the calendar's panel: a plain link back to the list. */
+.calendar-side > button.back-link { border: 0; padding: 0; background: none; color: #000; cursor: pointer; }
+.calendar-side > button.back-link:hover { background: none; color: #000; text-decoration: underline; }
+.calendar-side .job-bar { margin-inline: -24px; padding-inline: 24px; }

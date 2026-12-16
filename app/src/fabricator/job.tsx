@@ -5,33 +5,47 @@ import { go, toaster } from "./routes"
 import { artworkName, artworkSvg } from "./artwork"
 import { $, RATE } from "./pay"
 
+// Where a Bloc goes next: another brick on its wall, its report, or closed (null).
+// `change` runs mid-transition, so what's shown updates in step.
+export type Open = (code: string | null, report?: boolean, change?: () => void) => void
+
+// Beside its wall, moving means a new route.
+export const openOnWall =
+  (wallId: string): Open =>
+  (code, report, change) =>
+    go(code ? `#/wall/${wallId}/${code}${report ? "/report" : ""}` : `#/wall/${wallId}`, change)
+
 // A clicked brick, beside the wall: the mark to print and install, or the one on the wall.
-export function BlocDetail(props: { wall: FabWall; code: string }) {
+// Elsewhere (the calendar's panel) it's given its own way to move and its own way back, so no ×.
+export function BlocDetail(props: { wall: FabWall; code: string; open?: Open }) {
   const bloc = () => blocAt(props.wall, props.code)
+  const open = () => props.open ?? openOnWall(props.wall.id)
   return (
     // Keyed on the job, so a new one starts fresh (no photo carried over) but an edit to it doesn't.
-    <Show when={bloc().job && !bloc().job!.installed ? bloc().job!.id : undefined} keyed fallback={<Installed wall={props.wall} code={props.code} bloc={bloc()} />}>
-      {(id) => <JobView id={id} />}
+    <Show when={bloc().job && !bloc().job!.installed ? bloc().job!.id : undefined} keyed fallback={<Installed wall={props.wall} code={props.code} bloc={bloc()} closes={!props.open} />}>
+      {(id) => <JobView id={id} open={open()} closes={!props.open} />}
     </Show>
   )
 }
 
-function Head(props: { wall: FabWall; code: string; title: string }) {
+function Head(props: { wall: FabWall; code: string; title: string; closes: boolean }) {
   return (
     <div class="job-head">
       <h2 class="page-title">{props.title}</h2>
       <span class="code-pill">{props.code}</span>
-      <a class="close" href={`#/wall/${props.wall.id}`} aria-label="Close">
-        ×
-      </a>
+      <Show when={props.closes}>
+        <a class="close" href={`#/wall/${props.wall.id}`} aria-label="Close">
+          ×
+        </a>
+      </Show>
     </div>
   )
 }
 
-function Installed(props: { wall: FabWall; code: string; bloc: Bloc }) {
+function Installed(props: { wall: FabWall; code: string; bloc: Bloc; closes: boolean }) {
   return (
     <section class="job">
-      <Head wall={props.wall} code={props.code} title={props.bloc.business ?? "Open"} />
+      <Head wall={props.wall} code={props.code} title={props.bloc.business ?? "Open"} closes={props.closes} />
       <Show when={props.bloc.on}>{(on) => <p class="due-line">Installed {short(on())}</p>}</Show>
       <Show when={props.bloc.job?.photo} fallback={<div class="mark x-box"><span>On the wall</span></div>}>
         {(src) => <img class="mark" src={src()} alt="Photo of the installed mark" />}
@@ -42,7 +56,7 @@ function Installed(props: { wall: FabWall; code: string; bloc: Bloc }) {
 
 const artwork = (job: Job) => `data:image/svg+xml,${encodeURIComponent(artworkSvg(job))}`
 
-function JobView(props: { id: string }) {
+function JobView(props: { id: string; open: Open; closes: boolean }) {
   const job = () => findJob(props.id)!
   const wall = () => wallOf(job().wallId)
   const [photo, setPhoto] = createSignal<string | null>(null)
@@ -56,7 +70,7 @@ function JobView(props: { id: string }) {
   const install = () => {
     const { id, business, code, wallId } = job()
     const next = todoOn(wallId).find((j) => j.id !== id && j.printed)
-    go(next ? `#/wall/${wallId}/${next.code}` : `#/wall/${wallId}`, () => updateJob(id, { installed: todayIso(), photo: photo() ?? undefined }))
+    props.open(next?.code ?? null, false, () => updateJob(id, { installed: todayIso(), photo: photo() ?? undefined }))
     toaster(`Installed ${business} · ${code}`, {
       action: { label: "Undo", onAction: () => updateJob(id, { installed: undefined, photo: undefined }) },
     })
@@ -66,7 +80,7 @@ function JobView(props: { id: string }) {
   const print = () => {
     const { id, business, code, wallId } = job()
     const next = todoOn(wallId).find((j) => j.id !== id && !j.printed)
-    go(next ? `#/wall/${wallId}/${next.code}` : `#/wall/${wallId}`, () => updateJob(id, { printed: todayIso() }))
+    props.open(next?.code ?? null, false, () => updateJob(id, { printed: todayIso() }))
     toaster(`Printed ${business} · ${code}`, {
       action: { label: "Undo", onAction: () => updateJob(id, { printed: undefined }) },
     })
@@ -74,7 +88,7 @@ function JobView(props: { id: string }) {
 
   return (
     <section class="job">
-      <Head wall={wall()} code={job().code} title={job().business} />
+      <Head wall={wall()} code={job().code} title={job().business} closes={props.closes} />
       <p class="due-line">
         Installs {short(job().due)}
         <Show when={overdue(job())}>
@@ -110,7 +124,7 @@ function JobView(props: { id: string }) {
         Download artwork
       </a>
 
-      <Button class="report-button" onClick={() => go(`#/wall/${job().wallId}/${job().code}/report`)}>
+      <Button class="report-button" onClick={() => props.open(job().code, true)}>
         Report a problem
       </Button>
 

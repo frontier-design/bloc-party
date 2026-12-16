@@ -20,7 +20,7 @@ export function Fabricator() {
   addEventListener("popstate", back)
   const click = (event: MouseEvent) => {
     const a = (event.target as HTMLElement).closest?.('a[href^="#/"]')
-    if (!a || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
+    if (!a || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
     event.preventDefault()
     go(a.getAttribute("href")!)
   }

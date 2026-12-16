@@ -1,8 +1,31 @@
 import { Button } from "@ui-sdk/solid/button"
 import { Calendar, CalendarDay, CalendarGrid, CalendarHeading, CalendarNext, CalendarPrevious, CalendarWeekday, CalendarWeekdays, CalendarWeeks } from "@ui-sdk/solid/calendar"
-import { createSignal, For, Show } from "solid-js"
-import { deliveries, short, todayIso, wallOf, type Delivery } from "./data"
+import { animate, stagger } from "motion"
+import { createSignal, flush, For, Show } from "solid-js"
+import { easeOut } from "../motion-prefs"
+import { deliveries, short, todayIso, updateJob, wallOf, type Delivery } from "./data"
+import { toaster } from "./routes"
 import { artworkName, artworkSvg, save, zip } from "./artwork"
+import { BlocDetail, type Open } from "./job"
+import { ReportPage } from "./report"
+
+// The panel's parts, one by one: its rows and a Bloc's sections stagger rather than move as one block.
+const partsOf = (panel: HTMLElement) =>
+  [...panel.children].flatMap((el) => (el.matches(".delivery-rows, .job, .report") ? [...el.children] : [el])) as HTMLElement[]
+
+// What's in the panel lifts away one part at a time, then the new parts come up from below.
+async function swapPanel(panel: HTMLElement | undefined, change: () => void) {
+  if (!panel) return change()
+  await animate(partsOf(panel), { opacity: 0, y: -12 }, { ...easeOut(150), delay: stagger(0.02) })
+  change()
+  flush()
+  panel.scrollTop = 0
+  const parts = partsOf(panel)
+  for (const el of parts) el.style.opacity = "0"
+  await animate(parts, { opacity: [0, 1], y: [12, 0] }, { ...easeOut(250), delay: stagger(0.04) })
+}
+
+type Opened = { wallId: string; code: string; report?: boolean }
 
 const venueShort = (venue: string) => venue.split(" ")[0]
 const doneCount = (d: Delivery) => d.printed
@@ -20,13 +43,26 @@ export function BatchCalendar() {
   const [open, setOpen] = createSignal<string | null>(pressing?.key ?? null)
   const onDay = (date: string) => deliveries().filter((d) => d.due === date)
   const inMonth = () => deliveries().filter((d) => d.due.startsWith(month()))
+  // A Bloc opened from the list shows in this panel, with a way back to the list.
+  const [bloc, setBloc] = createSignal<Opened | null>(null)
+  let panel: HTMLElement | undefined
+  let moving = false
+  const show = async (next: Opened | null, change?: () => void) => {
+    if (moving) return change?.()
+    moving = true
+    await swapPanel(panel, () => {
+      change?.()
+      setBloc(next)
+    })
+    moving = false
+  }
   const pick = (date: string) => {
     setMonth(date.slice(0, 7))
     setSelected(date)
   }
   return (
     <main class="page batch-calendar">
-      <h1 class="page-title">Calendar</h1>
+      <h1 class="visually-hidden">Calendar</h1>
       <div class="calendar-layout">
         <div class="calendar-main">
           <Calendar
@@ -42,6 +78,7 @@ export function BatchCalendar() {
               <CalendarNext aria-label="Next month">›</CalendarNext>
               <Button onClick={() => pick(todayIso())}>Today</Button>
             </div>
+            <div class="calendar-box">
             <CalendarGrid>
               <CalendarWeekdays>{(index) => <CalendarWeekday index={index} />}</CalendarWeekdays>
               <CalendarWeeks>
@@ -64,16 +101,18 @@ export function BatchCalendar() {
                 )}
               </CalendarWeeks>
             </CalendarGrid>
+            <ul class="calendar-key hint">
+              <li><span class="delivery-chip">1/3</span> Printed</li>
+              <li><span class="delivery-chip" data-status="Overdue">0/3</span> Overdue</li>
+              <li><span class="delivery-chip" data-status="Installed">3/3</span> Installed</li>
+            </ul>
+            </div>
           </Calendar>
         </div>
-        <ul class="calendar-key hint">
-          <li><span class="delivery-chip">1/3</span> Printed</li>
-          <li><span class="delivery-chip" data-status="Overdue">0/3</span> Overdue</li>
-          <li><span class="delivery-chip" data-status="Installed">3/3</span> Installed</li>
-        </ul>
 
         {/* The month's install days. Picking a day highlights them; one opens to show its walls. */}
-        <section class="calendar-side month-agenda" aria-label="Month installs" aria-live="polite">
+        <section class="calendar-side month-agenda" aria-label="Month installs" aria-live="polite" ref={panel}>
+          <Show when={bloc()} keyed fallback={<>
           <h2>Installs this month</h2>
           <Show when={inMonth().length} fallback={<p class="hint">None</p>}>
             <ul class="delivery-rows">
@@ -92,21 +131,35 @@ export function BatchCalendar() {
                       <span class="batch-date">{short(d.due)}</span>
                       <span class="job-text">
                         <span class="job-name">{d.venue}</span>
-                        <span class="hint">
-                          {new Set(d.jobs.map((j) => j.wallId)).size} walls · {doneCount(d)} of {d.jobs.length} printed
-                        </span>
                       </span>
                       <span class="status" data-status={statusOf(d)}>
                         {statusOf(d)}
                       </span>
                     </Button>
                     <Show when={open() === d.key}>
-                      <DeliveryCard delivery={d} />
+                      <DeliveryCard delivery={d} onOpen={(j) => show(j)} />
                     </Show>
                   </li>
                 )}
               </For>
             </ul>
+          </Show>
+          </>}>
+            {(b) => {
+              const wall = wallOf(b.wallId)
+              // Moving on after a mark stays within this install day; otherwise it's back to the list.
+              const day = deliveries().find((d) => d.jobs.some((j) => j.wallId === b.wallId && j.code === b.code))
+              const sameDay = (code: string) => code === b.code || !!day?.jobs.some((j) => j.wallId === b.wallId && j.code === code)
+              const open: Open = (code, report, change) => show(code && sameDay(code) ? { wallId: b.wallId, code, report } : null, change)
+              return (
+                <Show when={b.report} fallback={<>
+                  <button type="button" class="back-link" onClick={() => show(null)}>← Installs</button>
+                  <BlocDetail wall={wall} code={b.code} open={open} />
+                </>}>
+                  <ReportPage wall={wall} code={b.code} open={open} />
+                </Show>
+              )
+            }}
           </Show>
         </section>
       </div>
@@ -121,8 +174,20 @@ const downloadToPrint = (d: Delivery) => {
 }
 
 // An opened install day: its marks by wall, what's left first. Each is installed from its brick.
-function DeliveryCard(props: { delivery: Delivery }) {
+function DeliveryCard(props: { delivery: Delivery; onOpen: (bloc: Opened) => void }) {
   const d = () => props.delivery
+  // Everything printed: one photo of the finished wall marks the day installed. Undo puts it back.
+  let camera: HTMLInputElement | undefined
+  const installAll = (event: Event) => {
+    const file = (event.currentTarget as HTMLInputElement).files?.[0]
+    if (!file) return
+    const photo = URL.createObjectURL(file)
+    const left = d().jobs.filter((j) => !j.installed)
+    for (const j of left) updateJob(j.id, { installed: todayIso(), photo })
+    toaster(`Installed ${d().venue} · ${short(d().due)}`, {
+      action: { label: "Undo", onAction: () => left.forEach((j) => updateJob(j.id, { installed: undefined, photo: undefined })) },
+    })
+  }
   const walls = () => [...new Set(d().jobs.map((j) => j.wallId))]
   return (
     <article class="deadline-batch">
@@ -136,7 +201,15 @@ function DeliveryCard(props: { delivery: Delivery }) {
                 <For each={list()}>
                   {(j) => (
                     <li>
-                      <a href={`#/wall/${j.wallId}/${j.code}`} data-done={j.printed ? "" : undefined}>
+                      <a
+                        href={`#/wall/${j.wallId}/${j.code}`}
+                        data-done={j.printed ? "" : undefined}
+                        onClick={(e) => {
+                          if (e.metaKey || e.ctrlKey || e.shiftKey) return
+                          e.preventDefault()
+                          props.onOpen({ wallId: j.wallId, code: j.code })
+                        }}
+                      >
                         <span class="kind">{j.installed ? "Installed" : j.printed ? "Printed" : "Print"}</span>
                         <span class="job-text">
                           <span class="job-name">
@@ -156,7 +229,22 @@ function DeliveryCard(props: { delivery: Delivery }) {
           )
         }}
       </For>
-      <Show when={d().jobs.some((j) => !j.printed)}>
+      <Show
+        when={d().jobs.some((j) => !j.printed)}
+        fallback={
+          <Show when={!d().installed}>
+            {/* The camera opens straight away on a phone; on a computer it's a file picker. */}
+            <input ref={camera} class="visually-hidden" type="file" accept="image/*" capture="environment" tabindex="-1" onChange={installAll} />
+            <Button class="download-button" onClick={() => camera?.click()}>
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+                <path d="M1.5 5h3l1.5-2h4l1.5 2h3v8.5h-13z" />
+                <circle cx="8" cy="9" r="2.5" />
+              </svg>
+              Mark installed
+            </Button>
+          </Show>
+        }
+      >
         <Button class="download-button" aria-label="Download artwork to print" onClick={() => downloadToPrint(d())}>
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11" />

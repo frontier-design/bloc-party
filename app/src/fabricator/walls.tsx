@@ -9,7 +9,7 @@ import { WallMap } from "./wall-map"
 export function WallsList() {
   return (
     <main class="page walls-page">
-      <h1 class="page-title">Venues</h1>
+      <h1 class="visually-hidden">Venues</h1>
       <div class="venue-cards">
       <For each={venuesWithWalls()}>
         {(venue) => (

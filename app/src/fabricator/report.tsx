@@ -3,13 +3,15 @@ import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/solid/radio"
 import { Textarea } from "@ui-sdk/solid/textarea"
 import { createSignal, For, Show } from "solid-js"
 import { blocAt, updateJob, type FabWall } from "./data"
-import { go, toaster } from "./routes"
+import { toaster } from "./routes"
+import { openOnWall, type Open } from "./job"
 
 const REASONS = ["Print file problem", "Artwork doesn't fit the brick", "Wrong colour for the wall", "Something else"]
 
 // Its own screen on the phone; beside the wall on a wide screen. Back returns to the Bloc.
-export function ReportPage(props: { wall: FabWall; code: string }) {
+export function ReportPage(props: { wall: FabWall; code: string; open?: Open }) {
   const back = () => `#/wall/${props.wall.id}/${props.code}`
+  const open = () => props.open ?? openOnWall(props.wall.id)
   const [reason, setReason] = createSignal<string | null>(null)
   const [note, setNote] = createSignal("")
   const [photo, setPhoto] = createSignal<string | null>(null)
@@ -24,14 +26,23 @@ export function ReportPage(props: { wall: FabWall; code: string }) {
     event.preventDefault()
     const job = blocAt(props.wall, props.code).job
     if (!reason() || !job) return
-    go(back(), () => updateJob(job.id, { problem: [reason(), note().trim()].filter(Boolean).join(" · ") }))
+    open()(props.code, false, () => updateJob(job.id, { problem: [reason(), note().trim()].filter(Boolean).join(" · ") }))
     toaster("Problem sent")
   }
 
   return (
     <section class="page report">
       <div class="report-head">
-        <a class="icon-back" href={back()} aria-label="Back">
+        <a
+          class="icon-back"
+          href={back()}
+          aria-label="Back"
+          onClick={(e) => {
+            if (!props.open) return
+            e.preventDefault()
+            props.open(props.code)
+          }}
+        >
           ‹
         </a>
         <div>
