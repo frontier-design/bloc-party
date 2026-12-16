@@ -43,6 +43,7 @@ button.icon-button { display: grid; place-items: center; width: 32px; height: 32
 .wall-side { display: flex; flex-direction: column; gap: 16px; min-height: 0; overflow-y: auto; padding: 20px; border-left: 1px solid; }
 .wall-side .wall-actions { margin-left: 0; }
 .wall-side .panel { position: static; height: auto; overflow: visible; padding: 16px 0 0; border-left: 0; border-top: 1px solid; }
+.wall-side .panel:first-child { padding-top: 0; border-top: 0; }
 .wall-actions { display: flex; gap: 10px; margin-left: auto; }
 .wall-actions button { display: inline-flex; align-items: center; gap: 8px; }
 .wall-actions button[aria-pressed="true"] { border-width: 2px; padding: 7px 13px; font-weight: bold; }
@@ -92,6 +93,7 @@ button.icon-button { display: grid; place-items: center; width: 32px; height: 32
 
 /* The wall */
 .wall-frame { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; min-height: 0; border: 1px solid; padding: 10px; }
+.wall-frame-title { font-size: 20px; padding: 6px 4px 4px; }
 .brick-viewport { display: flex; overflow: auto; flex: 1; min-height: 0; }
 /* Centred top to bottom when there is room; margins fall back to the top when it scrolls. */
 .brick-wall { position: relative; flex: none; margin: auto 0; }

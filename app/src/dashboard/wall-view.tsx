@@ -29,7 +29,16 @@ export function WallView(props: { id: string; code?: string }) {
             <a class="back-link" href="#/walls">
               ← Walls
             </a>
+            <Show when={w().state !== "draft"}>
+              <Stats wall={w()} />
+            </Show>
             <div class="wall-frame">
+              <div class="wall-head">
+                <h1 class="wall-frame-title">{w().name}</h1>
+                <Show when={w().state === "draft"}>
+                  <span class="pill">Draft</span>
+                </Show>
+              </div>
               <BrickMap
                 wall={w()}
                 bare={w().state === "draft"}
@@ -58,12 +67,6 @@ export function WallView(props: { id: string; code?: string }) {
 
           {/* Everything about the wall sits beside it; settings and Bloc detail open underneath. */}
           <aside class="wall-side">
-            <div class="wall-head">
-              <h1 class="page-title">{w().name}</h1>
-              <Show when={w().state === "draft"}>
-                <span class="pill">Draft</span>
-              </Show>
-            </div>
             <Show when={w().state === "draft"}>
               <div class="wall-actions">
                 <Button
@@ -80,7 +83,7 @@ export function WallView(props: { id: string; code?: string }) {
               </div>
             </Show>
 
-            <Show when={w().state === "draft"} fallback={<Stats wall={w()} />}>
+            <Show when={w().state === "draft"}>
               <Checks wall={w()} />
             </Show>
 
