@@ -5,10 +5,17 @@ const booking = '/app/?venue=rogers-centre&wall=1'
 const phone = (src: string) => (c: Ctx) => c.frame('supporter', { src, device: 'phone' })
 const venue = (src: string) => (c: Ctx) => c.frame('venue', { src, device: 'desktop' })
 // Yorkville Florist printed, then open on its wall, where the install steps pick up.
-const printedYorkville = ['text^=Dec 28', 'text*=Yorkville Florist', 'text=Mark printed']
+const printedYorkville = ['text*=Yorkville Florist', 'text=Mark printed']
 const yorkvilleOnWall = (c: Ctx) => c.frame('fabricator', { src: '/fabricator/#/wall/galleria/a2', device: 'desktop' })
+// The fabricator's section starts on Home and opens Scotiabank's install day from Needs you. Jumping
+// into a later step loads that day in the calendar straight away, then clicks on from there.
+const DEC_28 = '.home-todo a[href="#/calendar/2026-12-28"]'
 const fabricator = async (c: Ctx, ...clicks: string[]) => {
-  await c.frame('fabricator', { src: '/fabricator/#/calendar', device: 'desktop' })
+  await c.frame('fabricator', { src: '/fabricator/#/calendar/2026-12-28', device: 'desktop' })
+  await c.waitFor('text*=Yorkville Florist')
+  // A freshly loaded page plays its entrance first; clicks before it ends are lost. Real time, since
+  // c.wait is skipped while jumping.
+  await new Promise((done) => setTimeout(done, 700))
   for (const target of clicks) await c.click(target)
 }
 
@@ -115,44 +122,21 @@ export const supporterToVenue: Script = {
       },
     },
     {
-      title: 'Supporter: My account',
-      node: 'account',
-      // The booking only lives in the page that paid for it, so pay again to get there directly.
-      from: async (c) => {
-        await phone(`${booking}&spot=b3&term=6m&step=review`)(c)
-        await c.click('text^=Pay $')
-        await c.click('text=Continue with Google')
-        await c.waitFor("text=You're booked!", 15000)
-        await venue('/dashboard/#/walls/entrance-a/b5')(c)
-        await c.click('text=Approve')
-      },
-      run: async (c) => {
-        // Back to the phone that paid, then home and into the account. Opened past the payment,
-        // there's no signed-in phone to go back to, so the account page loads directly.
-        const account = '/app/?step=account'
-        const has = (target: string) => c.waitFor(target, 300).then(() => true, () => false)
-        await c.frame('supporter', { src: account, device: 'phone', enter: 'left', keep: true })
-        if (await has("text=You're booked!")) await c.click('text=Done')
-        if (await has('text=Account')) await c.click('text=Account')
-        else if (!(await has('text=My account'))) await c.frame('supporter', { src: account, device: 'phone' })
-        await c.move('text=My account')
-        await c.wait(600)
-      },
-    },
-    {
       title: 'Fabricator: install calendar',
       node: 'calendar',
       from: async (c) => { await venue('/dashboard/#/walls/entrance-a/b5')(c); await c.click('text=Approve') },
       run: async (c) => {
-        await c.frame('fabricator', { src: '/fabricator/#/calendar', device: 'desktop', enter: 'right' })
-        await c.click('text^=Dec 28')
+        await c.frame('fabricator', { src: '/fabricator/', device: 'desktop', enter: 'right' })
+        await c.waitFor('text=Needs you')
+        await c.wait(600)
+        await c.click(DEC_28)
         await c.waitFor('text*=Yorkville Florist')
       },
     },
     {
       title: 'Download artwork',
       node: 'artwork',
-      from: (c) => fabricator(c, 'text^=Dec 28'),
+      from: (c) => fabricator(c),
       run: async (c) => {
         await c.click('text*=Yorkville Florist')
         // Moving, not clicking: a click would really download the file.
@@ -163,7 +147,7 @@ export const supporterToVenue: Script = {
     {
       title: 'Print',
       node: 'print',
-      from: (c) => fabricator(c, 'text^=Dec 28', 'text*=Yorkville Florist'),
+      from: (c) => fabricator(c, 'text*=Yorkville Florist'),
       run: async (c) => {
         await c.click('text=Mark printed')
         await c.waitFor('text^=Printed Yorkville Florist')
@@ -215,7 +199,7 @@ export const supporterToVenue: Script = {
     {
       title: 'Live: on the venue\'s wall',
       node: 'live-venue',
-      from: (c) => fabricator(c, 'text^=Dec 28'),
+      from: (c) => fabricator(c),
       run: async (c) => {
         await c.frame('venue', { src: '/dashboard/#/walls/entrance-a', device: 'desktop', enter: 'left' })
         await c.move('text=Installed')

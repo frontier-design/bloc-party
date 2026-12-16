@@ -209,7 +209,9 @@ export class Stage {
   }
 
   async click(target: Target) {
-    const el = await this.move(target)
+    let el = await this.move(target)
+    // The page may have redrawn it while the cursor travelled; click what's there now.
+    if (!el.isConnected) el = await this.waitFor(target)
     if (!this.fast) {
       const ring = document.createElement('span')
       ring.className = 'wt-ring'
