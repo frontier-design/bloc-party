@@ -33,3 +33,4 @@
 .corner-card .corner-close { position: absolute; top: -13px; right: -13px; width: 26px; height: 26px; padding: 0; border: 1px solid var(--tool); background: #fff; color: var(--tool); font: 16px Arial, sans-serif; cursor: pointer; }
 .corner-card .corner-close:hover { background: var(--tool); color: #fff; }
 .corner-card:not([data-state="open"]) .corner-close { display: none; }
+.corner-card:focus { outline: none; }

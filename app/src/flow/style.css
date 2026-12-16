@@ -9,8 +9,8 @@ a { color: inherit; }
 .flow-tools { position: relative; z-index: 3; padding: 12px 16px; border-bottom: 1px solid #000; display: flex; align-items: center; gap: 8px; background: #fff; font-size: 12px; }
 .flow-tools > span { min-width: 32px; text-align: center; }
 /* View Wireframes sits in the middle of the bar; Walkthrough at its right end. */
-.wireframes-open { position: absolute; left: 50%; translate: -50% 0; }
-.walkthrough-open { margin-left: auto; font-weight: bold; }
+.wireframes-open { position: absolute; left: 50%; translate: -50% 0; font-weight: bold; }
+.walkthrough-open { margin-left: auto; }
 .flow-board { flex: 1; min-height: 0; overflow: auto hidden; cursor: grab; touch-action: none; }
 .flow-board:active { cursor: grabbing; }
 /* Scrollbars: a slim square black bar on a clear track, filling out on hover. */
@@ -84,7 +84,7 @@ footer > div { display: flex; flex-wrap: wrap; gap: 8px; }
 :is(.flow-tools, .flow-app > footer, .walkthrough > footer, .flow-preview) button { color: var(--tool); border-color: var(--tool); background: #fff; }
 :is(.flow-tools, .flow-app > footer, .walkthrough > footer) button:disabled { color: var(--tool-faint); border-color: var(--tool-faint); }
 :is(.flow-tools, .flow-app > footer, .walkthrough > footer, .flow-preview, .page-overlay, .walkthrough) :focus-visible { outline-color: var(--tool); }
-:is(.flow-tools, .flow-app > footer, .walkthrough > footer) button.flow-next:not(:disabled), .flow-tools button.walkthrough-open { background: var(--tool); color: #fff; }
+:is(.flow-tools, .flow-app > footer, .walkthrough > footer) button.flow-next:not(:disabled), .flow-tools button.wireframes-open { background: var(--tool); color: #fff; }
 .shot-arrow { border-color: var(--tool); color: var(--tool); }
 .preview-shot:hover .shot-arrow { background: var(--tool); color: #fff; }
 /* Every tooling button hovers the same way: a blue fill, no underline. */

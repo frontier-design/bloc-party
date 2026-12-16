@@ -26,6 +26,7 @@ export function cornerMenu() {
   const card = document.createElement("nav")
   card.className = "corner-card"
   card.setAttribute("aria-label", "Prototype pages")
+  card.tabIndex = -1
   card.innerHTML = `<p class="corner-title">Wireframes</p><button type="button" class="corner-close" aria-label="Close">×</button>`
   for (const r of ROUTES) {
     const a = document.createElement("a")
@@ -67,7 +68,8 @@ export function cornerMenu() {
   card.addEventListener("mouseleave", leave)
   function open(corner?: Corner) {
     set("open", corner)
-    requestAnimationFrame(() => card.querySelector<HTMLElement>("a:not([aria-current])")?.focus({ preventScroll: true }))
+    // Focus goes to the menu itself, so Tab reaches the links without one looking picked.
+    requestAnimationFrame(() => card.focus({ preventScroll: true }))
   }
   card.addEventListener("click", (e) => {
     if (card.dataset.state !== "peek") return
