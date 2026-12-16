@@ -57,6 +57,7 @@ a { color: inherit; }
 .flow-preview > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .flow-preview strong { font-size: 14px; font-weight: 500; }
 .flow-preview img { display: block; width: 100%; border: 1px solid #000; }
+.preview-walkthrough { width: 100%; }
 .preview-shot { position: relative; display: block; padding: 0; border: 0; background: none; cursor: pointer; }
 .shot-arrow { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #000; background: #fff; font-size: 16px; }
 .preview-shot:hover .shot-arrow { background: #000; color: #fff; }
