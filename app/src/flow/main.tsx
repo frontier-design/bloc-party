@@ -45,6 +45,7 @@ const WIREFRAMES = [
 const QUESTIONS = [
   'How do we onboard venues and fabricators?',
   'Do we make a map? How do we make a map?',
+  'What are the locksteps for adding a wall (review stages)? Bloc Party, venue, fabricator, or something else?',
   "Who adds walls: the venue, or Bloc Party staff? It won't be a regular thing, and we could test an automated way internally to scale later.",
   'Who does Report a problem go to?',
   'Do venues need to be able to contact supporters? And fabricators?',
@@ -52,6 +53,7 @@ const QUESTIONS = [
   'Who does the install at the venue?',
   'How do we coordinate delivery, and do we need another panel for installers?',
   "Fabricators probably don't need to see the wall and positions, since they just print the files?",
+  'Do we need a decline and resubmit, or a flag issue, for venue reviewers?',
 ]
 
 const END = 'renewed'
