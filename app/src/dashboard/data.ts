@@ -23,7 +23,6 @@ export type Wall = {
   brickHeight: number // cm
   rows: number
   perRow: number
-  pattern: Pattern
   prices: { "1": number; "3": number; "6": number }
   state: "draft" | "live"
   checks: { measurements: boolean; layout: boolean }
@@ -31,8 +30,6 @@ export type Wall = {
   blocs: Record<string, Bloc>
 }
 
-export const PATTERNS = ["Half-brick offset", "Stacked"] as const
-export type Pattern = (typeof PATTERNS)[number]
 
 export const COLOURS: Record<string, string> = {
   Navy: "#13294B",
@@ -94,7 +91,6 @@ const SEED: Wall[] = [
     brickHeight: 27,
     rows: 6,
     perRow: 6,
-    pattern: "Half-brick offset",
     prices: { "1": 150, "3": 420, "6": 780 },
     state: "live",
     checks: { measurements: true, layout: true },
@@ -141,7 +137,6 @@ const SEED: Wall[] = [
     brickHeight: 27,
     rows: 6,
     perRow: 6,
-    pattern: "Half-brick offset",
     prices: { "1": 120, "3": 330, "6": 600 },
     state: "draft",
     checks: { measurements: true, layout: false },
@@ -159,7 +154,6 @@ const SEED: Wall[] = [
     brickHeight: 25,
     rows: 4,
     perRow: 8,
-    pattern: "Stacked",
     prices: { "1": 90, "3": 240, "6": 450 },
     state: "live",
     checks: { measurements: true, layout: true },

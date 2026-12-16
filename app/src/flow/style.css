@@ -58,13 +58,10 @@ a { color: inherit; }
 .shot-arrow { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #000; background: #fff; font-size: 16px; }
 .preview-shot:hover .shot-arrow { background: #000; color: #fff; }
 .page-backdrop { position: fixed; inset: 0; z-index: 10; background: rgb(255 255 255 / 0.85); transition: opacity 200ms; }
-.page-overlay { position: fixed; z-index: 11; top: 50%; left: 50%; translate: -50% -50%; width: 96vw; height: 96vh; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #000; border-radius: 8px; background: #fff; box-shadow: 0 0 35px 40px #fff; transition: opacity 200ms; }
-.browser-bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 6px 12px; border-bottom: 1px solid #000; }
-.browser-dots { display: flex; gap: 6px; }
-.browser-dots i { width: 10px; height: 10px; border: 1px solid #000; border-radius: 50%; }
-.page-overlay button { width: 24px; height: 24px; border: 0; background: none; font-size: 16px; cursor: pointer; }
+.page-overlay { position: fixed; z-index: 11; top: 50%; left: 50%; translate: -50% -50%; width: 96vw; height: 96vh; display: flex; flex-direction: column; border: 1px solid #000; border-radius: 8px; background: #fff; box-shadow: 0 0 35px 40px #fff; transition: opacity 200ms; }
+.page-close { position: absolute; z-index: 1; top: -13px; right: -13px; width: 26px; height: 26px; padding: 0; border: 1px solid; background: #fff; font-size: 16px; cursor: pointer; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.page-overlay iframe { flex: 1; width: 100%; border: 0; }
+.page-overlay iframe { flex: 1; width: 100%; border: 0; border-radius: 7px; }
 :is(.page-backdrop, .page-overlay):is([data-starting-style], [data-ending-style]) { opacity: 0; }
 footer { border-top: 1px solid #000; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 footer > div { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -88,7 +85,9 @@ footer > div { display: flex; flex-wrap: wrap; gap: 8px; }
 :is(.flow-tools, .flow-app > footer, .walkthrough > footer) button.flow-next:not(:disabled), .flow-tools button.walkthrough-open { background: var(--tool); color: #fff; }
 .shot-arrow { border-color: var(--tool); color: var(--tool); }
 .preview-shot:hover .shot-arrow { background: var(--tool); color: #fff; }
-.page-overlay, .browser-bar, .browser-dots i { border-color: var(--tool); }
+/* Every tooling button hovers the same way: a blue fill, no underline. */
+:is(.flow-tools, .flow-app > footer, .walkthrough > footer, .flow-preview, .page-overlay) button:not(.preview-shot):not(:disabled):hover { background: var(--tool); color: #fff; text-decoration: none; }
+.page-overlay, .page-close { border-color: var(--tool); }
 .page-overlay button { color: var(--tool); }
 ::-webkit-scrollbar-thumb { background-color: var(--tool); }
 @supports not selector(::-webkit-scrollbar) { * { scrollbar-color: var(--tool) transparent; } }

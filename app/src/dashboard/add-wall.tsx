@@ -1,7 +1,7 @@
 import { Button } from "@ui-sdk/solid/button"
 import { createSignal, For, Match, Show, Switch } from "solid-js"
 import { BrickMap } from "./brick-map"
-import { AFFILIATIONS, blocCount, COLOURS, PATTERNS, setWalls, slug, today, type Wall } from "./data"
+import { AFFILIATIONS, blocCount, COLOURS, setWalls, slug, today, type Wall } from "./data"
 import { ChoiceField, Rows, TextField } from "./fields"
 import { createWallForm, patchOf } from "./form"
 import { navigate, swap } from "./motion"
@@ -104,7 +104,6 @@ export function AddWall() {
               <TextField numeric label="Rows" value={v().rows} onChange={form.set("rows")} />
               <TextField numeric label="Bricks per row" value={v().perRow} onChange={form.set("perRow")} />
             </div>
-            <ChoiceField label="Pattern" items={PATTERNS} value={v().pattern} onChange={(p) => form.set("pattern")(p as Wall["pattern"])} />
             <button class="link-button">Ask Blocparty to set up this layout</button>
             <div class="field">
               <span class="hint">Preview · {blocCount(form.preview())} Blocs</span>
@@ -135,7 +134,6 @@ export function AddWall() {
                         ["Brick size", `${p().brickWidth} × ${p().brickHeight} cm`],
                         ["Rows", String(p().rows)],
                         ["Bricks per row", String(p().perRow)],
-                        ["Pattern", p().pattern],
                       ]}
                     />
                   </ReviewSection>

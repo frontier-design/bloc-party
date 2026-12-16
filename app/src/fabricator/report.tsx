@@ -83,11 +83,6 @@ export function ReportPage(props: { wall: FabWall; code: string }) {
           <Textarea class="note" value={note()} onValueChange={setNote} />
         </label>
 
-        <p class="info-box">
-          The platform team is told right away and sends a fixed file. If the Bloc can't be used, the Member is offered
-          another or a refund.
-        </p>
-
         <div class="job-bar">
           <Button type="submit" class="primary" disabled={!reason()} focusableWhenDisabled>
             Send report

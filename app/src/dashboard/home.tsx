@@ -2,7 +2,7 @@ import { For, Show } from "solid-js"
 import { deliveries, short, todayIso } from "../fabricator/data"
 import { findWall, totals, walls, type Wall } from "./data"
 
-// Home answers "what needs me?" first, then how the walls are doing, then the next delivery.
+// Home answers "what needs me?" first, then how the walls are doing, then the next install.
 
 const live = () => walls().filter((w) => w.state === "live")
 const SHOWN = 3
@@ -39,8 +39,6 @@ const todo = () => [
 ]
 
 export function Home() {
-  const sum = (key: "installed" | "open") => live().reduce((n, w) => n + totals(w)[key], 0)
-
   return (
     <main class="page home">
       <h1 class="page-title">Home</h1>
@@ -73,15 +71,12 @@ export function Home() {
         <section class="home-section home-walls">
           <header>
             <h2 class="home-heading">Walls</h2>
-            <span class="hint">
-              {sum("installed")} on the wall · {sum("open")} open
-            </span>
             <a class="home-more" href="#/walls">
               All walls →
             </a>
           </header>
           <ul class="wall-rows">
-            <For each={walls()}>
+            <For each={live()}>
               {(w) => {
                 return (
                   <li>
@@ -90,11 +85,6 @@ export function Home() {
                         <span class="strong">{w.name}</span>
                         <span class="hint">{w.location}</span>
                       </span>
-                      <Show when={w.state !== "live"}>
-                        <span class="wall-row-meter">
-                          <span class="pill">Draft</span>
-                        </span>
-                      </Show>
                     </a>
                     <Subs list={waiting(w)} more={`#/walls/${w.id}`} />
                   </li>
@@ -139,16 +129,16 @@ function Subs(props: { list: Sub[]; more: string }) {
   )
 }
 
-// The fabricator printing this venue's next monthly delivery; Blocparty installs it once it arrives.
+// The fabricator printing and installing this venue's next monthly batch of marks.
 const VENUE = "Ford Performance Centre"
 const FABRICATOR = "Northline Signs"
 
 function Installs() {
-  const next = () => deliveries().find((d) => d.venue === VENUE && (!d.delivered || d.due >= todayIso()))
+  const next = () => deliveries().find((d) => d.venue === VENUE && (!d.installed || d.due >= todayIso()))
   return (
     <section class="home-section">
       <header>
-        <h2 class="home-heading">Delivery</h2>
+        <h2 class="home-heading">Install</h2>
         <span class="hint">{FABRICATOR}</span>
       </header>
       <Show when={next()} fallback={<p class="hint">Nothing booked</p>}>
@@ -157,7 +147,7 @@ function Installs() {
           return (
             <>
               <div class="install-next">
-                <span class="hint">{d().late ? "Overdue delivery" : "Next delivery"}</span>
+                <span class="hint">{d().late ? "Overdue install" : "Next install"}</span>
                 <span class="payout-value">{short(d().due)}</span>
               </div>
               <div class="install-progress">
@@ -177,7 +167,7 @@ function Installs() {
                         <span class="hint">
                           {findWall(j.wallId)?.name} · {j.code}
                         </span>
-                        <span class={j.problem && !j.printed ? "strong" : "hint"}>{j.delivered ? "Delivered" : j.printed ? `Printed ${short(j.printed)}` : j.problem ? "Problem" : "To print"}</span>
+                        <span class={j.problem && !j.printed ? "strong" : "hint"}>{j.installed ? "Installed" : j.printed ? `Printed ${short(j.printed)}` : j.problem ? "Problem" : "To print"}</span>
                       </a>
                     </li>
                   )}

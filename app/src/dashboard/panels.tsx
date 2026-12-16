@@ -3,8 +3,8 @@ import { Field, FieldLabel } from "@ui-sdk/solid/field"
 import { Input } from "@ui-sdk/solid/input"
 import type { JSX } from "@solidjs/web"
 import { createSignal, For, Match, Show, Switch } from "solid-js"
-import { AFFILIATIONS, blocAt, blocCount, COLOURS, PATTERNS, STATUS_LABEL, today, updateWall, type Wall } from "./data"
-import { BrickDiagram, ChoiceField, Lock, Rows, Swatch, TextField, Timeline } from "./fields"
+import { AFFILIATIONS, blocAt, blocCount, COLOURS, STATUS_LABEL, today, updateWall, type Wall } from "./data"
+import { ChoiceField, Lock, Rows, Swatch, TextField, Timeline } from "./fields"
 import { createWallForm, patchOf } from "./form"
 import { foldOpen, panelIn } from "./motion"
 import { Review } from "./review"
@@ -131,9 +131,9 @@ export function WallSettings(props: { wall: Wall }) {
                 pairs={[
                   ["Rows", String(props.wall.rows)],
                   ["Bricks per row", String(props.wall.perRow)],
+                  ["Brick size", `${props.wall.brickWidth} × ${props.wall.brickHeight} cm`],
                 ]}
               />
-              <BrickDiagram width={props.wall.brickWidth} height={props.wall.brickHeight} pattern={props.wall.pattern} />
             </Section>
             <Section>
               <div class="stats">
@@ -196,7 +196,6 @@ export function WallSettings(props: { wall: Wall }) {
           <TextField inline numeric label="Bricks per row" value={v().perRow} onChange={form.set("perRow")} />
           <TextField inline numeric label="Brick width" suffix="cm" value={v().brickWidth} onChange={form.set("brickWidth")} />
           <TextField inline numeric label="Brick height" suffix="cm" value={v().brickHeight} onChange={form.set("brickHeight")} />
-          <ChoiceField inline label="Pattern" items={PATTERNS} value={v().pattern} onChange={(p) => form.set("pattern")(p as Wall["pattern"])} />
         </Section>
         <Section>
           <TextField inline numeric label="1 month" prefix="$" value={v().p1} onChange={form.set("p1")} />

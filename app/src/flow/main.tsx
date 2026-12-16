@@ -2,7 +2,7 @@ import { render } from '@solidjs/web'
 import { Button } from '@ui-sdk/solid/button'
 import { createAgent } from '@ui-sdk/solid/agent'
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle } from '@ui-sdk/solid/dialog'
-import { createSignal, For, Show } from 'solid-js'
+import { createSignal, For, onCleanup, Show } from 'solid-js'
 import { nodes, getNode, notifications, pageFor, phases, lanes, laneEdges, type FlowNode } from './model'
 import { roundedRoute } from './edges'
 import { Walkthrough } from '../walkthrough/walkthrough'
@@ -30,6 +30,23 @@ const edges = [
   { from: getNode('confirmation'), to: getNode('account'), label: 'Await venue approval' },
   { from: getNode('account'), to: getNode('live-business'), label: 'Wait for install' },
 ]
+// The arrow keys follow one path to the end of the main flow. At a choice, → takes the branch that
+// still reaches it, off the alternate (decline, problem) branches when it can, by the longest way so
+// the whole flow gets seen. Dead ends fall back to their first way out.
+const END = 'renewed'
+const outOf = (id: string) => edges.filter((e) => e.from.id === id).map((e) => e.to)
+function stepsToEnd(id: string, seen: Set<string> = new Set()): number {
+  if (id === END) return 0
+  if (seen.has(id)) return -1
+  const next = outOf(id).map((n) => stepsToEnd(n.id, new Set([...seen, id]))).filter((n) => n >= 0)
+  return next.length ? 1 + Math.max(...next) : -1
+}
+const towardEnd = (node: FlowNode) => {
+  const reach = outOf(node.id).filter((n) => stepsToEnd(n.id, new Set([node.id])) >= 0)
+  const main = reach.filter((n) => !n.alternate)
+  const pick = (main.length ? main : reach).sort((a, b) => stepsToEnd(b.id, new Set([node.id])) - stepsToEnd(a.id, new Set([node.id])))[0]
+  return pick ?? outOf(node.id)[0]
+}
 const side = (a: FlowNode, b: FlowNode) => {
   const dx = Math.abs(b.x - a.x), dy = Math.abs(b.y - a.y)
   return dx > 0 && (dy === 0 || dx >= 206 && (dx > dy || dy < 110)) ? b.x > a.x ? 'right' : 'left' : b.y > a.y ? 'bottom' : 'top'
@@ -125,6 +142,14 @@ function Flow() {
   const maxZoom = () => Math.min(.85, Math.floor(board.clientHeight / HEIGHT * 100) / 100)
   const fitHeight = () => setZoom(maxZoom())
   requestAnimationFrame(() => { fitHeight(); new ResizeObserver(fitHeight).observe(board); requestAnimationFrame(() => center(current())) })
+  // ← and → step back and along the path to the end; the walkthrough and an open page keep their own keys.
+  const keys = (e: KeyboardEvent) => {
+    if (walking() || frameOpen() || e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest('input, textarea, select')) return
+    if (e.key === 'ArrowRight') { const to = towardEnd(current()); if (to) { e.preventDefault(); visit(to.id) } }
+    if (e.key === 'ArrowLeft' && history().length > 1) { e.preventDefault(); back() }
+  }
+  addEventListener('keydown', keys)
+  onCleanup(() => removeEventListener('keydown', keys))
   return <div class="flow-app">
     <div class="flow-tools"><Button aria-label="Zoom out" onClick={() => scale(Math.max(.15, zoom() - .15))}>−</Button><span>{Math.round(zoom()*100)}%</span><Button aria-label="Zoom in" onClick={() => scale(Math.min(maxZoom(), zoom() + .15))}>+</Button><Button onClick={() => center(current())}>Locate current</Button><Button onClick={() => scale(Math.min(board.clientWidth / WIDTH, board.clientHeight / HEIGHT))}>Fit all</Button><Button class="walkthrough-open" onClick={() => setWalking(current().id)}>Walkthrough</Button></div>
     <div class="flow-board" ref={board} tabindex="0" aria-label="End-to-end swimlane flowchart"
@@ -150,7 +175,7 @@ function Flow() {
       <DialogBackdrop class="page-backdrop" />
       <DialogContent class="page-overlay">
         {/* A plain browser window: dots and close. */}
-        <div class="browser-bar"><span class="browser-dots" aria-hidden="true"><i /><i /><i /></span><DialogTitle class="visually-hidden">{framed().title}</DialogTitle><DialogClose aria-label="Close page">×</DialogClose></div>
+        <DialogTitle class="visually-hidden">{framed().title}</DialogTitle><DialogClose class="page-close" aria-label="Close page">×</DialogClose>
         <iframe src={framed().href} title={framed().title} />
       </DialogContent>
     </Dialog>

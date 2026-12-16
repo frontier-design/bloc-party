@@ -91,6 +91,8 @@ export const supporterToVenue: Script = {
       from: venue('/dashboard/#/walls/entrance-a/b5'),
       run: async (c) => {
         await c.click('text=Decline')
+        await c.type('.decline textarea', 'Logo is too small to read from the concourse.')
+        await c.click('text=Decline and refund')
         await c.waitFor('text^=Declined')
         await c.wait(900)
         // Undo puts it back, to take the approval path instead.
@@ -99,7 +101,7 @@ export const supporterToVenue: Script = {
       },
     },
     {
-      title: 'Approve: added to the next delivery',
+      title: 'Approve: added to the next install',
       node: 'approved',
       from: venue('/dashboard/#/walls/entrance-a/b5'),
       run: async (c) => {
@@ -110,7 +112,7 @@ export const supporterToVenue: Script = {
       },
     },
     {
-      title: 'Fabricator: delivery calendar',
+      title: 'Fabricator: install calendar',
       node: 'calendar',
       from: async (c) => { await venue('/dashboard/#/walls/entrance-a/b5')(c); await c.click('text=Approve') },
       run: async (c) => {

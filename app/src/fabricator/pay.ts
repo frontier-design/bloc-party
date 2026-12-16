@@ -1,12 +1,12 @@
 import { jobs, todayIso, wallOf } from "./data"
 
-// Made-up rate: Blocparty pays per mark printed and delivered, once a month on the 1st, for last month's deliveries.
+// Made-up rate: Blocparty pays per mark printed and installed, once a month on the 1st, for last month's installs.
 export const RATE = 45
 export const BANK = "RBC ····2290"
 
 type Line = { on: string; business: string; code: string; wallId: string }
 
-// Deliveries from before this prototype's job list.
+// Installs from before this prototype's job list.
 const EARLIER: Line[] = [
   { on: "2026-09-10", business: "Cabbagetown Cycles", code: "a3", wallId: "north-concourse" },
   { on: "2026-09-01", business: "Riverdale Books", code: "b1", wallId: "entrance-a" },
@@ -40,13 +40,13 @@ export type Statement = {
   paid: boolean
 }
 
-// One statement per month: marks delivered here (live, so marking a delivery shows up) plus earlier ones.
+// One statement per month: marks installed here (live, so marking one installed shows up) plus earlier ones.
 export const statements = (): Statement[] =>
   MONTHS.map((id) => {
-    const delivered = jobs()
-      .filter((j) => j.delivered?.startsWith(id))
-      .map((j) => ({ on: j.delivered!, business: j.business, code: j.code, wallId: j.wallId }))
-    const lines = [...delivered, ...EARLIER.filter((l) => l.on.startsWith(id))]
+    const installed = jobs()
+      .filter((j) => j.installed?.startsWith(id))
+      .map((j) => ({ on: j.installed!, business: j.business, code: j.code, wallId: j.wallId }))
+    const lines = [...installed, ...EARLIER.filter((l) => l.on.startsWith(id))]
       .sort((a, b) => b.on.localeCompare(a.on))
       .map((l) => ({ ...l, amount: RATE }))
     const payDate = payDay(id)
@@ -67,7 +67,7 @@ export const day = short
 
 export const csv = (s: Statement) => {
   const rows = [
-    ["Delivered", "Mark", "Brick", "Wall", "Amount"],
+    ["Installed", "Mark", "Brick", "Wall", "Amount"],
     ...s.lines.map((l) => [l.on, l.business, l.code, wallOf(l.wallId).name, String(l.amount)]),
     ["", "", "", "Total", String(s.total)],
   ]

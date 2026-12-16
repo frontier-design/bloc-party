@@ -20,7 +20,7 @@ a { color: inherit; }
 .job-name { font-size: 14px; font-weight: 500; }
 .due { flex: none; font-size: 13px; color: #555; }
 .due[data-late] { color: #000; font-weight: bold; }
-/* One dot per bloc still to deliver. */
+/* One dot per bloc still to install. */
 .dots { display: inline-flex; gap: 4px; vertical-align: middle; }
 .dots i { width: 7px; height: 7px; border-radius: 50%; background: #000; }
 
@@ -32,9 +32,13 @@ a { color: inherit; }
 .wall-side { display: flex; flex-direction: column; flex: 1; }
 
 /* Framed like the venue's wall: the frame fills the column and the wall sits in it at a fixed scale. */
-.wall-frame { display: flex; border: 1px solid; padding: 10px; }
-.wall-side > .wall-title { display: none; }
-.wall-map { position: relative; flex: none; max-width: 100%; margin: auto 0; container-type: inline-size; }
+.wall-frame { display: flex; flex-direction: column; gap: 8px; border: 1px solid; padding: 10px; }
+.wall-frame > .wall-title { padding: 6px 4px 4px; }
+.wall-frame-title { margin: 0; font-size: 20px; }
+/* The wall stays at full size; a wide one scrolls sideways inside the frame. */
+.wall-scroll { display: flex; flex: none; height: 50vh; overflow: auto hidden; scrollbar-width: thin; }
+@media (min-width: 900px) { .wall-scroll { flex: 1; min-height: 0; height: auto; } }
+.wall-map { position: relative; flex: none; margin: auto 0; container-type: inline-size; }
 .brick { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; overflow: hidden; border: 1px solid; padding: 5px 7px; background: #fff; color: #000; font-size: 10px; text-decoration: none; }
 a.brick:hover { background-color: #f2f2f2; }
 .brick[aria-current] { z-index: 1; outline: 1px solid; outline-offset: 3px; }
@@ -47,19 +51,20 @@ a.brick:hover { background-color: #f2f2f2; }
 .brick-note { margin-top: auto; color: #555; }
 .brick-note[data-late] { color: #000; font-weight: bold; }
 .brick-code { position: absolute; right: 6px; bottom: 5px; color: #555; }
-/* Too small for words: just the code, and the delivered mark crosses the whole brick, as in the legend. */
+/* Too small for words: just the code, and the installed mark crosses the whole brick, as in the legend. */
 @container (max-width: 560px) {
   .brick { display: grid; place-items: center; padding: 0; }
   .brick-name, .brick-note, .brick-flag, .brick-mark { display: none; }
   .brick-code { position: static; padding: 0 2px; background: #fff; color: #000; font-weight: bold; }
-  .brick[data-status="delivered"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)), linear-gradient(to bottom right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
+  .brick[data-status="installed"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)), linear-gradient(to bottom right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
 }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
 .legend li { display: flex; align-items: center; gap: 6px; }
 .swatch-brick { width: 14px; height: 14px; flex: none; box-sizing: border-box; border: 1px solid; }
+.swatch-problem { display: grid; place-items: center; border-style: dashed; font-size: 10px; font-weight: bold; line-height: 1; }
 .swatch-brick[data-status="print"] { border-style: dashed; }
 .swatch-brick[data-status="printed"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
-.swatch-brick[data-status="delivered"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)), linear-gradient(to bottom right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
+.swatch-brick[data-status="installed"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)), linear-gradient(to bottom right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
 
 /* A brick's job */
 .job { display: flex; flex-direction: column; gap: 16px; flex: 1; padding-bottom: 8px; }
@@ -104,7 +109,6 @@ button.add-photo { border: 1px dashed; padding: 18px; font-size: 14px; }
 button.add-photo:hover { background: #f2f2f2; color: #000; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field-label { font-size: 13px; font-weight: bold; }
-.info-box { margin: 0; border: 1px solid #bbb; padding: 12px 14px; font-size: 13px; line-height: 1.45; color: #555; }
 .report-button { padding: 12px; font-size: 14px; }
 .note { min-height: 88px; box-sizing: border-box; border: 1px solid; border-radius: 0; padding: 10px 12px; font: inherit; font-size: 14px; resize: none; }
 .note:focus-visible, .radio:focus-visible { outline: 1px dashed; outline-offset: 2px; }
@@ -154,9 +158,7 @@ button.add-photo:hover { background: #f2f2f2; color: #000; }
   .view > .page { max-width: 720px; padding: 24px 40px; }
   .wall-layout { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 0; }
   .wall-main { height: calc(100vh - 64px); box-sizing: border-box; padding: 20px 24px 68px 40px; }
-  .wall-main > .wall-title { display: none; }
-  .wall-side > .wall-title { display: block; margin-bottom: 16px; }
-  .wall-frame { flex: 1; min-height: 0; overflow: auto; }
+  .wall-frame { flex: 1; min-height: 0; min-width: 0; }
   .wall-side { position: sticky; top: 64px; height: calc(100vh - 64px); box-sizing: border-box; overflow-y: auto; padding: 20px; border-left: 1px solid; }
   .detail-col .back-link { display: none; }
   .mark { height: 160px; }
@@ -222,25 +224,28 @@ button.add-photo:hover { background: #f2f2f2; color: #000; }
 .deadline-calendar [data-slot="calendar-day"]:focus-visible { outline: 2px dashed #000; outline-offset: -3px; }
 .delivery-chip { display: block; width: fit-content; margin-top: 6px; border: 1px solid; padding: 1px 4px; background: #fff; font-size: 10px; font-weight: bold; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .delivery-chip[data-status="Overdue"] { background: #000; color: #fff; }
-.delivery-chip[data-status="Delivered"] { border-color: #bbb; color: #777; text-decoration: line-through; }
+.delivery-chip[data-status="Installed"] { border-color: #bbb; color: #777; text-decoration: line-through; }
 .chip-venue { display: none; font-weight: normal; }
 .calendar-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: -14px 0 0; padding: 0; list-style: none; }
 .calendar-key li { display: flex; align-items: center; gap: 6px; }
 .calendar-key .delivery-chip { margin: 0; }
 .month-agenda { display: flex; flex-direction: column; gap: 14px; }
 .calendar-side { border: 1px solid; padding: 16px 24px; }
-.deadline-batch { display: flex; flex-direction: column; gap: 14px; }
+.deadline-batch { display: flex; flex-direction: column; gap: 24px; }
+.download-button { display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid; padding: 10px; background: #fff; font-size: 14px; cursor: pointer; }
+.download-button:hover { background: #000; color: #fff; }
 .batch-wall h4 { margin: 0; font-size: 12px; font-weight: normal; color: #555; }
-.batch-wall .job-list { margin: 4px 0 0; }
-.batch-wall .job-list a { margin: 0; padding: 10px 0; }
+.batch-wall .job-list { margin: 8px 0 0; }
+.batch-wall .job-list a { margin: 0; padding: 14px 0; }
 .job-list a[data-done] .kind { border-color: #bbb; color: #777; }
 .job-list a[data-done] .job-name { color: #777; font-weight: normal; }
-.delivery-rows { list-style: none; margin: 0; padding: 0; }
+.delivery-rows { display: flex; flex-direction: column; gap: 8px; list-style: none; margin: 0; padding: 0; }
 .batch-row { display: flex; align-items: center; width: 100%; gap: 12px; border: 0; border-top: 1px solid #bbb; padding: 12px 8px; text-align: left; background: #fff; color: #000; }
-.batch-row:hover { background: #f7f7f7; color: #000; }
-.delivery-rows li[data-day] .batch-row { background: #f2f2f2; }
+.delivery-rows .batch-row:hover { background: #f7f7f7; color: #000; }
+.delivery-rows li[data-day] .batch-row { background: #f2f2f2; color: #000; }
 .batch-row[aria-expanded="true"] .job-name { font-weight: bold; }
-.delivery-rows .deadline-batch { padding: 4px 8px 16px; }
+.batch-row[data-installed] { opacity: 0.3; }
+.delivery-rows .deadline-batch { padding: 12px 8px 20px; }
 .batch-date { flex: none; width: 52px; font-size: 13px; font-weight: bold; }
 .batch-row .job-text { flex: 1; min-width: 0; }
 .batch-row .status { flex: none; text-align: right; }

@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js"
-import type { Pattern, Wall } from "./data"
+import type { Wall } from "./data"
 
 // The editable side of a wall, as the strings the inputs hold. Shared by Add wall and Wall settings.
 export type WallValues = {
@@ -12,7 +12,6 @@ export type WallValues = {
   brickHeight: string
   rows: string
   perRow: string
-  pattern: Pattern
   p1: string
   p3: string
   p6: string
@@ -28,7 +27,6 @@ const BLANK: WallValues = {
   brickHeight: "27",
   rows: "6",
   perRow: "6",
-  pattern: "Half-brick offset",
   p1: "150",
   p3: "420",
   p6: "780",
@@ -44,7 +42,6 @@ const valuesOf = (w: Wall): WallValues => ({
   brickHeight: String(w.brickHeight),
   rows: String(w.rows),
   perRow: String(w.perRow),
-  pattern: w.pattern,
   p1: String(w.prices["1"]),
   p3: String(w.prices["3"]),
   p6: String(w.prices["6"]),
@@ -62,7 +59,6 @@ export const patchOf = (v: WallValues) => ({
   brickHeight: num(v.brickHeight, 10, 300),
   rows: num(v.rows, 1, 26),
   perRow: num(v.perRow, 1, 26),
-  pattern: v.pattern,
   prices: { "1": num(v.p1, 0, 99999), "3": num(v.p3, 0, 99999), "6": num(v.p6, 0, 99999) },
 })
 

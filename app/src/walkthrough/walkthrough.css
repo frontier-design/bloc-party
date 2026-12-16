@@ -2,20 +2,17 @@
 .walkthrough > footer { background: #fff; }
 /* The minimap stands beside the window on the white wash. */
 .wt-overlay { min-height: 0; display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 24px; padding: 24px; background: rgb(255 255 255 / 0.85); }
-.wt-window { min-height: 0; display: grid; grid-template-rows: auto 1fr; overflow: hidden; border: 1px solid var(--tool); border-radius: 8px; background: #fff; box-shadow: 0 0 35px 40px #fff; transition: border-color 400ms, background-color 400ms, box-shadow 400ms; }
-.wt-window > header { transition: opacity 400ms, border-color 400ms; }
+.wt-window { position: relative; min-height: 0; display: grid; grid-template-rows: 1fr; border: 1px solid var(--tool); border-radius: 8px; background: #fff; box-shadow: 0 0 35px 40px #fff; transition: border-color 400ms, background-color 400ms, box-shadow 400ms; }
 /* A phone page shows bare: the browser window around it fades away. */
-.wt-window:has(> .wt-stage[data-device="phone"]) { grid-template-rows: 1fr; border-color: transparent; background-color: transparent; box-shadow: none; }
-.wt-window:has(> .wt-stage[data-device="phone"]) > header { display: none; }
-.wt-window > header { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 6px 12px; border-bottom: 1px solid var(--tool); }
-.wt-window > header button { width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--tool); font-size: 16px; }
-.wt-dots { display: flex; gap: 6px; }
-.wt-dots i { width: 10px; height: 10px; border: 1px solid var(--tool); border-radius: 50%; }
+.wt-window:has(> .wt-stage[data-device="phone"]) { border-color: transparent; background-color: transparent; box-shadow: none; }
+.wt-window:has(> .wt-stage[data-device="phone"]) > .wt-close { display: none; }
+.wt-close { position: absolute; z-index: 3; top: -13px; right: -13px; width: 26px; height: 26px; padding: 0; border: 1px solid var(--tool); background: #fff; color: var(--tool); font-size: 16px; cursor: pointer; }
+.wt-close:hover { background: var(--tool); color: #fff; text-decoration: none; }
 .wt-count { margin-right: 8px; color: var(--tool-faint); font-variant-numeric: tabular-nums; }
 .wt-failed { color: #b00; }
 
 /* Pages sit in the middle of the stage, scaled to fit. */
-.wt-stage { position: relative; min-height: 0; overflow: hidden; transition: opacity 300ms; }
+.wt-stage { position: relative; min-height: 0; overflow: hidden; border-radius: 7px; transition: opacity 300ms; }
 .wt-stage[data-replaying] { opacity: 0; transition: none; }
 .wt-frame { position: absolute; top: 50%; left: 50%; translate: -50% -50%; background: #fff; }
 .wt-frame[hidden] { display: none; }

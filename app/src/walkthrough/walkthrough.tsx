@@ -98,11 +98,13 @@ export function Walkthrough(props: Props) {
 
   const step = () => steps[Math.min(steps.length - 1, Math.max(0, view().done - (view().busy ? 0 : 1)))]
   // A white wash over the toolbar and chart holds the minimap and a browser window; clicking the
-  // wash leaves. The controls take the place of the flow's own bottom bar.
-  return <div class="walkthrough"><div class="wt-overlay" onClick={(e) => { if (e.target === e.currentTarget) props.onExit() }}>
+  // wash leaves (around a phone, the bare window counts as wash). The controls take the place of the
+  // flow's own bottom bar.
+  const outside = (e: MouseEvent) => e.target === e.currentTarget || (stageEl.dataset.device === 'phone' && (e.target === stageEl || e.target === stageEl.parentElement))
+  return <div class="walkthrough"><div class="wt-overlay" onClick={(e) => { if (outside(e)) props.onExit() }}>
     <div class="wt-minimap" ref={mapEl} aria-hidden="true" />
     <section class="wt-window" aria-label={`Walkthrough: ${props.script.title}`} aria-busy={view().busy ? "true" : "false"}>
-    <header><span class="wt-dots" aria-hidden="true"><i /><i /><i /></span><Button aria-label="Exit walkthrough" onClick={() => props.onExit()}>×</Button></header>
+    <Button class="wt-close" aria-label="Exit walkthrough" onClick={() => props.onExit()}>×</Button>
     <div class="wt-stage" ref={stageEl} />
     </section></div>
     <footer>

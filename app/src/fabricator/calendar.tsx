@@ -1,22 +1,22 @@
 import { Button } from "@ui-sdk/solid/button"
 import { Calendar, CalendarDay, CalendarGrid, CalendarHeading, CalendarNext, CalendarPrevious, CalendarWeekday, CalendarWeekdays, CalendarWeeks } from "@ui-sdk/solid/calendar"
 import { createSignal, For, Show } from "solid-js"
-import { deliveries, markDelivered, short, todayIso, wallOf, type Delivery } from "./data"
-import { toaster } from "./routes"
+import { deliveries, short, todayIso, wallOf, type Delivery } from "./data"
+import { artworkName, artworkSvg, save, zip } from "./artwork"
 
 const venueShort = (venue: string) => venue.split(" ")[0]
 const doneCount = (d: Delivery) => d.printed
 const ready = (d: Delivery) => d.printed === d.jobs.length
 const statusOf = (d: Delivery) =>
-  d.delivered ? "Delivered" : d.late ? "Overdue" : d.due === todayIso() ? "Due today" : d.todo.some((j) => j.problem) ? "Problem" : ready(d) ? "Ready" : "To print"
+  d.installed ? "Installed" : d.late ? "Overdue" : d.due === todayIso() ? "Due today" : d.todo.some((j) => j.problem) ? "Problem" : ready(d) ? "Ready" : "To print"
 
-// One delivery a month per venue. Opens on the most pressing one: overdue first, else the next due.
+// One install day a month per venue. Opens on the most pressing one: overdue first, else the next due.
 export function BatchCalendar() {
-  const pressing = deliveries().find((d) => !d.delivered)
+  const pressing = deliveries().find((d) => !d.installed)
   const first = pressing?.due ?? todayIso()
   const [selected, setSelected] = createSignal(first)
   const [month, setMonth] = createSignal(first.slice(0, 7))
-  // The delivery opened in the side panel, showing its walls.
+  // The install day opened in the side panel, showing its walls.
   const [open, setOpen] = createSignal<string | null>(pressing?.key ?? null)
   const onDay = (date: string) => deliveries().filter((d) => d.due === date)
   const inMonth = () => deliveries().filter((d) => d.due.startsWith(month()))
@@ -69,12 +69,12 @@ export function BatchCalendar() {
         <ul class="calendar-key hint">
           <li><span class="delivery-chip">1/3</span> Printed</li>
           <li><span class="delivery-chip" data-status="Overdue">0/3</span> Overdue</li>
-          <li><span class="delivery-chip" data-status="Delivered">3/3</span> Delivered</li>
+          <li><span class="delivery-chip" data-status="Installed">3/3</span> Installed</li>
         </ul>
 
-        {/* The month's deliveries. Picking a day highlights its deliveries; a delivery opens to show its walls. */}
-        <section class="calendar-side month-agenda" aria-label="Month deliveries" aria-live="polite">
-          <h2>Deliveries this month</h2>
+        {/* The month's install days. Picking a day highlights them; one opens to show its walls. */}
+        <section class="calendar-side month-agenda" aria-label="Month installs" aria-live="polite">
+          <h2>Installs this month</h2>
           <Show when={inMonth().length} fallback={<p class="hint">None</p>}>
             <ul class="delivery-rows">
               <For each={inMonth()}>
@@ -82,6 +82,7 @@ export function BatchCalendar() {
                   <li data-day={selected() === d.due ? "" : undefined}>
                     <Button
                       class="batch-row"
+                      data-installed={d.installed ? "" : undefined}
                       aria-expanded={open() === d.key ? "true" : "false"}
                       onClick={() => {
                         setSelected(d.due)
@@ -113,13 +114,13 @@ export function BatchCalendar() {
   )
 }
 
-const deliver = (d: Delivery) => {
-  const ids = d.jobs.map((j) => j.id)
-  markDelivered(ids, todayIso())
-  toaster(`Delivered to ${d.venue}`, { action: { label: "Undo", onAction: () => markDelivered(ids, undefined) } })
+// Every mark still to print that day, as one zip of artwork.
+const downloadToPrint = (d: Delivery) => {
+  const left = d.jobs.filter((j) => !j.printed)
+  save(zip(left.map((j) => ({ name: `${wallOf(j.wallId).name}/${artworkName(j)}`, text: artworkSvg(j) }))), `To print · ${d.venue} · ${short(d.due)}.zip`)
 }
 
-// An opened delivery: its marks by wall (what's left first), then hand it all over.
+// An opened install day: its marks by wall, what's left first. Each is installed from its brick.
 function DeliveryCard(props: { delivery: Delivery }) {
   const d = () => props.delivery
   const walls = () => [...new Set(d().jobs.map((j) => j.wallId))]
@@ -136,7 +137,7 @@ function DeliveryCard(props: { delivery: Delivery }) {
                   {(j) => (
                     <li>
                       <a href={`#/wall/${j.wallId}/${j.code}`} data-done={j.printed ? "" : undefined}>
-                        <span class="kind">{j.delivered ? "Delivered" : j.printed ? "Printed" : "Print"}</span>
+                        <span class="kind">{j.installed ? "Installed" : j.printed ? "Printed" : "Print"}</span>
                         <span class="job-text">
                           <span class="job-name">
                             {j.business} · {j.code}
@@ -155,9 +156,12 @@ function DeliveryCard(props: { delivery: Delivery }) {
           )
         }}
       </For>
-      <Show when={!d().delivered}>
-        <Button class="primary" disabled={!ready(d())} focusableWhenDisabled onClick={() => deliver(d())}>
-          Mark delivered
+      <Show when={d().jobs.some((j) => !j.printed)}>
+        <Button class="download-button" aria-label="Download artwork to print" onClick={() => downloadToPrint(d())}>
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11" />
+          </svg>
+          To print
         </Button>
       </Show>
     </article>

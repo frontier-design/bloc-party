@@ -4,8 +4,7 @@ import { blocAt, codeOf, type Wall } from "./data"
 const PX_PER_CM = 2.2
 const GAP = 10
 
-// The wall as brickwork: rows of same-size bricks, every other row shifted half a brick when the
-// pattern is offset. The frame scrolls both ways, so a big wall pans and bricks crop at the edges.
+// The wall as brickwork: rows of same-size bricks, every other row shifted half a brick. The frame scrolls both ways, so a big wall pans and bricks crop at the edges.
 export function BrickMap(props: {
   wall: Wall
   selected?: string | null
@@ -17,10 +16,9 @@ export function BrickMap(props: {
   const bw = () => props.wall.brickWidth * PX_PER_CM * s()
   const bh = () => props.wall.brickHeight * PX_PER_CM * s()
   const gap = () => GAP * s()
-  const offset = () => props.wall.pattern === "Half-brick offset"
   const rows = () => Array.from({ length: props.wall.rows }, (_, r) => r)
   const cols = () => Array.from({ length: props.wall.perRow }, (_, i) => i)
-  const width = () => props.wall.perRow * (bw() + gap()) + (offset() ? (bw() + gap()) / 2 : 0) + gap()
+  const width = () => props.wall.perRow * (bw() + gap()) + (bw() + gap()) / 2 + gap()
   const height = () => props.wall.rows * (bh() + gap()) + gap()
 
   return (
@@ -34,7 +32,7 @@ export function BrickMap(props: {
                 const code = () => codeOf(rank(), i)
                 const bloc = () => blocAt(props.wall, code())
                 const style = () => ({
-                  left: `${gap() + i * (bw() + gap()) + (offset() && r % 2 === 1 ? (bw() + gap()) / 2 : 0)}px`,
+                  left: `${gap() + i * (bw() + gap()) + (r % 2 === 1 ? (bw() + gap()) / 2 : 0)}px`,
                   top: `${gap() + r * (bh() + gap())}px`,
                   width: `${bw()}px`,
                   height: `${bh()}px`,
