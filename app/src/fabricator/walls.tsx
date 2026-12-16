@@ -9,6 +9,7 @@ import { WallMap } from "./wall-map"
 
 const daysUntil = (iso: string) =>
   Math.round((new Date(`${iso}T00:00`).getTime() - new Date(`${todayIso()}T00:00`).getTime()) / 86400000)
+const FAR_DAYS = 15 // further off than this, an install day isn't pressing yet
 const inDays = (n: number) => (n === 0 ? "Today" : n < 0 ? `${-n} day${n === -1 ? "" : "s"} ago` : `In ${n} day${n === 1 ? "" : "s"}`)
 
 // Every wall this fabricator looks after, under its venue, the most urgent first.
@@ -54,8 +55,14 @@ export function WallsList() {
             <Show when={next()}>
               {(d) => (
                 <div class="venue-next">
-                  <span class="hint">{inDays(daysUntil(d().due))}</span>
-                  <Show when={d().jobs.some((j) => !j.printed)} fallback={<span class="hint">All printed</span>}>
+                  {/* Orange until all printed, green after; grey while it's still a while off. */}
+                  <span
+                    class="venue-days"
+                    data-state={daysUntil(d().due) > FAR_DAYS ? "far" : d().jobs.every((j) => j.printed) ? "ready" : "pending"}
+                  >
+                    {inDays(daysUntil(d().due))}
+                  </span>
+                  <Show when={d().jobs.some((j) => !j.printed)} fallback={<span class="venue-days" data-state="ready">All printed</span>}>
                     <Button class="download-button" aria-label={`Download print files for ${venue.name}`} onClick={() => downloadToPrint(d())}>
                       <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11" />

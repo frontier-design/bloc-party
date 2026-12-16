@@ -201,8 +201,13 @@ button.add-photo:hover { background: #f2f2f2; color: #000; }
 .venue-cards { display: grid; gap: 16px; }
 .venue-group { display: flex; flex-direction: column; border: 1px solid; padding: 20px 20px 4px; background: #fff; align-self: stretch; }
 .venue-heading { margin: 0 0 24px; font-size: 16px; }
-.venue-next { display: flex; flex-direction: column; gap: 12px; margin: 16px 0; }
+.venue-next { display: flex; flex-direction: column; gap: 8px; margin: 16px 0; }
 .venue-next .download-button { width: 100%; }
+/* Sized like the button below it, but just a box: it says how long until the install. */
+.venue-days { display: flex; align-items: center; justify-content: center; border: 1px solid; padding: 6px 12px; font-size: 16px; line-height: normal; }
+.venue-days[data-state="pending"] { border-color: #f2a65a; background: #fdebd9; }
+.venue-days[data-state="ready"] { border-color: #7cc49a; background: #e2f3e8; }
+.venue-days[data-state="far"] { border-color: #bbb; background: #f2f2f2; color: #555; }
 .venue-heading .hint { display: block; margin-top: 2px; font-size: 13px; font-weight: normal; }
 .venue-walls { margin: 0; padding: 0; }
 .venue-walls a { margin: 0; padding: 18px 0; }
