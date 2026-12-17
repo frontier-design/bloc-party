@@ -1,7 +1,7 @@
 import { Button } from "@ui-sdk/solid/button"
 import { createSignal, For, Show } from "solid-js"
 import { downloadToPrint } from "./artwork"
-import { deliveries, deliveryDay, ordinal, overdue, short, STATUS_LABEL, todayIso, todoOn, wallOf, venuesWithWalls, type BlocStatus } from "./data"
+import { deliveries, overdue, short, STATUS_LABEL, todayIso, todoOn, wallOf, venuesWithWalls, type BlocStatus } from "./data"
 import { BlocDetail } from "./job"
 import { ReportPage } from "./report"
 import { columns } from "./routes"

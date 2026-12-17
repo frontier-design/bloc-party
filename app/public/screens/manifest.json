@@ -30,16 +30,6 @@
     "capturedAt": "2026-12-15T13:12:57.702Z"
   },
   {
-    "name": "fabricator-walls",
-    "url": "http://localhost:5173/fabricator/#/",
-    "capturedAt": "2026-12-15T14:50:02.884Z"
-  },
-  {
-    "name": "calendar",
-    "url": "http://localhost:5173/fabricator/#/calendar",
-    "capturedAt": "2026-12-15T14:50:04.422Z"
-  },
-  {
     "name": "install",
     "url": "http://localhost:5173/fabricator/#/wall/north-concourse/b2",
     "capturedAt": "2026-12-15T14:50:05.960Z"
@@ -78,5 +68,10 @@
     "name": "paid",
     "url": "http://localhost:5173/app/",
     "capturedAt": "2026-12-15T13:19:17.768Z"
+  },
+  {
+    "name": "venues",
+    "url": "http://localhost:5173/fabricator/#/",
+    "capturedAt": "2026-12-17T19:57:26.793Z"
   }
 ]

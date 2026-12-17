@@ -58,7 +58,7 @@ try {
   assert(page.url().endsWith('#refund-email'))
   await press('Restart')
   for(const name of [...book,'Yes · approve →','Auto-added to delivery →','Download artwork →','Print →','Check print →','No · report →','Ask supporter to resubmit →','Back to delivery calendar →'])await press(name)
-  assert(page.url().endsWith('#calendar'))
+  assert(page.url().endsWith('#venues'))
   await press('Back');assert(page.url().endsWith('#resubmit'))
   await press('Fit all')
   await press('Close preview')

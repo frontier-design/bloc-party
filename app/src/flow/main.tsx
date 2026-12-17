@@ -109,7 +109,7 @@ const sideways = new Set<string>()
 // Lines that drop out of the bottom and turn into the side of a box on the row below.
 const elbows = new Set(['install>report'])
 // Lines that drop out of the bottom, leaving the right side to a line running straight across.
-const downward = new Set(['approved>calendar'])
+const downward = new Set(['approved>venues'])
 const exit = (edge: typeof edges[number]) => (sideways.has(`${edge.from.id}>${edge.to.id}`) ? 'right' : elbows.has(`${edge.from.id}>${edge.to.id}`) ? 'bottom' : downward.has(`${edge.from.id}>${edge.to.id}`) ? 'bottom' : longReturn(edge) ? 'bottom' : side(edge.from, edge.to))
 const entry = (edge: typeof edges[number]) => (elbows.has(`${edge.from.id}>${edge.to.id}`) ? (edge.to.x < edge.from.x ? 'right' : 'left') : downward.has(`${edge.from.id}>${edge.to.id}`) ? 'top' : longReturn(edge) ? 'bottom' : side(edge.to, edge.from))
 function port(node: FlowNode, direction: string, edge: typeof edges[number]) {
@@ -134,8 +134,8 @@ function route(edge: typeof edges[number], rank: number) {
     return `M ${x} ${edge.from.y - HALF_H} L ${x} ${below} L ${channel} ${below} L ${channel} ${turn} L ${edge.to.x} ${turn} L ${edge.to.x} ${edge.to.y + HALF_H}`
   }
   if (edge.from.id === 'report') {
-    // Back along the fabricator's lower row, up between the calendar and the artwork, into the supporter's side.
-    const channel = (getNode('calendar').x + getNode('artwork').x) / 2
+    // Back along the fabricator's lower row, up between the venues and the artwork, into the supporter's side.
+    const channel = (getNode('venues').x + getNode('artwork').x) / 2
     return `M ${edge.from.x - HALF_W} ${edge.from.y} L ${channel} ${edge.from.y} L ${channel} ${edge.to.y} L ${edge.to.x + HALF_W} ${edge.to.y}`
   }
   if (detoured(edge)) {

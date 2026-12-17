@@ -16,7 +16,7 @@ export const openOnWall =
     go(code ? `#/wall/${wallId}/${code}${report ? "/report" : ""}` : `#/wall/${wallId}`, change)
 
 // A clicked brick, beside the wall: the mark to install, or the one on the wall.
-// Elsewhere (the calendar's panel) it's given its own way to move and its own way back, so no ×.
+// Given its own way to move (`open`), it has its own way back too, so no ×.
 export function BlocDetail(props: { wall: FabWall; code: string; open?: Open }) {
   const bloc = () => blocAt(props.wall, props.code)
   const open = () => props.open ?? openOnWall(props.wall.id)

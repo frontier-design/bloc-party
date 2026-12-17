@@ -123,7 +123,7 @@ export const supporterToVenue: Script = {
     },
     {
       title: 'Fabricator: venues',
-      node: 'calendar',
+      node: 'venues',
       from: async (c) => { await venue('/dashboard/#/walls/entrance-a/b5')(c); await c.click('text=Approve') },
       run: async (c) => {
         await c.frame('fabricator', { src: '/fabricator/', device: 'desktop', enter: 'right' })

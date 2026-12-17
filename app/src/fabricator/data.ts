@@ -135,8 +135,6 @@ export const wallOf = (id: string) => WALLS.find((w) => w.id === id)!
 
 // Each venue has one install day a month, always the same day; every job there is due on it.
 const DELIVERY_DAY: Record<string, number> = { "Rogers Centre": 22, "Ford Performance Centre": 1, "Scotiabank Arena": 28 }
-export const deliveryDay = (venue: string) => DELIVERY_DAY[venue]
-export const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`
 export const deliveryOn = (wallId: string, month: string) => `${month}-${String(DELIVERY_DAY[wallOf(wallId).venue]).padStart(2, "0")}`
 
 // Compact rows: id, wall, code, business, install month, then installed or a problem.
@@ -219,7 +217,7 @@ export const STATUS_LABEL: Record<BlocStatus, string> = {
   open: "Open",
 }
 
-export const statusOfJob = (j: Job): BlocStatus => (j.installed ? "installed" : "todo")
+const statusOfJob = (j: Job): BlocStatus => (j.installed ? "installed" : "todo")
 
 // The latest job on a brick wins; otherwise whatever was installed before.
 export const blocAt = (wall: FabWall, code: string): Bloc => {
@@ -233,7 +231,7 @@ export const blocAt = (wall: FabWall, code: string): Bloc => {
 export const codeAt = (wall: FabWall, r: number, i: number) => `${"abcdefghijklmnopqrstuvwxyz"[i]}${wall.rows - r}`
 
 // Every wall, the most urgent first; walls with nothing to do go last.
-export const wallsByUrgency = () => {
+const wallsByUrgency = () => {
   const busy = visits().map((v) => v.wall)
   return [...busy, ...WALLS.filter((w) => !busy.includes(w))]
 }
