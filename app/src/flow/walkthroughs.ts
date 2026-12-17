@@ -6,12 +6,10 @@ const phone = (src: string) => (c: Ctx) => c.frame('supporter', { src, device: '
 const venue = (src: string) => (c: Ctx) => c.frame('venue', { src, device: 'desktop' })
 // Yorkville Florist open on its wall, where the install steps pick up.
 const yorkvilleOnWall = (c: Ctx) => c.frame('fabricator', { src: '/fabricator/#/wall/galleria/a2', device: 'desktop' })
-// The fabricator's section starts on Home and goes to Venues from Needs you, where Scotiabank's card
-// opens to its bricks. Jumping into a later step loads Venues straight away, then clicks on from there.
-const TO_VENUES = '.home-todo a[href="#/venues"]'
+// The fabricator's section starts on Venues, their home, where Scotiabank's card opens to its bricks.
 const SCOTIABANK = 'section[aria-label="Scotiabank Arena"] .venue-when'
 const fabricator = async (c: Ctx, ...clicks: string[]) => {
-  await c.frame('fabricator', { src: '/fabricator/#/venues', device: 'desktop' })
+  await c.frame('fabricator', { src: '/fabricator/', device: 'desktop' })
   await c.waitFor('text=Scotiabank Arena')
   // A freshly loaded page plays its entrance first; clicks before it ends are lost. Real time, since
   // c.wait is skipped while jumping.
@@ -129,9 +127,8 @@ export const supporterToVenue: Script = {
       from: async (c) => { await venue('/dashboard/#/walls/entrance-a/b5')(c); await c.click('text=Approve') },
       run: async (c) => {
         await c.frame('fabricator', { src: '/fabricator/', device: 'desktop', enter: 'right' })
-        await c.waitFor('text=Needs you')
+        await c.waitFor('text=Scotiabank Arena')
         await c.wait(600)
-        await c.click(TO_VENUES)
         await c.click(SCOTIABANK)
         await c.waitFor('text*=Yorkville Florist')
       },

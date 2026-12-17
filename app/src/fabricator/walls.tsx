@@ -134,11 +134,11 @@ const LEGEND: BlocStatus[] = ["open", "todo", "installed"]
 export function WallView(props: { id: string; code?: string; report?: boolean }) {
   const wall = () => wallOf(props.id)
   return (
-    <Show when={wall()} fallback={<p class="page">That wall doesn't exist. <a href="#/venues">Back to Venues</a></p>}>
+    <Show when={wall()} fallback={<p class="page">That wall doesn't exist. <a href="#/">Back to Venues</a></p>}>
       {(w) => (
         <div class="wall-layout">
           <main class="wall-main">
-            <a class="back-link" href="#/venues">
+            <a class="back-link" href="#/">
               ← Venues
             </a>
             <div class="wall-frame">

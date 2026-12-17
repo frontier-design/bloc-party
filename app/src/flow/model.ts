@@ -44,7 +44,7 @@ const pages: Record<string, string> = {
   checkout: '/app/?venue=rogers-centre&wall=1&spot=a4&term=6m&step=review', paid: '/app/?venue=rogers-centre&wall=1&spot=a4&term=6m&step=booked',
   'venue-wall': '/dashboard/#/walls/entrance-a',
   review: '/dashboard/#/walls/entrance-a/b5',
-  calendar: '/fabricator/#/venues', install: '/fabricator/#/wall/north-concourse/b2',
+  calendar: '/fabricator/', install: '/fabricator/#/wall/north-concourse/b2',
   problem: '/fabricator/#/wall/north-concourse/b2/report',
 }
 export const pageFor = (node: FlowNode) => node.screen ? pages[node.screen] : undefined

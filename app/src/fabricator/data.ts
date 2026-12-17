@@ -134,8 +134,6 @@ const WALLS: FabWall[] = [
 export const wallOf = (id: string) => WALLS.find((w) => w.id === id)!
 
 // Each venue has one install day a month, always the same day; every job there is due on it.
-// Printing stops this many days before an install day, so the marks are ready to go up.
-export const PRINT_CUTOFF_DAYS = 2
 const DELIVERY_DAY: Record<string, number> = { "Rogers Centre": 22, "Ford Performance Centre": 1, "Scotiabank Arena": 28 }
 export const deliveryDay = (venue: string) => DELIVERY_DAY[venue]
 export const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`
