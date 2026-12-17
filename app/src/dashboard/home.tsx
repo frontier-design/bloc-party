@@ -1,25 +1,11 @@
 import { For, Show } from "solid-js"
 import { deliveries, short, todayIso } from "../fabricator/data"
-import { findWall, totals, walls, type Wall } from "./data"
+import { findWall, totals, walls } from "./data"
+import { Upcoming } from "./timeline"
 
-// Home answers "what needs me?" first, then how the walls are doing, then the next install.
+// Home: what needs the venue and the next install on the left, the coming dates on the right.
 
 const live = () => walls().filter((w) => w.state === "live")
-const SHOWN = 3
-
-type Sub = { href: string; name: string; note: string }
-
-// Blocs waiting on approval, soonest deadline first.
-const waiting = (w: Wall): Sub[] =>
-  Object.entries(w.blocs)
-    .filter(([, b]) => b.status === "review")
-    .sort(([, a], [, b]) => (a.dates?.due ?? "").localeCompare(b.dates?.due ?? "", undefined, { numeric: true }))
-    .map(([code, b]) => ({
-      href: `#/walls/${w.id}/${code}`,
-      name: `${b.business} · ${code}`,
-      note: b.dates?.due ? `Approve by ${b.dates.due}` : "",
-    }))
-
 // Things only the venue can move forward, most urgent first.
 const todo = () => [
   ...live()
@@ -43,89 +29,36 @@ export function Home() {
     <main class="page home">
       <h1 class="page-title">Home</h1>
 
-      <section class="home-todo" aria-label="Needs you">
-        <h2 class="home-heading">Needs you</h2>
-        <Show when={todo().length} fallback={<p class="hint">You're all caught up</p>}>
-          <ul>
-            <For each={todo()}>
-              {(t) => (
-                <li>
-                  <a href={t.href}>
-                    <span class="todo-count" data-empty={t.count ? undefined : ""}>
-                      {t.count}
-                    </span>
-                    <span class="strong">{t.label}</span>
-                    <span class="hint">{t.where}</span>
-                    <span class="todo-go" aria-hidden="true">
-                      →
-                    </span>
-                  </a>
-                </li>
-              )}
-            </For>
-          </ul>
-        </Show>
-      </section>
-
       <div class="home-grid">
-        <section class="home-section home-walls">
-          <header>
-            <h2 class="home-heading">Walls</h2>
-            <a class="home-more" href="#/walls">
-              All walls →
-            </a>
-          </header>
-          <ul class="wall-rows">
-            <For each={live()}>
-              {(w) => {
-                return (
-                  <li>
-                    <a href={`#/walls/${w.id}`}>
-                      <span class="wall-row-name">
-                        <span class="strong">{w.name}</span>
-                        <span class="hint">{w.location}</span>
-                      </span>
-                    </a>
-                    <Subs list={waiting(w)} more={`#/walls/${w.id}`} />
-                  </li>
-                )
-              }}
-            </For>
-          </ul>
-        </section>
-
         <div class="home-side">
+          <section class="home-todo" aria-label="Needs you">
+            <h2 class="home-heading">Needs you</h2>
+            <Show when={todo().length} fallback={<p class="hint">You're all caught up</p>}>
+              <ul>
+                <For each={todo()}>
+                  {(t) => (
+                    <li>
+                      <a href={t.href}>
+                        <span class="todo-count" data-empty={t.count ? undefined : ""}>
+                          {t.count}
+                        </span>
+                        <span class="strong">{t.label}</span>
+                        <span class="hint">{t.where}</span>
+                        <span class="todo-go" aria-hidden="true">
+                          →
+                        </span>
+                      </a>
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </Show>
+          </section>
           <Installs />
         </div>
+        <Upcoming />
       </div>
     </main>
-  )
-}
-
-// Blocs awaiting approval under their wall: a few, then a link to the rest.
-function Subs(props: { list: Sub[]; more: string }) {
-  return (
-    <Show when={props.list.length}>
-      <ul class="todo-subs">
-        <For each={props.list.slice(0, SHOWN)}>
-          {(s) => (
-            <li>
-              <a href={s.href}>
-                <span>{s.name}</span>
-                <span class="hint">{s.note}</span>
-              </a>
-            </li>
-          )}
-        </For>
-        <Show when={props.list.length > SHOWN}>
-          <li>
-            <a href={props.more} class="hint">
-              {props.list.length - SHOWN} more…
-            </a>
-          </li>
-        </Show>
-      </ul>
-    </Show>
   )
 }
 
@@ -143,31 +76,21 @@ function Installs() {
       </header>
       <Show when={next()} fallback={<p class="hint">Nothing booked</p>}>
         {(d) => {
-          const done = () => d().printed
           return (
             <>
               <div class="install-next">
                 <span class="hint">{d().late ? "Overdue install" : "Next install"}</span>
                 <span class="payout-value">{short(d().due)}</span>
               </div>
-              <div class="install-progress">
-                <span class="meter" role="img" aria-label={`${done()} of ${d().jobs.length} printed`}>
-                  <span class="meter-on" style={{ width: `${(done() / d().jobs.length) * 100}%` }} />
-                </span>
-                <span class="hint">
-                  {done()} of {d().jobs.length} printed
-                </span>
-              </div>
               <ul class="install-rows">
-                <For each={[...d().jobs.filter((j) => !j.printed), ...d().jobs.filter((j) => j.printed)]}>
+                <For each={d().jobs}>
                   {(j) => (
                     <li>
-                      <a href={`#/walls/${j.wallId}/${j.code}`} data-done={j.printed ? "" : undefined}>
+                      <a href={`#/walls/${j.wallId}/${j.code}`}>
                         <span>{j.business}</span>
                         <span class="hint">
                           {findWall(j.wallId)?.name} · {j.code}
                         </span>
-                        <span class={j.problem && !j.printed ? "strong" : "hint"}>{j.installed ? "Installed" : j.printed ? `Printed ${short(j.printed)}` : j.problem ? "Problem" : "To print"}</span>
                       </a>
                     </li>
                   )}

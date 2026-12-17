@@ -229,9 +229,10 @@ button.select-trigger:hover { background: #fff; color: #000; }
 .todo-subs a.hint { margin-left: 0; }
 .todo-go { margin-left: auto; font-size: 18px; }
 
-.home-grid { flex: 1; display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 24px; align-items: stretch; }
+.home-grid { flex: 1; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 24px; align-items: stretch; }
+@media (max-width: 820px) { .home-grid { grid-template-columns: minmax(0, 1fr); } }
 .home-side { display: flex; flex-direction: column; gap: 24px; }
-.home-side > .home-section { flex: 1; }
+.home-side > .home-section:last-child { flex: 1; }
 .home-section { display: flex; flex-direction: column; gap: 14px; border: 1px solid; padding: 16px 20px; }
 .home-section > header { display: flex; align-items: baseline; gap: 12px; }
 
@@ -291,17 +292,12 @@ button.select-trigger:hover { background: #fff; color: #000; }
 .dev-panel button { background: #fff; border-color: #0a7cd8; color: #0a7cd8; }
 .dev-panel button:hover { background: #0a7cd8; color: #fff; }
 
-/* Installs: the fabricator's progress on the next delivery */
+/* Installs: the blocs going up on the next install day */
 .install-next { display: flex; flex-direction: column; gap: 2px; }
-.install-progress { display: flex; align-items: center; gap: 10px; }
-.install-progress .meter { flex: 1; }
 .install-rows { list-style: none; margin: 0; padding: 0; }
 .install-rows li + li { border-top: 1px solid #ddd; }
-.install-rows a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 8px 0; font-size: 13px; text-decoration: none; }
-.install-rows a > :nth-child(2) { grid-row: 2; }
-.install-rows a > :nth-child(3) { grid-row: 1 / 3; grid-column: 2; align-self: center; }
+.install-rows a { display: grid; gap: 2px; padding: 8px 0; font-size: 13px; text-decoration: none; }
 .install-rows a:hover > :first-child { text-decoration: underline; }
-.install-rows a[data-done] > :first-child { color: #777; }
 
 /* Where Stripe's embedded dashboard will sit. */
 .stripe-embed { align-self: flex-start; width: fit-content; padding: 40px; background: #0a7cd8; color: #fff; font-weight: bold; }
@@ -314,3 +310,41 @@ button.select-trigger:hover { background: #fff; color: #000; }
 :is(.brick, .swatch-brick)[data-status="removal"] { --state: #ee9a9a; }
 .brick[data-status]:not([data-status="open"]) { border-width: 2px; padding: 5px 7px; }
 .swatch-brick[data-status]:not([data-status="open"]) { border-width: 2px; }
+
+/* The venue's coming dates: a lane per kind, each mark pinned to its day. */
+.upcoming { gap: 12px; padding-inline: 0; padding-bottom: 0; min-width: 0; }
+.upcoming > header { padding-inline: 20px; align-items: center; }
+.upcoming button.up-today { margin-left: auto; padding: 4px 10px; font-size: 13px; }
+.up-body { display: flex; align-items: flex-start; border-top: 1px solid #ddd; }
+.up-lanes, .up-world { display: flex; flex-direction: column; }
+.up-lanes { flex: none; width: 124px; margin: 0; padding: 0; list-style: none; border-right: 1px solid #ddd; box-sizing: border-box; }
+.up-lanes li { height: 52px; display: flex; align-items: center; gap: 8px; padding-left: 20px; border-bottom: 1px solid #eee; font-size: 13px; font-weight: bold; white-space: nowrap; }
+
+.up-lanes li.up-corner { height: 36px; box-sizing: border-box; border-bottom: 1px solid #ddd; }
+.up-swatch { width: 10px; height: 10px; border: 1px solid var(--edge); background: var(--box); }
+.up-strip { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; cursor: grab; scrollbar-width: thin; user-select: none; touch-action: pan-x pan-y; }
+.up-strip:active { cursor: grabbing; }
+.up-world { position: relative; }
+.up-months { flex: none; position: relative; height: 36px; box-sizing: border-box; margin: 0; padding: 0; list-style: none; border-bottom: 1px solid #ddd; }
+.up-months li { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; padding-left: 8px; font-size: 13px; font-weight: bold; white-space: nowrap; }
+.up-grid { position: absolute; inset: 36px 0 0 0; pointer-events: none; }
+.up-grid span { position: absolute; top: 0; bottom: 0; border-left: 1px solid #f3f3f3; }
+.up-grid span[data-month] { top: -36px; border-left-color: #ddd; }
+.up-now { position: absolute; top: 0; bottom: 0; z-index: 2; border-left: 1.5px solid #000; pointer-events: none; }
+.up-now span { position: absolute; top: 7px; left: 0; transform: translateX(-50%); padding: 3px 7px; background: #000; color: #fff; font-size: 11px; font-weight: bold; border-radius: 11px; white-space: nowrap; }
+.up-lane { position: relative; height: 52px; margin: 0; padding: 0; list-style: none; border-bottom: 1px solid #eee; }
+.up-lane li { position: absolute; top: 50%; z-index: 1; transform: translateY(-50%); }
+.up-lane[data-stacked], .up-lanes li[data-stacked] { height: 76px; }
+.up-lane[data-stacked] li { top: calc(50% - 14px); }
+.up-lane[data-stacked] li[data-row="1"] { top: calc(50% + 14px); }
+.up-mark { display: flex; align-items: stretch; height: 26px; box-sizing: border-box; border: 1px solid var(--edge); background: var(--fill); color: #000; font-size: 13px; white-space: nowrap; text-decoration: none; }
+.up-mark b { display: grid; place-items: center; padding: 0 7px; background: var(--box); border-right: 1px solid var(--edge); }
+.up-mark span { display: grid; place-items: center; padding: 0 8px; }
+a.up-mark:hover span { text-decoration: underline; }
+[data-lane="approve"] { --edge: #000; --fill: #fff; --box: #fff; }
+[data-lane="install"] { --edge: #f2a65a; --fill: #fdebd9; --box: #f8c99b; }
+[data-lane="ends"] { --edge: #aaa; --fill: #f5f5f5; --box: #e2e2e2; }
+[data-lane="payout"] { --edge: #7cc49a; --fill: #e2f3e8; --box: #b5e0c4; }
+.up-lane li[data-late] { --edge: #e00; --fill: #fff; --box: #e00; }
+.up-lane li[data-late] b { color: #fff; }
+@media (max-width: 820px) { .up-lanes { width: 104px; } .up-lanes li { padding-left: 14px; } }
