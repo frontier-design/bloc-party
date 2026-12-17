@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import fs from 'node:fs'
 const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] })
-const dir = 'app/public/statemachine'
+const dir = 'app/public/screens'
 fs.mkdirSync(dir, { recursive: true })
 const manifest = []
 try {

@@ -3,8 +3,8 @@ import fs from 'node:fs'
 const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] })
 try {
  const page = await browser.newPage({ viewport: {width:1440,height:1000}, reducedMotion:'reduce' })
- const manifest = JSON.parse(fs.readFileSync('app/public/statemachine/manifest.json'))
- const shot = async(name) => { await page.waitForTimeout(1000); await page.screenshot({path:`app/public/statemachine/${name}.jpg`,type:'jpeg',quality:80}); const old=manifest.findIndex(x=>x.name===name); if(old>=0)manifest.splice(old,1); manifest.push({name,url:page.url(),capturedAt:new Date().toISOString()}); fs.writeFileSync('app/public/statemachine/manifest.json',JSON.stringify(manifest,null,2)) }
+ const manifest = JSON.parse(fs.readFileSync('app/public/screens/manifest.json'))
+ const shot = async(name) => { await page.waitForTimeout(1000); await page.screenshot({path:`app/public/screens/${name}.jpg`,type:'jpeg',quality:80}); const old=manifest.findIndex(x=>x.name===name); if(old>=0)manifest.splice(old,1); manifest.push({name,url:page.url(),capturedAt:new Date().toISOString()}); fs.writeFileSync('app/public/screens/manifest.json',JSON.stringify(manifest,null,2)) }
  await page.goto('http://localhost:5173/app/',{waitUntil:'networkidle'})
  await page.getByRole('button',{name:'Primary flow',exact:true}).click()
  await page.waitForTimeout(900)
