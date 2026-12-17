@@ -112,9 +112,9 @@ function Stats(props: { wall: Wall }) {
   const t = () => totals(props.wall)
   return (
     <div class="stats">
-      <Stat label="Awaiting approval" value={t().review} />
+      <Stat label="Awaiting approval" value={t().awaiting} />
       <Stat label="Scheduled" value={t().scheduled} />
-      <Stat label="On the wall" value={t().installed} />
+      <Stat label="On the wall" value={t()["on-wall"]} />
     </div>
   )
 }

@@ -5,14 +5,14 @@ import { toaster } from "./routes"
 
 // One wall photo after the install day. Recognition is simulated: the photo is taken to frame the whole wall,
 // every logo but the last is found where its bloc is, and the fabricator taps where that one is.
-type Spot = { x: number; y: number; w: number; h: number } // fractions of the photo
+type Pin = { x: number; y: number; w: number; h: number } // fractions of the photo
 type Review = {
   wallId: string
   src: string
   img: HTMLImageElement
   installs: Job[]
   removals: Removal[]
-  spots: Record<string, Spot | undefined> // by job id; missing until found or tapped
+  pins: Record<string, Pin | undefined> // by job id; missing until found or tapped
   finding: boolean
 }
 
@@ -22,7 +22,7 @@ export const reviewing = (wallId: string) => review()?.wallId === wallId
 // The first logo still to be tapped.
 const missing = () => {
   const r = review()
-  return r && !r.finding ? r.installs.find((j) => !r.spots[j.id]) : undefined
+  return r && !r.finding ? r.installs.find((j) => !r.pins[j.id]) : undefined
 }
 
 export function startReview(wallId: string, file: File) {
@@ -32,13 +32,13 @@ export function startReview(wallId: string, file: File) {
   const img = new Image()
   img.onload = () => {
     const wall = wallOf(wallId)
-    const spots: Review["spots"] = {}
+    const pins: Review["pins"] = {}
     batch.installs.forEach((j, n) => {
-      if (n < batch.installs.length - 1) spots[j.id] = brickBox(wall, j.code)
+      if (n < batch.installs.length - 1) pins[j.id] = brickBox(wall, j.code)
     })
-    setReview({ wallId, src, img, installs: batch.installs, removals: batch.removals, spots: {}, finding: true })
+    setReview({ wallId, src, img, installs: batch.installs, removals: batch.removals, pins: {}, finding: true })
     // A moment to find the logos on it.
-    setTimeout(() => setReview((r) => (r && r.src === src ? { ...r, spots, finding: false } : r)), 900)
+    setTimeout(() => setReview((r) => (r && r.src === src ? { ...r, pins, finding: false } : r)), 900)
   }
   img.src = src
 }
@@ -56,7 +56,7 @@ export function PhotoStage() {
     const size = brickBox(wallOf(r.wallId), job.code)
     const x = (e.clientX - rect.left) / rect.width - size.w / 2
     const y = (e.clientY - rect.top) / rect.height - size.h / 2
-    setReview({ ...r, spots: { ...r.spots, [job.id]: { ...size, x, y } } })
+    setReview({ ...r, pins: { ...r.pins, [job.id]: { ...size, x, y } } })
   }
   return (
     <Show when={review()}>
@@ -65,10 +65,10 @@ export function PhotoStage() {
           <img src={r().src} alt="Wall photo" />
           <For each={r().installs}>
             {(j) => (
-              <Show when={r().spots[j.id]}>
+              <Show when={r().pins[j.id]}>
                 {(s) => (
                   <span
-                    class="photo-spot"
+                    class="photo-pin"
                     style={{ left: `${s().x * 100}%`, top: `${s().y * 100}%`, width: `${s().w * 100}%`, height: `${s().h * 100}%` }}
                   >
                     {j.code}
@@ -84,7 +84,7 @@ export function PhotoStage() {
 }
 
 // Each bloc's crop of the wall photo: its install photo.
-const crop = (img: HTMLImageElement, s: Spot) => {
+const crop = (img: HTMLImageElement, s: Pin) => {
   const canvas = document.createElement("canvas")
   const sw = Math.max(1, s.w * img.naturalWidth)
   const sh = Math.max(1, s.h * img.naturalHeight)
@@ -100,7 +100,7 @@ export function PhotoPanel() {
     const r = review()
     if (!r || missing()) return
     const today = todayIso()
-    const photos = Object.fromEntries(r.installs.map((j) => [j.id, crop(r.img, r.spots[j.id]!)]))
+    const photos = Object.fromEntries(r.installs.map((j) => [j.id, crop(r.img, r.pins[j.id]!)]))
     const ids = r.installs.map((j) => j.id)
     const gone = r.removals.map((x) => x.id)
     setJobs((list) => list.map((j) => (ids.includes(j.id) ? { ...j, installed: today, photo: photos[j.id], problem: undefined } : j)))
@@ -132,11 +132,11 @@ export function PhotoPanel() {
             <ul class="check-list">
               <For each={r().installs}>
                 {(j) => (
-                  <li data-done={r().spots[j.id] ? "" : undefined}>
+                  <li data-done={r().pins[j.id] ? "" : undefined}>
                     <span class="job-name">
                       {j.business} · {j.code}
                     </span>
-                    <span class="hint">{r().spots[j.id] ? "Found" : "Not found"}</span>
+                    <span class="hint">{r().pins[j.id] ? "Found" : "Not found"}</span>
                   </li>
                 )}
               </For>

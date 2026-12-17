@@ -30,11 +30,11 @@ const ROWS: Logo[][] = [
   ],
 ]
 
-// A placeholder logo: a mark and the business name, drawn as SVG.
+// A placeholder logo: a glyph and the business name, drawn as SVG.
 function LogoSvg(props: { logo: Logo }) {
   const w = 156
   const h = 56
-  const mark = () => {
+  const glyph = () => {
     switch (props.logo.shape) {
       case "circle":
         return <circle cx="22" cy="28" r="12" />
@@ -49,7 +49,7 @@ function LogoSvg(props: { logo: Logo }) {
   return (
     <svg class="logo" viewBox={`0 0 ${w} ${h}`} width={w} height={h} role="img" aria-label={props.logo.name}>
       <rect x="0.5" y="0.5" width={w - 1} height={h - 1} fill="#fff" stroke="currentColor" />
-      <g fill="currentColor">{mark()}</g>
+      <g fill="currentColor">{glyph()}</g>
       <text x="44" y="32" font-size="12" font-weight="700" fill="currentColor">
         {props.logo.name}
       </text>

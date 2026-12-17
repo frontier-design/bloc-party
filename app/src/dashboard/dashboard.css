@@ -85,9 +85,9 @@ button.icon-button { display: grid; place-items: center; width: 32px; height: 32
 .legend { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 0; list-style: none; font-size: 13px; }
 .legend li { display: flex; align-items: center; gap: 8px; }
 .swatch-brick { width: 14px; height: 14px; border: 1px solid; flex: none; }
-.swatch-brick[data-status="review"] { border-width: 2px; }
+.swatch-brick[data-status="awaiting"] { border-width: 2px; }
 .swatch-brick[data-status="approved"] { border-style: dashed; }
-.swatch-brick[data-status="installed"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)), linear-gradient(to bottom right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
+.swatch-brick[data-status="on-wall"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)), linear-gradient(to bottom right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
 .swatch-brick[data-status="changes"] { border-style: dashed; }
 .swatch-brick[data-status="closed"] { background: #e6e6e6; }
 
@@ -101,13 +101,13 @@ button.icon-button { display: grid; place-items: center; width: 32px; height: 32
 .brick[data-status]:hover { background-color: #f2f2f2; color: #000; }
 .brick[aria-pressed="true"] { outline: 1px solid; outline-offset: 3px; }
 .brick:focus-visible { outline: 1px dashed; outline-offset: 3px; }
-.brick[data-status="review"] { border-width: 2px; padding: 5px 7px; }
+.brick[data-status="awaiting"] { border-width: 2px; padding: 5px 7px; }
 .brick[data-status="approved"] { border-style: dashed; }
 .brick[data-status="changes"] { border-style: dashed; }
 .brick[data-status="closed"] { background: #e6e6e6; color: #555; }
-.brick-flag { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 14px; }
+.brick-status { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 14px; }
 .brick-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 14px; }
-.brick[data-status="review"] .brick-name { color: #555; }
+.brick[data-status="awaiting"] .brick-name { color: #555; }
 .brick-logo { width: 40px; height: 18px; flex: none; border: 1px solid; }
 .brick-note { margin-top: auto; color: #555; }
 .brick-code { position: absolute; right: 6px; bottom: 5px; color: #555; }
@@ -196,7 +196,7 @@ button.select-trigger:hover { background: #fff; color: #000; }
 
 /* Review, in the Bloc panel */
 .review-checks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.review-checks .stat[data-flag] { border-width: 2px; padding: 9px 11px; }
+.review-checks .stat[data-check] { border-width: 2px; padding: 9px 11px; }
 .review-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
 .review-actions button { padding: 12px; font-size: 15px; }
 .review-actions > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
@@ -315,16 +315,16 @@ button.select-trigger:hover { background: #fff; color: #000; }
 
 /* Each state's pastel outline, on the wall and in its legend. */
 .brick[data-status], .swatch-brick[data-status] { --state: currentColor; border-color: var(--state); }
-:is(.brick, .swatch-brick)[data-status="review"] { --state: #f2a65a; }
+:is(.brick, .swatch-brick)[data-status="awaiting"] { --state: #f2a65a; }
 :is(.brick, .swatch-brick)[data-status="approved"] { --state: #7cc49a; }
-:is(.brick, .swatch-brick)[data-status="installed"] { --state: #8fb6e3; }
+:is(.brick, .swatch-brick)[data-status="on-wall"] { --state: #8fb6e3; }
 :is(.brick, .swatch-brick)[data-status="changes"] { --state: #f2a65a; }
 :is(.brick, .swatch-brick)[data-status="scheduled"] { --state: #3f9e68; }
 :is(.brick, .swatch-brick)[data-status="closed"] { --state: #999; }
 .brick[data-status]:not([data-status="open"]) { border-width: 2px; padding: 5px 7px; }
 .swatch-brick[data-status]:not([data-status="open"]) { border-width: 2px; }
 
-/* The venue's coming dates: a lane per kind, each mark pinned to its day. */
+/* The venue's coming dates: a lane per kind, each pin to its day. */
 .upcoming { gap: 12px; padding-inline: 0; padding-bottom: 0; min-width: 0; }
 .upcoming > header { padding-inline: 20px; align-items: center; }
 .upcoming button.up-today { margin-left: auto; padding: 4px 10px; font-size: 13px; }
@@ -350,10 +350,10 @@ button.select-trigger:hover { background: #fff; color: #000; }
 .up-lane[data-stacked], .up-lanes li[data-stacked] { height: 76px; }
 .up-lane[data-stacked] li { top: calc(50% - 14px); }
 .up-lane[data-stacked] li[data-row="1"] { top: calc(50% + 14px); }
-.up-mark { display: flex; align-items: stretch; height: 26px; box-sizing: border-box; border: 1px solid var(--edge); background: var(--fill); color: #000; font-size: 13px; white-space: nowrap; text-decoration: none; }
-.up-mark b { display: grid; place-items: center; padding: 0 7px; background: var(--box); border-right: 1px solid var(--edge); }
-.up-mark span { display: grid; place-items: center; padding: 0 8px; }
-a.up-mark:hover span { text-decoration: underline; }
+.up-pin { display: flex; align-items: stretch; height: 26px; box-sizing: border-box; border: 1px solid var(--edge); background: var(--fill); color: #000; font-size: 13px; white-space: nowrap; text-decoration: none; }
+.up-pin b { display: grid; place-items: center; padding: 0 7px; background: var(--box); border-right: 1px solid var(--edge); }
+.up-pin span { display: grid; place-items: center; padding: 0 8px; }
+a.up-pin:hover span { text-decoration: underline; }
 [data-lane="approve"] { --edge: #000; --fill: #fff; --box: #fff; }
 [data-lane="install"] { --edge: #f2a65a; --fill: #fdebd9; --box: #f8c99b; }
 [data-lane="ends"] { --edge: #aaa; --fill: #f5f5f5; --box: #e2e2e2; }

@@ -97,7 +97,7 @@ export function cornerMenu() {
   document.body.append(backdrop, card, floater, ...(hovers ? zones : []))
 }
 
-const SPOT = "blocparty.floater"
+const FLOATER_KEY = "blocparty.floater"
 const GAP = 8
 
 // Drags anywhere, settles on the nearest edge, and remembers where across the pages.
@@ -123,7 +123,7 @@ function floatingButton(tap: (x: number, y: number) => void) {
       y: edge === "top" ? GAP : edge === "bottom" ? h - s - GAP : clamp(y, h),
     }
     place(to.x, to.y)
-    localStorage.setItem(SPOT, JSON.stringify({ x: to.x / w, y: to.y / h }))
+    localStorage.setItem(FLOATER_KEY, JSON.stringify({ x: to.x / w, y: to.y / h }))
   }
 
   let drag: { id: number; dx: number; dy: number; x: number; y: number; moved: boolean } | undefined
@@ -158,7 +158,7 @@ function floatingButton(tap: (x: number, y: number) => void) {
     tap(r.left + r.width / 2, r.top + r.height / 2)
   })
 
-  const saved = (() => { try { return JSON.parse(localStorage.getItem(SPOT) ?? "") } catch { return null } })()
+  const saved = (() => { try { return JSON.parse(localStorage.getItem(FLOATER_KEY) ?? "") } catch { return null } })()
   requestAnimationFrame(() => {
     button.style.transition = "none"
     settle(saved ? saved.x * innerWidth : innerWidth - size() - GAP, saved ? saved.y * innerHeight : innerHeight * 0.6)

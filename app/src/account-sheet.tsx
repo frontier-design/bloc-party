@@ -67,7 +67,7 @@ function AccountSheet(props: {
       <DialogContent inline ref={mounted} class="sheet">
         <Show when={signingIn()}>
           <div class="sheet-success" role="status">
-            <svg class="success-mark" viewBox="0 0 64 64" aria-hidden="true">
+            <svg class="success-tick" viewBox="0 0 64 64" aria-hidden="true">
               <circle ref={ring} cx="32" cy="32" r="28" pathLength="1" stroke-dasharray="0 1" />
               <path ref={tick} d="M20 33l8 8 16-17" pathLength="1" stroke-dasharray="0 1" />
             </svg>

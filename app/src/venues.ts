@@ -14,7 +14,7 @@ type Wall = {
   name: string
   location: string
   area: string
-  spotsOpen: number
+  blocsOpen: number
   /** The venue's own terms for this wall, 1 to 4 of them; the defaults otherwise. */
   terms?: Term[]
 }
@@ -43,10 +43,10 @@ const venues: Venue[] = [
     installDay: 1,
     cutoffDays: 10,
     walls: [
-      { id: "1", name: "Wall 1", location: "North concourse", area: "North concourse", spotsOpen: 14 },
-      { id: "2", name: "Wall 2", location: "East entrance", area: "North concourse", spotsOpen: 6 },
-      { id: "3", name: "Wall 3", location: "South gate", area: "South gate", spotsOpen: 9 },
-      { id: "4", name: "Wall 4", location: "Gate 9 ramp", area: "South gate", spotsOpen: 0 },
+      { id: "1", name: "Wall 1", location: "North concourse", area: "North concourse", blocsOpen: 14 },
+      { id: "2", name: "Wall 2", location: "East entrance", area: "North concourse", blocsOpen: 6 },
+      { id: "3", name: "Wall 3", location: "South gate", area: "South gate", blocsOpen: 9 },
+      { id: "4", name: "Wall 4", location: "Gate 9 ramp", area: "South gate", blocsOpen: 0 },
     ],
   },
   {
@@ -62,7 +62,7 @@ const venues: Venue[] = [
         name: "Wall 1",
         location: "Galleria",
         area: "Galleria",
-        spotsOpen: 11,
+        blocsOpen: 11,
         // This venue offers only two terms, at its own prices.
         terms: [
           { ...ANNUAL, price: 2200 },
@@ -74,7 +74,7 @@ const venues: Venue[] = [
         name: "Wall 2",
         location: "Upper bowl",
         area: "Upper bowl",
-        spotsOpen: 4,
+        blocsOpen: 4,
         terms: [
           { ...ANNUAL, price: 1500 },
           { ...THREE_YEARS, price: 2700 },
@@ -90,9 +90,9 @@ const venues: Venue[] = [
     installDay: 5,
     cutoffDays: 10,
     walls: [
-      { id: "1", name: "Wall 1", location: "West stand", area: "West stand", spotsOpen: 8 },
-      { id: "2", name: "Wall 2", location: "Supporters end", area: "South end", spotsOpen: 12 },
-      { id: "3", name: "Wall 3", location: "Food hall", area: "West stand", spotsOpen: 3 },
+      { id: "1", name: "Wall 1", location: "West stand", area: "West stand", blocsOpen: 8 },
+      { id: "2", name: "Wall 2", location: "Supporters end", area: "South end", blocsOpen: 12 },
+      { id: "3", name: "Wall 3", location: "Food hall", area: "West stand", blocsOpen: 3 },
     ],
   },
   {
@@ -102,7 +102,7 @@ const venues: Venue[] = [
     distanceKm: 4.8,
     installDay: 20,
     cutoffDays: 10,
-    walls: [{ id: "1", name: "Wall 1", location: "Lawn entrance", area: "Lawn", spotsOpen: 7 }],
+    walls: [{ id: "1", name: "Wall 1", location: "Lawn entrance", area: "Lawn", blocsOpen: 7 }],
   },
   {
     id: "bell-centre",
@@ -112,8 +112,8 @@ const venues: Venue[] = [
     installDay: 10,
     cutoffDays: 14,
     walls: [
-      { id: "1", name: "Wall 1", location: "Main concourse", area: "Main concourse", spotsOpen: 10 },
-      { id: "2", name: "Wall 2", location: "Club level", area: "Club level", spotsOpen: 2 },
+      { id: "1", name: "Wall 1", location: "Main concourse", area: "Main concourse", blocsOpen: 10 },
+      { id: "2", name: "Wall 2", location: "Club level", area: "Club level", blocsOpen: 2 },
     ],
   },
   {
@@ -123,13 +123,13 @@ const venues: Venue[] = [
     distanceKm: 3360,
     installDay: 1,
     cutoffDays: 10,
-    walls: [{ id: "1", name: "Wall 1", location: "Gate A", area: "Gate A", spotsOpen: 5 }],
+    walls: [{ id: "1", name: "Wall 1", location: "Gate A", area: "Gate A", blocsOpen: 5 }],
   },
 ]
 
 // A taken bloc knows whose it is and since when.
 type Holder = { name: string; since: Date }
-type Spot = { id: string; row: number; col: number; taken: boolean; holder?: Holder }
+type Bloc = { id: string; row: number; col: number; taken: boolean; holder?: Holder }
 
 const HOLDERS = [
   "Northside Coffee",
@@ -153,32 +153,32 @@ const underCentrepiece = (row: number, col: number) =>
   col >= CENTREPIECE.col &&
   col < CENTREPIECE.col + CENTREPIECE.cols
 
-// Mock layout: the same seed always takes the same blocs, leaving `spotsOpen` open.
-function spotsOf(wall: Wall, seed: string): Spot[] {
-  const spots: Spot[] = []
+// Mock layout: the same seed always takes the same blocs, leaving `blocsOpen` open.
+function blocsOf(wall: Wall, seed: string): Bloc[] {
+  const blocs: Bloc[] = []
   for (let row = 1; row <= WALL_ROWS; row++) {
     for (let col = 1; col <= WALL_COLS; col++) {
-      if (!underCentrepiece(row, col)) spots.push({ id: `${row}-${col}`, row, col, taken: false })
+      if (!underCentrepiece(row, col)) blocs.push({ id: `${row}-${col}`, row, col, taken: false })
     }
   }
   let hash = [...seed].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
-  const order = spots.map((spot) => {
+  const order = blocs.map((bloc) => {
     hash = (hash * 1103515245 + 12345) >>> 0
-    return { spot, key: hash }
+    return { bloc, key: hash }
   })
   order.sort((a, b) => a.key - b.key)
-  const taken = Math.max(0, spots.length - wall.spotsOpen)
+  const taken = Math.max(0, blocs.length - wall.blocsOpen)
   const now = new Date()
-  for (const { spot, key } of order.slice(0, taken)) {
-    spot.taken = true
+  for (const { bloc, key } of order.slice(0, taken)) {
+    bloc.taken = true
     // On the wall for 1 to 18 months so far.
     const months = 1 + (key % 18)
-    spot.holder = {
+    bloc.holder = {
       name: HOLDERS[(key >>> 8) % HOLDERS.length],
       since: new Date(now.getFullYear(), now.getMonth() - months, 1),
     }
   }
-  return spots
+  return blocs
 }
 
 const FILES = "abcdefgh"
@@ -186,11 +186,11 @@ const FILES = "abcdefgh"
 // Chess-style names: files a, b, c… left to right, ranks 1, 2, 3… from the bottom row up.
 const fileOf = (col: number) => FILES[col - 1]
 const rankOf = (row: number) => WALL_ROWS - row + 1
-const spotName = (spot: Spot) => `${fileOf(spot.col)}${rankOf(spot.row)}`
+const blocCode = (bloc: Bloc) => `${fileOf(bloc.col)}${rankOf(bloc.row)}`
 
-const spotsOpen = (venue: Venue) => venue.walls.reduce((sum, wall) => sum + wall.spotsOpen, 0)
+const blocsOpen = (venue: Venue) => venue.walls.reduce((sum, wall) => sum + wall.blocsOpen, 0)
 
 const findVenue = (id: string | null | undefined) => venues.find((venue) => venue.id === id)
 
-export { CENTREPIECE, DEFAULT_TERMS, fileOf, findVenue, rankOf, spotName, spotsOf, spotsOpen, termsOf, venues, WALL_COLS, WALL_ROWS }
-export type { Holder, Spot, Term, Venue, Wall }
+export { CENTREPIECE, DEFAULT_TERMS, fileOf, findVenue, rankOf, blocCode, blocsOf, blocsOpen, termsOf, venues, WALL_COLS, WALL_ROWS }
+export type { Holder, Bloc, Term, Venue, Wall }

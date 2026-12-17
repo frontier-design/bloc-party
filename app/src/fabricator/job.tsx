@@ -2,7 +2,7 @@ import { Button } from "@ui-sdk/solid/button"
 import { Show } from "solid-js"
 import { blocAt, findJob, jobStatus, short, STATUS_LABEL, wallOf, type Bloc, type FabWall, type Job } from "./data"
 import { go } from "./routes"
-import { artworkName, artworkSvg } from "./artwork"
+import { logoFileName, logoSvg } from "./logos"
 import { $, RATE } from "./pay"
 
 // Where a Bloc goes next: another brick on its wall, its report, or closed (null).
@@ -55,15 +55,15 @@ function OnWall(props: { wall: FabWall; code: string; bloc: Bloc; closes: boolea
           <Show when={props.bloc.on}>{(on) => <> since {short(on())}</>}</Show>
           <Show when={props.bloc.comesDown}>{(r) => <> · remove {short(r().due)}</>}</Show>
         </p>
-        <Show when={props.bloc.job?.photo} fallback={<div class="mark x-box"><span>On the wall</span></div>}>
-          {(src) => <img class="mark" src={src()} alt="Install photo" />}
+        <Show when={props.bloc.job?.photo} fallback={<div class="logo-box x-box"><span>On the wall</span></div>}>
+          {(src) => <img class="logo-box" src={src()} alt="Install photo" />}
         </Show>
       </Show>
     </section>
   )
 }
 
-const logo = (job: Job) => `data:image/svg+xml,${encodeURIComponent(artworkSvg(job))}`
+const logo = (job: Job) => `data:image/svg+xml,${encodeURIComponent(logoSvg(job))}`
 
 function JobView(props: { id: string; bloc: Bloc; open: Open; closes: boolean }) {
   const job = () => findJob(props.id)!
@@ -79,7 +79,7 @@ function JobView(props: { id: string; bloc: Bloc; open: Open; closes: boolean })
         <span class="pill">Problem reported</span>
       </Show>
 
-      <div class="mark x-box">
+      <div class="logo-box x-box">
         <span>Logo on {wall().colour.toLowerCase()}</span>
       </div>
 
@@ -100,7 +100,7 @@ function JobView(props: { id: string; bloc: Bloc; open: Open; closes: boolean })
         </div>
       </dl>
 
-      <a class="button dark" href={logo(job())} download={artworkName(job())}>
+      <a class="button dark" href={logo(job())} download={logoFileName(job())}>
         Download logo
       </a>
 

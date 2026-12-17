@@ -15,12 +15,12 @@ export function Review(props: { wall: Wall; code: string }) {
   const bloc = () => blocAt(props.wall, props.code)
   const d = () => bloc().dates ?? {}
   const others = () => sameBusiness(props.wall, props.code)
-  // Failed checks flag, never block.
+  // Failed checks are pointed out, never blocking.
   const checks = () => [
     ["Readable at print size", "Pass"],
     [`Prints in ${props.wall.logoColour} on ${props.wall.colour}`, "Pass"],
     ["Category accepted", "Pass"],
-    others().length ? [`Already on this wall · ${others().join(", ")}`, "Flag"] : ["Not on this wall yet", "Pass"],
+    others().length ? [`Already on this wall · ${others().join(", ")}`, "Check"] : ["Not on this wall yet", "Pass"],
   ]
   // Asking for changes needs a note to the supporter; declining needs a reason.
   const [asking, setAsking] = createSignal<"Changes requested" | "Declined" | null>(null)
@@ -40,7 +40,7 @@ export function Review(props: { wall: Wall; code: string }) {
         <div class="review-checks">
           <For each={checks()}>
             {([label, value]) => (
-              <div class="stat" data-flag={value === "Flag" ? "" : undefined}>
+              <div class="stat" data-check={value === "Check" ? "" : undefined}>
                 <span class="hint">{label}</span>
                 <span class="stat-value">{value}</span>
               </div>

@@ -8,11 +8,11 @@ const GAP = 4
 const FILL: Record<BlocStatus, string> = {
   open: "empty",
   closed: "closed",
-  review: "pending",
+  awaiting: "pending",
   changes: "pending",
   approved: "pending",
   scheduled: "pending",
-  installed: "filled",
+  "on-wall": "filled",
 }
 
 // The whole wall in miniature, bricks only: grey is on the wall, light grey is booked, white is open, dashed is closed.

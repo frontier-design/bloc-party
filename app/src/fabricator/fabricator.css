@@ -46,16 +46,16 @@ a.brick:hover { background-color: #f2f2f2; }
 .brick:focus-visible { outline: 1px dashed; outline-offset: 3px; }
 .brick[data-status="approved"] { border-style: dotted; }
 .brick[data-status="scheduled"] { border-style: dashed; }
-.brick-flag { font-size: 10px; }
+.brick-status { font-size: 10px; }
 .brick-name { overflow: hidden; padding-right: 16px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; }
-.brick-mark { width: 40%; height: 28%; flex: none; border: 1px solid; }
+.brick-logo { width: 40%; height: 28%; flex: none; border: 1px solid; }
 .brick-note { margin-top: auto; color: #555; }
 .brick-note[data-late] { color: #000; font-weight: bold; }
 .brick-code { position: absolute; right: 6px; bottom: 5px; color: #555; }
-/* Too small for words: just the code, and the installed mark crosses the whole brick, as in the legend. */
+/* Too small for words: just the code, and the installed logo crosses the whole brick, as in the legend. */
 @container (max-width: 560px) {
   .brick { display: grid; place-items: center; padding: 0; }
-  .brick-name, .brick-note, .brick-flag, .brick-mark { display: none; }
+  .brick-name, .brick-note, .brick-status, .brick-logo { display: none; }
   .brick-code { position: static; padding: 0 2px; background: #fff; color: #000; font-weight: bold; }
   .brick[data-status="on-wall"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)), linear-gradient(to bottom right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
 }
@@ -75,8 +75,8 @@ a.brick:hover { background-color: #f2f2f2; }
 .close:hover { background: #000; color: #fff; }
 .due-line { margin: -10px 0 0; font-size: 15px; font-weight: 500; }
 
-.mark { display: grid; place-items: center; height: 120px; border: 1px solid; object-fit: cover; width: 100%; box-sizing: border-box; }
-.mark > span { background: #fff; padding: 0 6px; font-size: 12px; color: #555; }
+.logo-box { display: grid; place-items: center; height: 120px; border: 1px solid; object-fit: cover; width: 100%; box-sizing: border-box; }
+.logo-box > span { background: #fff; padding: 0 6px; font-size: 12px; color: #555; }
 
 .specs { margin: 0; }
 .specs div { display: flex; justify-content: space-between; border-bottom: 1px solid #ddd; padding: 9px 0; font-size: 13px; }
@@ -164,7 +164,7 @@ button.add-photo:hover { background: #f2f2f2; color: #000; }
   .wall-frame { flex: 1; min-height: 0; min-width: 0; }
   .wall-side { position: sticky; top: 64px; height: calc(100vh - 64px); box-sizing: border-box; overflow-y: auto; padding: 20px; border-left: 1px solid; }
   .detail-col .back-link { display: none; }
-  .mark { height: 160px; }
+  .logo-box { height: 160px; }
   .job-bar { position: static; margin: 8px 0 0; border: 0; padding: 0; }
 
 
@@ -270,7 +270,7 @@ button.venue-print:hover { background: #fff; color: #000; }
 .photo-stage img { display: block; max-width: 100%; max-height: 50vh; }
 @media (min-width: 900px) { .photo-stage img { max-height: calc(100vh - 260px); } }
 .photo-stage[data-tapping] { cursor: crosshair; }
-.photo-spot { position: absolute; box-sizing: border-box; display: grid; place-items: end start; border: 2px solid #fff; outline: 1px solid #000; padding: 2px 4px; color: #fff; font-size: 11px; font-weight: bold; line-height: 1.2; text-shadow: 0 0 2px #000; pointer-events: none; }
+.photo-pin { position: absolute; box-sizing: border-box; display: grid; place-items: end start; border: 2px solid #fff; outline: 1px solid #000; padding: 2px 4px; color: #fff; font-size: 11px; font-weight: bold; line-height: 1.2; text-shadow: 0 0 2px #000; pointer-events: none; }
 .tap-prompt { margin: -6px 0 0; border: 2px solid; padding: 12px; font-size: 15px; font-weight: bold; }
 .check-list { list-style: none; margin: 0; padding: 0; }
 .check-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid #ddd; padding: 12px 0; }

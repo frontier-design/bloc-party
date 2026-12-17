@@ -36,46 +36,46 @@ const LANES: { id: Lane; label: string }[] = [
   { id: "ends", label: "Terms end" },
   { id: "payout", label: "Payout" },
 ]
-type Mark = { lane: Lane; day: string; text: string; href?: string; late?: boolean }
+type Pin = { lane: Lane; day: string; text: string; href?: string; late?: boolean }
 type Item = { day: string; name: string; href: string }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
-// One mark per lane and day; several things on one day read as a count and link to the first one's wall.
-function group(lane: Lane, items: Item[], many: (n: number) => string): Mark[] {
+// One pin per lane and day; several things on one day read as a count and link to the first one's wall.
+function group(lane: Lane, items: Item[], many: (n: number) => string): Pin[] {
   return [...new Set(items.map((i) => i.day))].map((day) => {
     const on = items.filter((i) => i.day === day)
     return { lane, day, text: on.length === 1 ? on[0].name : many(on.length), href: on.length === 1 ? on[0].href : on[0].href.replace(/\/[^/]+$/, "") }
   })
 }
 
-const marks = (): Mark[] => {
+const pins = (): Pin[] => {
   const blocs = walls()
     .filter((w) => w.state === "live")
     .flatMap((w) => Object.entries(w.blocs).map(([code, b]) => ({ code, b, href: `#/walls/${w.id}/${code}` })))
-  const due = blocs.filter((x) => x.b.status === "review" && x.b.dates?.due).map((x) => ({ day: nearest(x.b.dates!.due), name: x.b.business ?? x.code, href: x.href }))
-  // Decisions already past due fold into one mark on today.
+  const due = blocs.filter((x) => x.b.status === "awaiting" && x.b.dates?.due).map((x) => ({ day: nearest(x.b.dates!.due), name: x.b.business ?? x.code, href: x.href }))
+  // Decisions already past due fold into one pin on today.
   const late = due.filter((i) => i.day < todayIso())
-  const approve: Mark[] = [
+  const approve: Pin[] = [
     ...(late.length ? [{ lane: "approve" as const, day: todayIso(), text: plural(late.length, "bloc", "blocs"), href: late.length === 1 ? late[0].href : undefined, late: true }] : []),
     ...group("approve", due.filter((i) => i.day >= todayIso()), (n) => plural(n, "bloc", "blocs")),
   ]
   const ends = group(
     "ends",
-    blocs.filter((x) => x.b.status === "installed" && x.b.dates?.end).map((x) => ({ day: iso(Date.parse(x.b.dates!.end)), name: x.b.business ?? x.code, href: x.href })),
+    blocs.filter((x) => x.b.status === "on-wall" && x.b.dates?.end).map((x) => ({ day: iso(Date.parse(x.b.dates!.end)), name: x.b.business ?? x.code, href: x.href })),
     (n) => plural(n, "term", "terms"),
   )
-  const install: Mark[] = batches()
+  const install: Pin[] = batches()
     .filter((b) => b.venue === VENUE && !b.done && b.installs.length)
     .map((b) => ({ lane: "install", day: b.due, text: plural(b.installs.length, "bloc", "blocs") }))
-  const payout: Mark[] = []
+  const payout: Pin[] = []
   for (let d = nextMonth(todayIso()); span(todayIso(), d) <= AFTER; d = nextMonth(d)) payout.push({ lane: "payout", day: d, text: payout.length ? "Payout" : NEXT_PAYOUT })
   return [...approve, ...install, ...ends, ...payout]
 }
 
-const when = (m: Mark) => (m.late ? "Overdue" : fmt(m.day, { month: "short", day: "numeric" }))
-// Roughly how wide a mark draws, to keep marks in a lane from running into each other.
-const width = (m: Mark) => (when(m).length + m.text.length) * 7 + 34
+const when = (m: Pin) => (m.late ? "Overdue" : fmt(m.day, { month: "short", day: "numeric" }))
+// Roughly how wide a pin draws, to keep pins in a lane from running into each other.
+const width = (m: Pin) => (when(m).length + m.text.length) * 7 + 34
 
 export function Upcoming() {
   const first = () => addDays(todayIso(), -BEFORE)
@@ -92,10 +92,10 @@ export function Upcoming() {
     for (let d = `${first().slice(0, 7)}-01`; d <= last(); d = nextMonth(d)) list.push(d)
     return list
   }
-  // A mark that would run into the one before it in its lane drops to the second row.
+  // A pin that would run into the one before it in its lane drops to the second row.
   const shown = () => {
     const ends: Record<string, number[]> = {}
-    return marks()
+    return pins()
       .filter((m) => m.day >= first() && m.day <= last())
       .sort((a, b) => a.day.localeCompare(b.day))
       .map((m) => {
@@ -113,7 +113,7 @@ export function Upcoming() {
   const toToday = (smooth: boolean) => strip?.scrollTo({ left: x(todayIso()) - 8 * DAY, behavior: smooth ? "smooth" : "instant" })
   requestAnimationFrame(() => toToday(false))
 
-  // Drag to pan; a drag that moved isn't also a click on a mark.
+  // Drag to pan; a drag that moved isn't also a click on a pin.
   let drag: { x: number; left: number; moved: boolean } | undefined
   return (
     <section class="home-section upcoming">
@@ -193,11 +193,11 @@ export function Upcoming() {
                       return (
                         <li style={{ left: `${x(m.day)}px` }} data-row={m.row} data-late={m.late ? "" : undefined}>
                           {m.href ? (
-                            <a class="up-mark" href={m.href}>
+                            <a class="up-pin" href={m.href}>
                               {body}
                             </a>
                           ) : (
-                            <span class="up-mark">{body}</span>
+                            <span class="up-pin">{body}</span>
                           )}
                         </li>
                       )

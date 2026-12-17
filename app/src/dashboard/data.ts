@@ -1,7 +1,7 @@
 import { createSignal } from "solid-js"
 import { cutoff, installDay as fabInstallDay } from "../fabricator/data"
 
-export type BlocStatus = "open" | "closed" | "review" | "changes" | "approved" | "scheduled" | "installed"
+export type BlocStatus = "open" | "closed" | "awaiting" | "changes" | "approved" | "scheduled" | "on-wall"
 
 export type Bloc = {
   status: BlocStatus
@@ -59,11 +59,11 @@ export const AFFILIATIONS = ["None", "Toronto Maple Leafs", "Toronto Raptors", "
 export const STATUS_LABEL: Record<BlocStatus, string> = {
   open: "Open",
   closed: "Closed",
-  review: "Awaiting approval",
+  awaiting: "Awaiting approval",
   changes: "Changes requested",
   approved: "Approved",
   scheduled: "Scheduled",
-  installed: "On the wall",
+  "on-wall": "On the wall",
 }
 
 export const STATUSES = Object.keys(STATUS_LABEL) as BlocStatus[]
@@ -120,10 +120,10 @@ const details = (business: string, category: string) => ({
 
 // A Bloc On the wall since the install day `ago` months before the next one.
 const on = (business: string, category: string, ago: number, term: TermName): Bloc => ({
-  status: "installed",
+  status: "on-wall",
   ...details(business, category),
   term,
-  dates: { ...span(-ago, term), installed: fmt(installOn(-ago)) },
+  dates: { ...span(-ago, term), up: fmt(installOn(-ago)) },
 })
 
 // A Bloc whose term starts on install day `k` (0 = next).
@@ -153,13 +153,13 @@ const SEED: Wall[] = [
     edited: "Sam Lee · Mar 2, 2026",
     blocs: {
       a6: on("Northside Coffee", "Café", 4, "Full season"),
-      f6: booked("review", "Roncy Flowers", "Florist", 1, "Annual", { paid: "Dec 8", due: "Dec 15" }),
-      a5: booked("review", "Leslieville Pets", "Pet shop", 1, "Full season", { paid: "Dec 9", due: "Dec 16" }),
-      d5: booked("review", "Junction Climbing", "Fitness", 1, "Three years", { paid: "Dec 9", due: "Dec 16" }),
+      f6: booked("awaiting", "Roncy Flowers", "Florist", 1, "Annual", { paid: "Dec 8", due: "Dec 15" }),
+      a5: booked("awaiting", "Leslieville Pets", "Pet shop", 1, "Full season", { paid: "Dec 9", due: "Dec 16" }),
+      d5: booked("awaiting", "Junction Climbing", "Fitness", 1, "Three years", { paid: "Dec 9", due: "Dec 16" }),
       c6: on("Harbour Yoga", "Fitness", 6, "Full season"),
       d6: on("Danforth Bakery", "Bakery", 5, "Full season"),
       e6: on("Ossington Tacos", "Restaurant", 1, "Annual"),
-      b5: booked("review", "Kensington Bikes", "Bike shop", 1, "Annual", { paid: "Dec 6", due: "Dec 13" }),
+      b5: booked("awaiting", "Kensington Bikes", "Bike shop", 1, "Annual", { paid: "Dec 6", due: "Dec 13" }),
       c5: on("Maple Leaf Dental", "Dental", 3, "Annual"),
       // Its term ends on the next install day.
       e5: on("Harbour Yoga", "Fitness", 7, "Full season"),
@@ -176,7 +176,7 @@ const SEED: Wall[] = [
       b3: on("Queen St Barbers", "Barber", 1, "Annual"),
       c3: on("Northside Coffee", "Café", 5, "Full season"),
       d3: on("Ossington Tacos", "Restaurant", 1, "Annual"),
-      e3: booked("review", "Danforth Bakery", "Bakery", 1, "Full season", { paid: "Dec 7", due: "Dec 14" }),
+      e3: booked("awaiting", "Danforth Bakery", "Bakery", 1, "Full season", { paid: "Dec 7", due: "Dec 14" }),
       a2: on("Maple Leaf Dental", "Dental", 3, "Annual"),
       b2: on("Kensington Bikes", "Bike shop", 2, "Annual"),
       d2: on("Northside Coffee", "Café", 4, "Full season"),
@@ -230,7 +230,7 @@ const SEED: Wall[] = [
       e3: on("Harbour Yoga", "Fitness", 7, "Full season"),
       f3: booked("scheduled", "Leslieville Pets", "Pet shop", 0, "Full season"),
       b1: booked("scheduled", "Riverdale Vet", "Vet", 0, "Full season"),
-      c2: booked("review", "Queen St Barbers", "Barber", 1, "Annual", { paid: "Dec 8", due: "Dec 15" }),
+      c2: booked("awaiting", "Queen St Barbers", "Barber", 1, "Annual", { paid: "Dec 8", due: "Dec 15" }),
       h1: on("Danforth Bakery", "Bakery", 1, "Annual"),
     },
   },

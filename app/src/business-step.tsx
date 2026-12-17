@@ -57,7 +57,7 @@ const sampleBusiness: Business = { ...SAMPLE, logo: { name: "northside-logo.svg"
 
 
 type Details = Omit<Business, "logo" | "caption">
-type Mark = Pick<Business, "logo" | "caption">
+type LogoDetails = Pick<Business, "logo" | "caption">
 
 const isAutofill = (event: KeyboardEvent) =>
   (event.metaKey || event.ctrlKey) && event.shiftKey && event.key === "Enter"
@@ -100,7 +100,7 @@ function createDetails(init?: Partial<Details> | null) {
 }
 
 // The logo and the line under it.
-function createMark(init?: Partial<Mark> | null) {
+function createLogoForm(init?: Partial<LogoDetails> | null) {
   const [logo, setLogo] = createSignal<{ name: string; url: string } | null>(init?.logo ?? null)
   const [error, setError] = createSignal("")
   const [caption, setCaption] = createSignal(init?.caption ?? "")
@@ -113,7 +113,7 @@ function createMark(init?: Partial<Mark> | null) {
     if (old?.url.startsWith("blob:")) URL.revokeObjectURL(old.url)
     setLogo({ name: file.name, url: URL.createObjectURL(file) })
   }
-  const value = (): Mark => ({ logo: logo()!, caption: caption().trim() })
+  const value = (): LogoDetails => ({ logo: logo()!, caption: caption().trim() })
   const fill = () => {
     setError("")
     setLogo({ name: "northside-logo.svg", url: sampleLogo })
@@ -219,8 +219,8 @@ function DetailsFields(props: { details: ReturnType<typeof createDetails> }) {
   )
 }
 
-function MarkFields(props: { mark: ReturnType<typeof createMark>; previewLabel: string }) {
-  const m = props.mark
+function LogoFields(props: { logoForm: ReturnType<typeof createLogoForm>; previewLabel: string }) {
+  const m = props.logoForm
   return (
     <>
       <div class="stack gap-6">
@@ -293,12 +293,12 @@ function BusinessStep(props: {
 }) {
   const init = props.initial
   const details = createDetails(init)
-  const mark = createMark(init)
+  const logoForm = createLogoForm(init)
   const [detailsDone, setDetailsDone] = createSignal(Boolean(init))
   let detailsFold!: HTMLDivElement
   let logoFold!: HTMLDivElement
 
-  const ready = () => (detailsDone() ? mark.logo() !== null : details.valid())
+  const ready = () => (detailsDone() ? logoForm.logo() !== null : details.valid())
 
   // Details fold into their header, then the logo section opens and its parts stagger in.
   const toLogo = async () => {
@@ -310,7 +310,7 @@ function BusinessStep(props: {
     animate(parts, { opacity: [0, 1], y: [12, 0] }, { ...easeOut(250), delay: stagger(0.06) })
   }
 
-  const finish = () => props.onContinue({ ...details.value(), ...mark.value() })
+  const finish = () => props.onContinue({ ...details.value(), ...logoForm.value() })
 
   const editDetails = async () => {
     setDetailsDone(false)
@@ -323,7 +323,7 @@ function BusinessStep(props: {
     if (!isAutofill(event)) return
     event.preventDefault()
     if (!detailsDone()) details.fill()
-    else mark.fill()
+    else logoForm.fill()
   }
   document.addEventListener("keydown", autofill)
   onCleanup(() => document.removeEventListener("keydown", autofill))
@@ -384,7 +384,7 @@ function BusinessStep(props: {
           inert={!detailsDone()}
         >
           <div class="step-body">
-            <MarkFields mark={mark} previewLabel={`Your logo on Bloc ${props.blocName}`} />
+            <LogoFields logoForm={logoForm} previewLabel={`Your logo on Bloc ${props.blocName}`} />
           </div>
         </div>
       </section>
@@ -408,12 +408,12 @@ function BusinessStep(props: {
 export {
   BusinessStep,
   createDetails,
-  createMark,
+  createLogoForm,
   DetailsFields,
   isAutofill,
-  MarkFields,
+  LogoFields,
   sampleBusiness,
   type Business,
   type Details,
-  type Mark,
+  type LogoDetails,
 }

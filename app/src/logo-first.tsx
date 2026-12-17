@@ -1,19 +1,19 @@
 import { Button } from "@ui-sdk/solid/button"
 import { animate, stagger } from "motion"
 import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js"
-import { SpotGrid, TermCards, type Term } from "./bloc-step"
+import { BlocGrid, TermCards, type Term } from "./bloc-step"
 import {
   createDetails,
-  createMark,
+  createLogoForm,
   DetailsFields,
   isAutofill,
-  MarkFields,
+  LogoFields,
   type Business,
 } from "./business-step"
 import { closeFold, openFold } from "./folds"
 import { SaveButton } from "./save-button"
 import { easeOut } from "./motion-prefs"
-import { spotName, spotsOf, termsOf, type Venue, type Wall } from "./venues"
+import { blocCode, blocsOf, termsOf, type Venue, type Wall } from "./venues"
 
 const PencilIcon = () => (
   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -31,19 +31,19 @@ const reveal = async (fold: HTMLElement, parts: string) => {
 
 // Step 1 of the primary flow: a bloc on the wall, under the venue card.
 // Nothing follows it on the page, so picking a bloc is enough to continue.
-function SpotStep(props: {
+function PickBlocStep(props: {
   venue: Venue
   wall: Wall
   collapsed?: boolean
-  initial?: { spotId: string }
-  onPick?: (next: { name: string; spotId: string }) => void
-  onContinue: (next: { name: string; spotId: string }) => void
+  initial?: { blocId: string }
+  onPick?: (next: { name: string; blocId: string }) => void
+  onContinue: (next: { name: string; blocId: string }) => void
   onSave: () => void
 }) {
-  const spots = createMemo(() => spotsOf(props.wall, `${props.venue.id}/${props.wall.id}`))
-  const [spotId, setSpotId] = createSignal<string | null>(props.initial?.spotId ?? null)
-  const spot = () => spots().find((s) => s.id === spotId())
-  let spotFold!: HTMLDivElement
+  const blocs = createMemo(() => blocsOf(props.wall, `${props.venue.id}/${props.wall.id}`))
+  const [blocId, setBlocId] = createSignal<string | null>(props.initial?.blocId ?? null)
+  const bloc = () => blocs().find((s) => s.id === blocId())
+  let blocFold!: HTMLDivElement
 
   // While the venue card is open for a change, the bloc folds away, then comes back.
   let wasCollapsed = Boolean(props.collapsed)
@@ -52,36 +52,36 @@ function SpotStep(props: {
     (collapsed) => {
       if (collapsed === wasCollapsed) return
       wasCollapsed = collapsed
-      if (collapsed) closeFold(spotFold)
-      else openFold(spotFold)
+      if (collapsed) closeFold(blocFold)
+      else openFold(blocFold)
     },
   )
 
   const appear = (el: HTMLElement) => animate(el, { opacity: [0, 1], y: [6, 0] }, easeOut(200))
 
   const pick = (id: string) => {
-    setSpotId(id)
+    setBlocId(id)
     // The new id isn't readable until the next flush, so look the bloc up directly.
-    const picked = spots().find((s) => s.id === id)
-    if (picked) props.onPick?.({ name: spotName(picked), spotId: id })
+    const picked = blocs().find((s) => s.id === id)
+    if (picked) props.onPick?.({ name: blocCode(picked), blocId: id })
   }
 
   return (
     <>
-      <section class="step-card bloc-section" aria-labelledby="spot-title">
+      <section class="step-card bloc-section" aria-labelledby="bloc-title">
         <div class="step-head">
           <span class="step-num">2</span>
-          <h2 id="spot-title" class="step-title">
+          <h2 id="bloc-title" class="step-title">
             Select a bloc
           </h2>
         </div>
-        <div ref={spotFold} class="step-fold" inert={props.collapsed}>
+        <div ref={blocFold} class="step-fold" inert={props.collapsed}>
           <div class="step-body">
-            <SpotGrid wall={props.wall} spots={spots()} labelledBy="spot-title" value={spotId()} onChange={pick} />
-            <Show when={spot()}>
+            <BlocGrid wall={props.wall} blocs={blocs()} labelledBy="bloc-title" value={blocId()} onChange={pick} />
+            <Show when={bloc()}>
               {(s) => (
                 <div ref={appear} class="bloc-summary">
-                  <strong>Bloc {spotName(s())}</strong>
+                  <strong>Bloc {blocCode(s())}</strong>
                 </div>
               )}
             </Show>
@@ -91,9 +91,9 @@ function SpotStep(props: {
 
       <Button
         class="continue bloc-section"
-        disabled={!spot()}
+        disabled={!bloc()}
         focusableWhenDisabled
-        onClick={() => props.onContinue({ name: spotName(spot()!), spotId: spotId()! })}
+        onClick={() => props.onContinue({ name: blocCode(bloc()!), blocId: blocId()! })}
       >
         Continue
       </Button>
@@ -117,13 +117,13 @@ function DetailsStep(props: {
   const init = props.initial
   const terms = () => termsOf(props.wall)
   const details = createDetails(init?.business)
-  const mark = createMark(init?.business)
+  const logoForm = createLogoForm(init?.business)
   const [phase, setPhase] = createSignal<Phase>(init ? "term" : "details")
   const [termId, setTermId] = createSignal<string | null>(
     terms().some((t) => t.id === init?.termId) ? init!.termId : null,
   )
   const folds = {} as Record<Phase, HTMLDivElement>
-  const ready = () => details.valid() && mark.logo() !== null && termId() !== null && phase() === "term"
+  const ready = () => details.valid() && logoForm.logo() !== null && termId() !== null && phase() === "term"
 
   // Fold the open section into its header, then open the one asked for.
   const moveTo = async (next: Phase) => {
@@ -138,7 +138,7 @@ function DetailsStep(props: {
     if (!isAutofill(event)) return
     event.preventDefault()
     if (phase() === "details") details.fill()
-    else if (phase() === "logo") mark.fill()
+    else if (phase() === "logo") logoForm.fill()
     else setTermId((terms().find((t) => t.best) ?? terms()[0]).id)
   }
   document.addEventListener("keydown", autofill)
@@ -187,14 +187,14 @@ function DetailsStep(props: {
             <h2 id="logo-title" class="step-title">
               Your logo
             </h2>
-            <Show when={phase() === "details" && !mark.logo()}>
+            <Show when={phase() === "details" && !logoForm.logo()}>
               <span class="hint">Add your business details first</span>
             </Show>
-            <Show when={phase() !== "logo" && mark.logo()}>
-              <span class="hint">{mark.logo()?.name} · uploaded</span>
+            <Show when={phase() !== "logo" && logoForm.logo()}>
+              <span class="hint">{logoForm.logo()?.name} · uploaded</span>
             </Show>
           </span>
-          <Show when={phase() !== "logo" && mark.logo()}>
+          <Show when={phase() !== "logo" && logoForm.logo()}>
             <Button class="text-button" onClick={() => moveTo("logo")}>
               Edit
             </Button>
@@ -202,8 +202,8 @@ function DetailsStep(props: {
         </div>
         <div ref={foldRef("logo")} class="step-fold" inert={phase() !== "logo"}>
           <div class="step-body">
-            <MarkFields mark={mark} previewLabel={`Your logo on Bloc ${props.blocName}`} />
-            <Button class="continue" disabled={!mark.logo()} focusableWhenDisabled onClick={() => moveTo("term")}>
+            <LogoFields logoForm={logoForm} previewLabel={`Your logo on Bloc ${props.blocName}`} />
+            <Button class="continue" disabled={!logoForm.logo()} focusableWhenDisabled onClick={() => moveTo("term")}>
               Next
             </Button>
           </div>
@@ -235,7 +235,7 @@ function DetailsStep(props: {
         focusableWhenDisabled
         onClick={() =>
           props.onContinue({
-            business: { ...details.value(), ...mark.value() },
+            business: { ...details.value(), ...logoForm.value() },
             term: terms().find((t) => t.id === termId())!,
           })
         }
@@ -247,4 +247,4 @@ function DetailsStep(props: {
   )
 }
 
-export { DetailsStep, SpotStep }
+export { DetailsStep, PickBlocStep }

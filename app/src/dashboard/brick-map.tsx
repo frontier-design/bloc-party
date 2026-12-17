@@ -48,13 +48,13 @@ export function BrickMap(props: {
                       style={style()}
                       onClick={() => props.onSelect?.(code())}
                     >
-                      <Show when={["review", "changes", "closed"].includes(bloc().status)}>
-                        <strong class="brick-flag">{STATUS_LABEL[bloc().status]}</strong>
+                      <Show when={["awaiting", "changes", "closed"].includes(bloc().status)}>
+                        <strong class="brick-status">{STATUS_LABEL[bloc().status]}</strong>
                       </Show>
                       <Show when={bloc().business}>
                         <span class="brick-name">{bloc().business}</span>
                       </Show>
-                      <Show when={["installed", "approved", "scheduled"].includes(bloc().status)}>
+                      <Show when={["on-wall", "approved", "scheduled"].includes(bloc().status)}>
                         <span class="brick-logo x-box" aria-hidden="true" />
                       </Show>
                       <Show when={bloc().status === "scheduled"}>

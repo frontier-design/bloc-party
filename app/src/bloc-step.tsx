@@ -11,13 +11,13 @@ import {
   DEFAULT_TERMS,
   fileOf,
   rankOf,
-  spotName,
-  spotsOf,
+  blocCode,
+  blocsOf,
   termsOf,
   WALL_COLS,
   WALL_ROWS,
   type Holder,
-  type Spot,
+  type Bloc,
   type Term,
   type Venue,
   type Wall,
@@ -55,9 +55,9 @@ export const longDate = (date: Date) =>
 const dollars = (n: number) => `$${n.toLocaleString("en-CA")}`
 
 // The wall as a grid of blocs around the venue's centrepiece; the chosen bloc says "You".
-export function SpotGrid(props: {
+export function BlocGrid(props: {
   wall: Wall
-  spots: Spot[]
+  blocs: Bloc[]
   labelledBy: string
   value: string | null
   onChange: (id: string) => void
@@ -66,7 +66,7 @@ export function SpotGrid(props: {
     <div class="wall-frame">
       <span class="hint">{props.wall.location}</span>
       <RadioGroup
-        class="spot-grid"
+        class="bloc-grid"
         aria-labelledby={props.labelledBy}
         value={props.value}
         onValueChange={(next) => next && props.onChange(next)}
@@ -93,22 +93,22 @@ export function SpotGrid(props: {
             </span>
           )}
         </For>
-        <For each={props.spots}>
+        <For each={props.blocs}>
           {(s) => (
             <Show
               when={s.holder}
               fallback={
                 <Radio
                   value={s.id}
-                  class="spot"
-                  aria-label={spotName(s)}
+                  class="bloc"
+                  aria-label={blocCode(s)}
                   style={{ "grid-row": `${s.row}`, "grid-column": `${s.col + 1}` }}
                 >
                   {props.value === s.id ? "You" : ""}
                 </Radio>
               }
             >
-              {(holder) => <TakenSpot spot={s} holder={holder()} />}
+              {(holder) => <TakenBloc bloc={s} holder={holder()} />}
             </Show>
           )}
         </For>
@@ -118,14 +118,14 @@ export function SpotGrid(props: {
 }
 
 // A taken bloc isn't selectable; tapping it shows whose it is and since when.
-function TakenSpot(props: { spot: Spot; holder: Holder }) {
+function TakenBloc(props: { bloc: Bloc; holder: Holder }) {
   return (
     <Popover>
       <PopoverTrigger
-        class="spot"
+        class="bloc"
         data-taken=""
-        aria-label={`${spotName(props.spot)}, taken`}
-        style={{ "grid-row": `${props.spot.row}`, "grid-column": `${props.spot.col + 1}` }}
+        aria-label={`${blocCode(props.bloc)}, taken`}
+        style={{ "grid-row": `${props.bloc.row}`, "grid-column": `${props.bloc.col + 1}` }}
       >
         Taken
       </PopoverTrigger>
@@ -133,7 +133,7 @@ function TakenSpot(props: { spot: Spot; holder: Holder }) {
       <PopoverContent
         class="taken-card"
         side="top"
-        align={props.spot.col === 1 ? "start" : props.spot.col === WALL_COLS ? "end" : "center"}
+        align={props.bloc.col === 1 ? "start" : props.bloc.col === WALL_COLS ? "end" : "center"}
         sideOffset={8}
         arrowPadding={8}
       >
@@ -206,20 +206,20 @@ function BlocStep(props: {
   wall: Wall
   collapsed?: boolean
   /** Coming back to this step: the bloc stays confirmed and the term picked. */
-  initial?: { spotId: string; termId: string }
+  initial?: { blocId: string; termId: string }
   onConfirm?: () => void
-  onContinue: (bloc: { name: string; spotId: string; term: Term }) => void
+  onContinue: (bloc: { name: string; blocId: string; term: Term }) => void
   onSave: () => void
 }) {
   const init = props.initial
-  const spots = createMemo(() => spotsOf(props.wall, `${props.venue.id}/${props.wall.id}`))
+  const blocs = createMemo(() => blocsOf(props.wall, `${props.venue.id}/${props.wall.id}`))
   const terms = () => termsOf(props.wall)
-  const [spotId, setSpotId] = createSignal<string | null>(init?.spotId ?? null)
+  const [blocId, setBlocId] = createSignal<string | null>(init?.blocId ?? null)
   const [confirmed, setConfirmed] = createSignal(Boolean(init))
   const [termId, setTermId] = createSignal<string | null>(init?.termId ?? null)
-  const spot = () => spots().find((s) => s.id === spotId())
+  const bloc = () => blocs().find((s) => s.id === blocId())
   const ready = () => confirmed() && termId() !== null
-  let spotFold!: HTMLDivElement
+  let blocFold!: HTMLDivElement
   let termFold!: HTMLDivElement
 
   // While the venue card is open for a change, both sections fold to their headers,
@@ -229,15 +229,15 @@ function BlocStep(props: {
     () => Boolean(props.collapsed),
     (collapsed) => {
       if (collapsed === wasCollapsed) {
-        if (collapsed) spotFold.style.height = "0px"
+        if (collapsed) blocFold.style.height = "0px"
         return
       }
       wasCollapsed = collapsed
       if (collapsed) {
-        closeFold(spotFold)
+        closeFold(blocFold)
         closeFold(termFold)
       } else {
-        openFold(confirmed() ? termFold : spotFold)
+        openFold(confirmed() ? termFold : blocFold)
       }
     },
   )
@@ -247,7 +247,7 @@ function BlocStep(props: {
   // The bloc section folds into its header, then the term section opens and its cards stagger in.
   const confirm = async () => {
     props.onConfirm?.()
-    await closeFold(spotFold)
+    await closeFold(blocFold)
     setConfirmed(true)
     const cards = [...termFold.querySelectorAll<HTMLElement>(".term-card")]
     const note = termFold.querySelector<HTMLElement>(".term-note")!
@@ -257,31 +257,31 @@ function BlocStep(props: {
     animate(note, { opacity: [0, 1] }, easeOut(200))
   }
 
-  const changeSpot = async () => {
+  const changeBloc = async () => {
     setConfirmed(false)
     await closeFold(termFold)
-    await openFold(spotFold)
+    await openFold(blocFold)
   }
 
   return (
     <>
-      <section class="step-card bloc-section" aria-labelledby="spot-title">
+      <section class="step-card bloc-section" aria-labelledby="bloc-title">
         <div class="step-head">
           <span class="step-num">2</span>
           <span class="venue-bar-text">
-            <h2 id="spot-title" class="step-title">
+            <h2 id="bloc-title" class="step-title">
               Select a bloc
             </h2>
-            <Show when={confirmed() && spot()}>
+            <Show when={confirmed() && bloc()}>
               {(s) => (
                 <span ref={appear} class="hint">
-                  Bloc {spotName(s())}
+                  Bloc {blocCode(s())}
                 </span>
               )}
             </Show>
           </span>
           <Show when={confirmed()}>
-            <Button class="icon-button" aria-label="Change bloc" onClick={changeSpot}>
+            <Button class="icon-button" aria-label="Change bloc" onClick={changeBloc}>
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
               </svg>
@@ -290,25 +290,25 @@ function BlocStep(props: {
         </div>
         <div
           ref={(el) => {
-            spotFold = el
+            blocFold = el
             if (init) el.style.height = "0px"
           }}
           class="step-fold"
           inert={confirmed() || props.collapsed}
         >
           <div class="step-body">
-            <SpotGrid
+            <BlocGrid
               wall={props.wall}
-              spots={spots()}
-              labelledBy="spot-title"
-              value={spotId()}
-              onChange={setSpotId}
+              blocs={blocs()}
+              labelledBy="bloc-title"
+              value={blocId()}
+              onChange={setBlocId}
             />
-            <Show when={spot()}>
+            <Show when={bloc()}>
               {(s) => (
                 <div ref={appear} class="bloc-summary">
-                  <strong>Bloc {spotName(s())}</strong>
-                  <Button class="tick-button" aria-label={`Confirm bloc ${spotName(s())}`} onClick={confirm}>
+                  <strong>Bloc {blocCode(s())}</strong>
+                  <Button class="tick-button" aria-label={`Confirm bloc ${blocCode(s())}`} onClick={confirm}>
                     <TickIcon />
                   </Button>
                 </div>
@@ -349,7 +349,7 @@ function BlocStep(props: {
           disabled={!ready()}
           focusableWhenDisabled
           onClick={() =>
-            props.onContinue({ name: spotName(spot()!), spotId: spotId()!, term: terms().find((t) => t.id === termId())! })
+            props.onContinue({ name: blocCode(bloc()!), blocId: blocId()!, term: terms().find((t) => t.id === termId())! })
           }
         >
           Continue

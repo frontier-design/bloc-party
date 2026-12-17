@@ -38,8 +38,8 @@ export const phases = [{text:'Book',x:120},{text:'Approve',x:1240},{text:'Fabric
 // Only people get a lane: what the platform does by itself is the label on the line between their steps.
 export const lanes = ['Supporter','Venue','Fabricator']
 const pages: Record<string, string> = {
-  choose: '/app/?venue=rogers-centre&wall=1&step=bloc', business: '/app/?venue=rogers-centre&wall=1&spot=a4&step=business',
-  checkout: '/app/?venue=rogers-centre&wall=1&spot=a4&term=annual&step=review', paid: '/app/?venue=rogers-centre&wall=1&spot=a4&term=annual&step=booked',
+  choose: '/app/?venue=rogers-centre&wall=1&step=bloc', business: '/app/?venue=rogers-centre&wall=1&bloc=a4&step=business',
+  checkout: '/app/?venue=rogers-centre&wall=1&bloc=a4&term=annual&step=review', paid: '/app/?venue=rogers-centre&wall=1&bloc=a4&term=annual&step=booked',
   'venue-wall': '/dashboard/#/walls/entrance-a',
   review: '/dashboard/#/walls/entrance-a/b5',
   venues: '/fabricator/', install: '/fabricator/#/wall/north-concourse/b2',

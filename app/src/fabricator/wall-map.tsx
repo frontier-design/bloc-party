@@ -51,11 +51,11 @@ export function WallMap(props: { wall: FabWall; selected?: string }) {
                 style={style()}
               >
                 <Show when={bloc().job?.problem && bloc().status !== "on-wall"}>
-                  <strong class="brick-flag">Problem</strong>
+                  <strong class="brick-status">Problem</strong>
                 </Show>
                 <span class="brick-name">{bloc().business}</span>
                 <Show when={bloc().status === "on-wall"}>
-                  <span class="brick-mark x-box" aria-hidden="true" />
+                  <span class="brick-logo x-box" aria-hidden="true" />
                 </Show>
                 <Show when={bloc().status === "approved" || bloc().status === "scheduled"}>
                   <span class="brick-note">Installs {short(bloc().job!.due)}</span>

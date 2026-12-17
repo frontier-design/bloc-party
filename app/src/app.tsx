@@ -4,7 +4,7 @@ import { createEffect, createMemo, createSignal, flush, For, onCleanup, Show, un
 import { AccountSheet } from "./account-sheet"
 import { BlocStep, type Term } from "./bloc-step"
 import { BusinessStep, sampleBusiness, type Business } from "./business-step"
-import { DetailsStep, SpotStep } from "./logo-first"
+import { DetailsStep, PickBlocStep } from "./logo-first"
 import { Account } from "./account"
 import { Confirmation, type BookedBloc } from "./confirmation"
 import { easeOut } from "./motion-prefs"
@@ -14,19 +14,19 @@ import { ProcessView, type ProcessContext } from "./process-view"
 import { setSignedIn, signedIn } from "./session"
 import { ReviewStep } from "./review-step"
 import { VenuePicker } from "./venue-picker"
-import { findVenue, spotName, spotsOf, termsOf } from "./venues"
+import { findVenue, blocCode, blocsOf, termsOf } from "./venues"
 
 type Stage = "venue" | "bloc" | "business" | "review" | "booked" | "account"
 type Picked = { venueId: string; wallId: string }
 // Primary: bloc first, then details, logo and term. Alt: bloc and term first, then business and logo.
 type Flow = "primary" | "alt"
-type Spot = { name: string; spotId: string }
+type Bloc = { name: string; blocId: string }
 type Draft = {
   flow: Flow
-  spot: Spot | null
+  bloc: Bloc | null
   picked: Picked
   stage: "bloc" | "business" | "review"
-  bloc: { name: string; spotId: string; term: Term } | null
+  held: { name: string; blocId: string; term: Term } | null
   business: Business | null
 }
 
@@ -54,13 +54,13 @@ const clock = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`
 }
 
-type Held = { name: string; spotId: string; term: Term }
-type Linked = { flow: Flow; stage: Stage; picked: Picked | null; spot: Spot | null; bloc: Held | null }
+type Held = { name: string; blocId: string; term: Term }
+type Linked = { flow: Flow; stage: Stage; picked: Picked | null; bloc: Bloc | null; held: Held | null }
 
 // Links made before terms were named still open on the nearest term.
 const OLD_TERMS: Record<string, string> = { "1m": "season", "3m": "season", "6m": "annual" }
 
-// The booking lives in the URL (?venue=…&wall=…&spot=c3&term=annual&step=review&flow=alt), so any step
+// The booking lives in the URL (?venue=…&wall=…&bloc=c3&term=annual&step=review&flow=alt), so any step
 // can be linked to, reloaded or gone back to. A step missing what it needs falls back to an earlier one.
 function readUrl(): Linked {
   const params = new URLSearchParams(location.search)
@@ -68,28 +68,28 @@ function readUrl(): Linked {
   const venue = findVenue(params.get("venue"))
   const wall = venue?.walls.find((w) => w.id === params.get("wall"))
   const picked = venue && wall ? { venueId: venue.id, wallId: wall.id } : null
-  const open = venue && wall ? spotsOf(wall, `${venue.id}/${wall.id}`).find((s) => !s.taken && spotName(s) === params.get("spot")) : undefined
-  const spot = open ? { name: spotName(open), spotId: open.id } : null
+  const open = venue && wall ? blocsOf(wall, `${venue.id}/${wall.id}`).find((s) => !s.taken && blocCode(s) === params.get("bloc")) : undefined
+  const bloc = open ? { name: blocCode(open), blocId: open.id } : null
   const terms = wall ? termsOf(wall) : []
   const termId = params.get("term") ?? ""
   const term = terms.find((t) => t.id === termId) ?? terms.find((t) => t.id === OLD_TERMS[termId])
-  const bloc = spot && term ? { ...spot, term } : null
+  const held = bloc && term ? { ...bloc, term } : null
   const asked = params.get("step") as Stage | null
   const reachable: Stage[] = ["venue"]
   if (picked) reachable.push("bloc")
-  if (flow === "primary" ? spot : bloc) reachable.push("business")
-  if (bloc) reachable.push("review", "booked")
+  if (flow === "primary" ? bloc : held) reachable.push("business")
+  if (held) reachable.push("review", "booked")
   const stage = !asked || asked === "account" || reachable.includes(asked) ? (asked ?? "venue") : reachable.at(-1)!
-  return { flow, stage, picked, spot: flow === "primary" ? spot : null, bloc }
+  return { flow, stage, picked, bloc: flow === "primary" ? bloc : null, held }
 }
 
 function writeUrl(l: Linked) {
   const params = new URLSearchParams()
   if (l.flow === "alt") params.set("flow", "alt")
   if (l.picked) params.set("venue", l.picked.venueId), params.set("wall", l.picked.wallId)
-  const name = l.flow === "primary" ? l.spot?.name : l.bloc?.name
-  if (name) params.set("spot", name)
-  if (l.bloc) params.set("term", l.bloc.term.id)
+  const name = l.flow === "primary" ? l.bloc?.name : l.held?.name
+  if (name) params.set("bloc", name)
+  if (l.held) params.set("term", l.held.term.id)
   if (l.stage !== "venue") params.set("step", l.stage)
   const query = params.toString()
   return query ? `?${query}` : location.pathname
@@ -99,7 +99,7 @@ function writeUrl(l: Linked) {
 if (new URLSearchParams(location.search).get("step") === "account") setSignedIn(true)
 
 const needsBusiness = (stage: Stage) => stage === "review" || stage === "booked"
-const holds = (l: Linked) => (l.stage === "bloc" || l.stage === "business" || l.stage === "review") && Boolean(l.spot ?? l.bloc)
+const holds = (l: Linked) => (l.stage === "bloc" || l.stage === "business" || l.stage === "review") && Boolean(l.bloc ?? l.held)
 
 // Typed business details stay for the tab's session, so a reload keeps them.
 const BUSINESS_KEY = "blocparty.business"
@@ -122,7 +122,7 @@ function App() {
   const [stage, setStage] = createSignal<Stage>(linked.stage)
   const [picked, setPicked] = createSignal<Picked | null>(qr)
   const [editingVenue, setEditingVenue] = createSignal(false)
-  const [bloc, setBloc] = createSignal<Held | null>(linked.bloc)
+  const [held, setHeld] = createSignal<Held | null>(linked.held)
   // The confirmed bloc is held for a while; the clock ticks every second.
   const [holdUntil, setHoldUntil] = createSignal<number | null>(holds(linked) ? Date.now() + HOLD_MS : null)
   const [now, setNow] = createSignal(Date.now())
@@ -136,7 +136,7 @@ function App() {
     storedBusiness() ?? (needsBusiness(linked.stage) ? sampleBusiness : null),
   )
   // Primary flow only: the bloc from its first step, before the term is picked.
-  const [spot, setSpot] = createSignal<Spot | null>(linked.spot)
+  const [bloc, setBloc] = createSignal<Bloc | null>(linked.bloc)
   const [paidOn, setPaidOn] = createSignal(new Date())
   // Why the account sheet is up: to pay, to save and come back later, or to leave the booking.
   const [sheet, setSheet] = createSignal<"pay" | "save" | "cancel" | "signup" | null>(null)
@@ -149,7 +149,7 @@ function App() {
   // Moving to another step adds a history entry; changes within a step replace the current one.
   let urlStage = linked.stage
   createEffect(
-    () => writeUrl({ flow: flow(), stage: stage(), picked: picked(), spot: spot(), bloc: bloc() }),
+    () => writeUrl({ flow: flow(), stage: stage(), picked: picked(), bloc: bloc(), held: held() }),
     (url) => {
       if (url === location.pathname + location.search || url === location.search) return
       if (stage() === urlStage) history.replaceState(null, "", url)
@@ -170,8 +170,8 @@ function App() {
       setFlow(l.flow)
       setStart(l.stage === "venue" ? l.picked : null)
       setPicked(l.picked)
-      setSpot(l.spot)
       setBloc(l.bloc)
+      setHeld(l.held)
       if (needsBusiness(l.stage) && !business()) setBusiness(sampleBusiness)
       setHoldUntil(holds(l) ? (holdUntil() ?? Date.now() + HOLD_MS) : null)
       setSheet(null)
@@ -194,7 +194,7 @@ function App() {
   const questionScreen = (): QuestionScreen | null => {
     const s = stage()
     if (s === "venue") return "landing"
-    if (s === "bloc") return holdUntil() === null ? "spot" : "held"
+    if (s === "bloc") return holdUntil() === null ? "bloc" : "held"
     if (s === "business") return "business"
     return null
   }
@@ -203,12 +203,12 @@ function App() {
   const [sideView, setSideView] = createSignal<"process" | "questions">("questions")
   const processContext = (): ProcessContext => {
     const b = booking()
-    const open = b?.wall.spotsOpen ?? 0
+    const open = b?.wall.blocsOpen ?? 0
     return {
       venue: b?.venue.name ?? "Rogers Centre",
       wall: b?.wall.location ?? "North concourse",
-      spotsOpen: open === 0 ? "Sold out" : `${open} ${open === 1 ? "bloc" : "blocs"} open`,
-      spot: spot()?.name ?? bloc()?.name ?? null,
+      blocsOpen: open === 0 ? "Sold out" : `${open} ${open === 1 ? "bloc" : "blocs"} open`,
+      bloc: bloc()?.name ?? held()?.name ?? null,
       steps: STEPS[flow()],
       current: stepOf(stage()),
     }
@@ -228,8 +228,8 @@ function App() {
   const advance = async (venueId: string, wallId: string) => {
     const first = stage() === "venue"
     setPicked({ venueId, wallId })
+    setHeld(null)
     setBloc(null)
-    setSpot(null)
     setHoldUntil(null)
     if (first) {
       const leaving = all(".wordmark, .landing-section")
@@ -300,10 +300,10 @@ function App() {
 
   const pay = () => {
     const b = booking()
-    const held = bloc()
+    const h = held()
     setHoldUntil(null)
     setPaidOn(new Date())
-    if (b && held) setBooked((list) => [{ venue: b.venue, bloc: held, paidOn: paidOn() }, ...list])
+    if (b && h) setBooked((list) => [{ venue: b.venue, bloc: h, paidOn: paidOn() }, ...list])
     setDraft(null)
     go("booked")
   }
@@ -330,9 +330,9 @@ function App() {
       also?.()
       setStart(from)
       setPicked(from)
-      setBloc(null)
+      setHeld(null)
       setBusiness(null)
-      setSpot(null)
+      setBloc(null)
       setHoldUntil(null)
       setSheet(null)
       setEditingVenue(false)
@@ -345,7 +345,7 @@ function App() {
     const where = picked()
     const step = stage()
     if (where && (step === "bloc" || step === "business" || step === "review")) {
-      setDraft({ flow: flow(), spot: spot(), picked: where, stage: step, bloc: bloc(), business: business() })
+      setDraft({ flow: flow(), bloc: bloc(), picked: where, stage: step, held: held(), business: business() })
     }
     restart()
   }
@@ -362,7 +362,7 @@ function App() {
     if (!d || !venue || !wall) return null
     const steps = STEPS[d.flow]
     const label = steps.find((s) => s.n === STEP_OF[d.flow][d.stage])!
-    const name = d.bloc?.name ?? d.spot?.name
+    const name = d.held?.name ?? d.bloc?.name
     return {
       title: `${name ? `Bloc ${name}` : wall.name} at ${venue.name}`,
       step: `Step ${label.n} of ${steps.length} · ${label.label}`,
@@ -378,8 +378,8 @@ function App() {
       setStart(null)
       setPicked(d.picked)
       setFlow(d.flow)
-      setSpot(d.spot)
       setBloc(d.bloc)
+      setHeld(d.held)
       setBusiness(d.business)
       setHoldUntil(null)
       setEditingVenue(false)
@@ -499,27 +499,27 @@ function App() {
       </Show>
       <Show when={stage() === "bloc" && flow() === "primary" && booking()} keyed>
         {(b) => (
-          <SpotStep
+          <PickBlocStep
             venue={b.venue}
             wall={b.wall}
             collapsed={editingVenue()}
             initial={untrack(() => {
-              const s = spot()
-              return s ? { spotId: s.spotId } : undefined
+              const s = bloc()
+              return s ? { blocId: s.blocId } : undefined
             })}
             onPick={(next) => {
-              setSpot(next)
+              setBloc(next)
               startHold()
             }}
             onContinue={(next) => {
-              setSpot(next)
+              setBloc(next)
               go("business")
             }}
             onSave={save}
           />
         )}
       </Show>
-      <Show when={stage() === "business" && flow() === "primary" && spot() && booking() ? spot() : false}>
+      <Show when={stage() === "business" && flow() === "primary" && bloc() && booking() ? bloc() : false}>
         {(s) => (
           <DetailsStep
             venue={booking()!.venue}
@@ -527,10 +527,10 @@ function App() {
             blocName={s().name}
             initial={untrack(() => {
               const b = business()
-              return b ? { business: b, termId: bloc()?.term.id ?? null } : undefined
+              return b ? { business: b, termId: held()?.term.id ?? null } : undefined
             })}
             onContinue={(next) => {
-              setBloc({ ...s(), term: next.term })
+              setHeld({ ...s(), term: next.term })
               setBusiness(next.business)
               go("review")
             }}
@@ -545,19 +545,19 @@ function App() {
             wall={b.wall}
             collapsed={editingVenue()}
             initial={untrack(() => {
-              const held = bloc()
-              return held ? { spotId: held.spotId, termId: held.term.id } : undefined
+              const h = held()
+              return h ? { blocId: h.blocId, termId: h.term.id } : undefined
             })}
             onConfirm={startHold}
             onContinue={(next) => {
-              setBloc(next)
+              setHeld(next)
               go("business")
             }}
             onSave={save}
           />
         )}
       </Show>
-      <Show when={stage() === "business" && flow() === "alt" && bloc()}>
+      <Show when={stage() === "business" && flow() === "alt" && held()}>
         {(b) => (
           <BusinessStep
             blocName={b().name}
@@ -570,20 +570,20 @@ function App() {
           />
         )}
       </Show>
-      <Show when={stage() === "review" && booking() && bloc() && business() ? true : false}>
+      <Show when={stage() === "review" && booking() && held() && business() ? true : false}>
         <ReviewStep
           venue={booking()!.venue}
-          bloc={bloc()!}
+          bloc={held()!}
           business={business()!}
           onEdit={() => go("business")}
           onPay={startPay}
           onSave={save}
         />
       </Show>
-      <Show when={stage() === "booked" && booking() && bloc() ? true : false}>
+      <Show when={stage() === "booked" && booking() && held() ? true : false}>
         <Confirmation
           venue={booking()!.venue}
-          bloc={bloc()!}
+          bloc={held()!}
           paidOn={paidOn()}
           onDone={restart}
         />

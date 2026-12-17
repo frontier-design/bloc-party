@@ -21,7 +21,7 @@ import {
 import { animate, stagger } from "motion"
 import { createEffect, createSignal, createUniqueId, flush, For, onCleanup, Show } from "solid-js"
 import { easeOut, pause, reducedMotion } from "./motion-prefs"
-import { findVenue, spotsOpen, venues, type Venue } from "./venues"
+import { findVenue, blocsOpen, venues, type Venue } from "./venues"
 
 type View = "walls" | "map"
 
@@ -81,7 +81,7 @@ function VenueOption(props: { venue: Venue }) {
         {/* Hidden from the option's name so it's chosen by venue name; still read as its description. */}
         <span id={details} class="hint" aria-hidden="true">
           {props.venue.city} · {plural(props.venue.walls.length, "wall")} ·{" "}
-          {plural(spotsOpen(props.venue), "bloc")} open
+          {plural(blocsOpen(props.venue), "bloc")} open
         </span>
       </span>
     </ComboboxItem>
@@ -437,18 +437,18 @@ function VenuePicker(props: VenuePickerProps) {
                   >
                     <For each={venue()!.walls}>
                       {(option) => (
-                        <label class="wall-card" data-sold-out={option.spotsOpen === 0 ? "" : undefined}>
+                        <label class="wall-card" data-sold-out={option.blocsOpen === 0 ? "" : undefined}>
                           <span class="placeholder-img iso" aria-hidden="true">
                             <span>Isometric</span>
                           </span>
                           <span class="wall-card-name">{option.location}</span>
                           <span class="hint" aria-hidden="true">
-                            {option.spotsOpen === 0 ? "Sold out" : `${plural(option.spotsOpen, "bloc")} open`}
+                            {option.blocsOpen === 0 ? "Sold out" : `${plural(option.blocsOpen, "bloc")} open`}
                           </span>
                           <Radio
                             value={option.id}
                             class="radio visually-hidden"
-                            disabled={option.spotsOpen === 0}
+                            disabled={option.blocsOpen === 0}
                             aria-label={option.location}
                           />
                         </label>
@@ -501,18 +501,18 @@ function VenuePicker(props: VenuePickerProps) {
                     {(w) => {
                       const details = createUniqueId()
                       return (
-                      <label class="wall-card" data-sold-out={w.spotsOpen === 0 ? "" : undefined}>
+                      <label class="wall-card" data-sold-out={w.blocsOpen === 0 ? "" : undefined}>
                         <span class="placeholder-img iso" aria-hidden="true">
                           <span>Isometric</span>
                         </span>
                         <span class="wall-card-name">{w.location}</span>
                         <span id={details} class="hint" aria-hidden="true">
-                          {w.spotsOpen === 0 ? "Sold out" : `${plural(w.spotsOpen, "bloc")} open`}
+                          {w.blocsOpen === 0 ? "Sold out" : `${plural(w.blocsOpen, "bloc")} open`}
                         </span>
                         <Radio
                           value={w.id}
                           class="radio visually-hidden"
-                          disabled={w.spotsOpen === 0}
+                          disabled={w.blocsOpen === 0}
                           aria-describedby={details}
                         >
                           <RadioIndicator class="radio-indicator" />
@@ -552,7 +552,7 @@ function VenuePicker(props: VenuePickerProps) {
                       <p class="hint">
                         {name()} · {plural(wallsIn(name()).length, "wall")} ·{" "}
                         {plural(
-                          wallsIn(name()).reduce((sum, w) => sum + w.spotsOpen, 0),
+                          wallsIn(name()).reduce((sum, w) => sum + w.blocsOpen, 0),
                           "bloc",
                         )}{" "}
                         open

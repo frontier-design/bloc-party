@@ -10,9 +10,9 @@ const live = () => walls().filter((w) => w.state === "live")
 // Things only the venue can move forward, most urgent first.
 const todo = () => [
   ...live()
-    .filter((w) => totals(w).review)
+    .filter((w) => totals(w).awaiting)
     .map((w) => {
-      const n = totals(w).review
+      const n = totals(w).awaiting
       return {
         href: `#/walls/${w.id}`,
         count: n,

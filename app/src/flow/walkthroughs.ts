@@ -46,7 +46,7 @@ export const supporterToVenue: Script = {
     {
       title: 'Add business details',
       node: 'details',
-      from: phone(`${booking}&spot=b3&step=business`),
+      from: phone(`${booking}&bloc=b3&step=business`),
       run: async (c) => {
         await c.type('[placeholder="Northside Coffee Inc."]', 'Northside Coffee Inc.')
         // The app's own autofill fills the rest of whichever section is open.
@@ -62,7 +62,7 @@ export const supporterToVenue: Script = {
     {
       title: 'Review and pay',
       node: 'pay',
-      from: phone(`${booking}&spot=b3&term=annual&step=review`),
+      from: phone(`${booking}&bloc=b3&term=annual&step=review`),
       run: async (c) => {
         await c.click('text^=Pay $')
         await c.click('text=Continue with Google')
@@ -72,13 +72,13 @@ export const supporterToVenue: Script = {
     {
       title: 'Booked: waiting on the venue',
       node: 'confirmation',
-      from: phone(`${booking}&spot=b3&term=annual&step=booked`),
+      from: phone(`${booking}&bloc=b3&term=annual&step=booked`),
       run: async (c) => { await c.move('text=Awaiting approval'); await c.wait(600) },
     },
     {
       title: 'Venue: a bloc to review',
       node: 'review',
-      from: phone(`${booking}&spot=b3&term=annual&step=booked`),
+      from: phone(`${booking}&bloc=b3&term=annual&step=booked`),
       run: async (c) => {
         await c.frame('venue', { src: '/dashboard/#/home', device: 'desktop', enter: 'right' })
         await c.move('text=Blocs to approve')
@@ -146,7 +146,7 @@ export const supporterToVenue: Script = {
       node: 'print',
       from: (c) => fordWall(c),
       run: async (c) => {
-        // Printing happens off the platform: nothing to mark. Next, install the batch.
+        // Printing happens off the platform: nothing to record. Next, install the batch.
         await c.move('text=Take wall photo')
         await c.wait(600)
       },

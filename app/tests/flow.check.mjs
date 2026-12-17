@@ -43,7 +43,7 @@ try {
   assert.equal(await overlay.locator('iframe').getAttribute('src'),'/app/?venue=rogers-centre&wall=1&step=bloc')
   const box=await overlay.boundingBox(),vp=page.viewportSize()
   assert(Math.abs(box.width-vp.width*0.96)<2&&Math.abs(box.height-vp.height*0.96)<2,'overlay is 96% of the viewport')
-  await page.frameLocator('.page-overlay iframe').getByRole('heading',{name:'Select a spot',exact:true}).waitFor()
+  await page.frameLocator('.page-overlay iframe').getByRole('heading',{name:'Select a bloc',exact:true}).waitFor()
   // Clicking outside the window closes it.
   await page.mouse.click(4,4);await overlay.waitFor({state:'hidden'})
   await press(book[1])
@@ -54,10 +54,10 @@ try {
   for(const name of book.slice(2))await press(name)
   await page.getByRole('img',{name:'App screenshot: Approve?',exact:true}).waitFor()
 
-  await press('No · decline →');await press('Automatic refund →')
-  assert(page.url().endsWith('#refund-email'))
+  await press('Decline · with a reason →');await press('Release payment →')
+  assert(page.url().endsWith('#released'))
   await press('Restart')
-  for(const name of [...book,'Yes · approve →','Auto-added to delivery →','Download artwork →','Print →','Check print →','No · report →','Ask supporter to resubmit →','Back to delivery calendar →'])await press(name)
+  for(const name of [...book,'Approve →','Release batch at cutoff →','Download logos →','Confirm batch: blocs Scheduled →','Check print →','No · report →','Ask supporter to resubmit →','Into next batch, no venue review →'])await press(name)
   assert(page.url().endsWith('#venues'))
   await press('Back');assert(page.url().endsWith('#resubmit'))
   await press('Fit all')

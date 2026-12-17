@@ -52,19 +52,19 @@ export function BlocDetail(props: { wall: Wall; code: string; onClose: () => voi
         </section>
       </Show>
       <Switch>
-        <Match when={bloc().status === "installed"}>
+        <Match when={bloc().status === "on-wall"}>
           <section class="panel-section">
             <Timeline start={d().start ?? ""} end={d().end ?? ""} label={bloc().term} />
             <Rows pairs={[["Renewal", "Saved card · renews automatically"]]} />
           </section>
           <section class="panel-section">
-            <Rows pairs={[["Installed", d().installed]]} />
+            <Rows pairs={[["Installed", d()["on-wall"]]]} />
             <div class="placeholder-img x-box logo-preview">
               <span class="preview-label">Install photo</span>
             </div>
           </section>
         </Match>
-        <Match when={bloc().status === "review"}>
+        <Match when={bloc().status === "awaiting"}>
           <Review wall={props.wall} code={props.code} />
         </Match>
         <Match when={bloc().status === "changes"}>

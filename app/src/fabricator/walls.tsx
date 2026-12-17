@@ -1,6 +1,6 @@
 import { Button } from "@ui-sdk/solid/button"
 import { createSignal, For, Show } from "solid-js"
-import { downloadBatch } from "./artwork"
+import { downloadBatch } from "./logos"
 import { cutoffOn, jobStatus, nextBatch, short, STATUS_LABEL, todayIso, venuesWithWalls, wallBatch, wallOf, type Batch, type BlocStatus } from "./data"
 import { BlocDetail } from "./job"
 import { PhotoPanel, PhotoStage, reviewing, startReview } from "./photo"

@@ -33,7 +33,7 @@ export function WallsList(props: { empty?: boolean }) {
                   <dl class="wall-card-figures">
                     <div>
                       <dt class="hint">On the wall</dt>
-                      <dd>{live() ? t().installed : "–"}</dd>
+                      <dd>{live() ? t()["on-wall"] : "–"}</dd>
                     </div>
                     <div>
                       <dt class="hint">Open</dt>
@@ -41,7 +41,7 @@ export function WallsList(props: { empty?: boolean }) {
                     </div>
                     <div>
                       <dt class="hint">Awaiting approval</dt>
-                      <dd>{live() ? t().review : "–"}</dd>
+                      <dd>{live() ? t().awaiting : "–"}</dd>
                     </div>
                   </dl>
                 </li>

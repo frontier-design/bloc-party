@@ -9,8 +9,8 @@ import { TickIcon } from "./bloc-step"
 export type ProcessContext = {
   venue: string
   wall: string
-  spotsOpen: string
-  spot: string | null
+  blocsOpen: string
+  bloc: string | null
   steps: { n: number; label: string }[]
   current: number | undefined
 }
@@ -39,16 +39,16 @@ const cross = () => (
   </svg>
 )
 
-function OldTick(props: { spot: string }) {
+function OldTick(props: { bloc: string }) {
   const [ticked, setTicked] = createSignal(false)
   return (
     <div class="bloc-summary">
-      <strong>Bloc {props.spot}</strong>
+      <strong>Bloc {props.bloc}</strong>
       <button
         class="tick-button"
         data-ticked={ticked() ? "" : undefined}
         aria-pressed={ticked() ? "true" : "false"}
-        aria-label={`Confirm bloc ${props.spot}`}
+        aria-label={`Confirm bloc ${props.bloc}`}
         onClick={() => setTicked((t) => !t)}
       >
         <TickIcon />
@@ -111,7 +111,7 @@ const ITEMS: Item[] = [
               <span>Isometric</span>
             </span>
             <span class="wall-card-name">{ctx.wall}</span>
-            <span class="hint">{ctx.spotsOpen}</span>
+            <span class="hint">{ctx.blocsOpen}</span>
           </span>
         </div>
         <button class="continue">Confirm</button>
@@ -120,9 +120,9 @@ const ITEMS: Item[] = [
   },
   {
     id: "tick",
-    name: "spot tick",
+    name: "bloc tick",
     anchor: ".bloc-summary",
-    versions: (ctx) => [v("Continue replaced the tick", <OldTick spot={ctx.spot ?? "a4"} />)],
+    versions: (ctx) => [v("Continue replaced the tick", <OldTick bloc={ctx.bloc ?? "a4"} />)],
   },
   {
     id: "form",
@@ -160,18 +160,18 @@ const ITEMS: Item[] = [
   },
 ]
 
-type Spot = { item: Item; x: number; y: number }
+type Pin = { item: Item; x: number; y: number }
 
 // Where each anchor sits now, checked every frame so it follows scrolling and animations.
-function useSpots(phone: () => HTMLElement | null) {
-  const [spots, setSpots] = createSignal<Spot[]>([])
+function usePins(phone: () => HTMLElement | null) {
+  const [pins, setPins] = createSignal<Pin[]>([])
   let frame = 0
   let last = ""
   const measure = () => {
     frame = requestAnimationFrame(measure)
     const box = phone()?.getBoundingClientRect()
     if (!box) return
-    const found: Spot[] = []
+    const found: Pin[] = []
     for (const item of ITEMS) {
       const el = [...document.querySelectorAll<HTMLElement>(`.phone ${item.anchor}`)].find(
         (e) => !e.closest("[inert]") && e.getClientRects().length > 0,
@@ -187,35 +187,35 @@ function useSpots(phone: () => HTMLElement | null) {
     const key = found.map((s) => `${s.item.id}:${s.y}`).join() + box.right
     if (key !== last) {
       last = key
-      setSpots(found)
+      setPins(found)
     }
   }
   frame = requestAnimationFrame(measure)
   onCleanup(() => cancelAnimationFrame(frame))
-  return spots
+  return pins
 }
 
 export function ProcessView(props: { ctx: ProcessContext }) {
-  const spots = useSpots(() => document.querySelector<HTMLElement>(".phone"))
+  const pins = usePins(() => document.querySelector<HTMLElement>(".phone"))
   // One open at a time: opening another closes the last.
   const [open, setOpen] = createSignal<string | null>(null)
 
   return (
     <div class="process" aria-label="Earlier versions">
-      <For each={spots()} keyed={(s) => s.item.id}>
-        {(spot) => {
-          const id = spot().item.id
+      <For each={pins()} keyed={(s) => s.item.id}>
+        {(pin) => {
+          const id = pin().item.id
           const shown = () => open() === id
           return (
             <div
               class="process-item"
-              data-up={spot().y > innerHeight / 2 ? "" : undefined}
-              style={{ left: `${spot().x + 14}px`, top: `${spot().y}px` }}
+              data-up={pin().y > innerHeight / 2 ? "" : undefined}
+              style={{ left: `${pin().x + 14}px`, top: `${pin().y}px` }}
             >
               <button
                 class="process-marker"
                 aria-expanded={shown() ? "true" : "false"}
-                aria-label={shown() ? `Close earlier ${spot().item.name}` : `Earlier ${spot().item.name}`}
+                aria-label={shown() ? `Close earlier ${pin().item.name}` : `Earlier ${pin().item.name}`}
                 onClick={() => setOpen(shown() ? null : id)}
               >
                 <Show when={shown()} fallback={<span class="process-triangle" aria-hidden="true" />}>
@@ -226,7 +226,7 @@ export function ProcessView(props: { ctx: ProcessContext }) {
               </button>
               <Show when={shown()}>
                 <div class="process-versions">
-                  <For each={spot().item.versions(props.ctx)}>
+                  <For each={pin().item.versions(props.ctx)}>
                     {(version) => (
                       <div class="process-version">
                         <span class="process-title">{version.title}</span>
