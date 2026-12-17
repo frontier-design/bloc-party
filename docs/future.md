@@ -13,3 +13,7 @@ There may be rules on which blocs can be booked, so booked blocs don't end up as
 ## Where each dollar goes, per venue
 
 The review step's "Where each dollar goes" breakdown (fabricator, cause, venue, Blocparty) will show only when the venue's settings turn it on. Which setting controls it, and whether the venue can hide single lines such as the cause, is still to be decided. The split itself is out of scope for this repo.
+
+## Install and remove blueprint with the batch
+
+When the fabricator downloads a batch's logos, they also get a blueprint for each wall: a map of the wall showing which blocs to install which logo on, and which logos to take down. Today the download holds the logo files and a plain list of removals.
