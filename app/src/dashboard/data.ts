@@ -223,7 +223,7 @@ const SEED: Wall[] = [
     rows: 4,
     perRow: 8,
     terms: defaultTerms(0.6),
-    perks: ["Your name on the rink board once a season"],
+    perks: ["Invitation to the season opening gala", "Two tickets to a home game", "Meet the team at a supporters night"],
     state: "live",
     checks: { measurements: true, layout: true },
     edited: "Sam Lee · Feb 11, 2026",
