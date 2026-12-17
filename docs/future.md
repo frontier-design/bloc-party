@@ -9,3 +9,7 @@ The venue sets one colour for a wall. When a supporter submits their logo, a bac
 ## Placement rules
 
 There may be rules on which blocs can be booked, so booked blocs don't end up as isolated islands on the wall.
+
+## Where each dollar goes, per venue
+
+The review step's "Where each dollar goes" breakdown (fabricator, cause, venue, Blocparty) will show only when the venue's settings turn it on. Which setting controls it, and whether the venue can hide single lines such as the cause, is still to be decided. The split itself is out of scope for this repo.
