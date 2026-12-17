@@ -17,6 +17,10 @@ const CATEGORIES = [
   "Professional services",
   "Entertainment",
 ]
+// Picking it opens a card for a category not on the list.
+const OTHER = "Other…"
+// What this venue won't take, shown beside a write-in category. Mock until venues set their own.
+const NOT_ACCEPTED = ["Cannabis", "Vape shops", "Gambling"]
 
 const MAX_MB = 5
 const CAPTION_MAX = 40
@@ -65,7 +69,12 @@ function createDetails(init?: Partial<Details> | null) {
   const [number, setNumber] = createSignal(init?.number ?? "")
   const [website, setWebsite] = createSignal(init?.website ?? "")
   const [address, setAddress] = createSignal(init?.address ?? "")
-  const [category, setCategory] = createSignal<string | null>(init?.category ?? null)
+  // A listed category, or Other… with the business's own written in.
+  const listed = (c?: string | null) => !c || CATEGORIES.includes(c)
+  const [picked, setPicked] = createSignal<string | null>(listed(init?.category) ? (init?.category ?? null) : OTHER)
+  const [other, setOther] = createSignal(listed(init?.category) ? "" : init!.category!)
+  const category = () => (picked() === OTHER ? other().trim() || null : picked())
+  const setCategory = (c: string) => (listed(c) ? setPicked(c) : (setPicked(OTHER), setOther(c)))
   const valid = () =>
     legal().trim() !== "" && trading().trim() !== "" && number().length === 9 && address().trim() !== "" && category() !== null
   const value = (): Details => ({
@@ -86,7 +95,7 @@ function createDetails(init?: Partial<Details> | null) {
   }
   return {
     legal, setLegal, trading, setTrading, number, setNumber, website, setWebsite,
-    address, setAddress, category, setCategory, valid, value, fill,
+    address, setAddress, category, setCategory, picked, setPicked, other, setOther, valid, value, fill,
   }
 }
 
@@ -167,10 +176,10 @@ function DetailsFields(props: { details: ReturnType<typeof createDetails> }) {
       <Field class="field divided">
         <FieldLabel>What kind of business?</FieldLabel>
         <Select
-          items={CATEGORIES}
+          items={[...CATEGORIES, OTHER]}
           placeholder="Select a category"
-          value={d.category()}
-          onValueChange={(next) => d.setCategory(next)}
+          value={d.picked()}
+          onValueChange={(next) => d.setPicked(next)}
         >
           <SelectTrigger class="select-trigger">
             <SelectValue />
@@ -179,7 +188,7 @@ function DetailsFields(props: { details: ReturnType<typeof createDetails> }) {
             </svg>
           </SelectTrigger>
           <SelectContent class="select-content" sideOffset={-1}>
-            <For each={CATEGORIES}>
+            <For each={[...CATEGORIES, OTHER]}>
               {(item) => (
                 <SelectItem class="select-item" value={item}>
                   {item}
@@ -188,6 +197,23 @@ function DetailsFields(props: { details: ReturnType<typeof createDetails> }) {
             </For>
           </SelectContent>
         </Select>
+        <Show when={d.picked() === OTHER}>
+          <div class="other-fold" ref={(el) => queueMicrotask(() => openFold(el))}>
+            <div class="other-card">
+              <p>These categories are not being accepted at the Venue</p>
+              <ul>
+                <For each={NOT_ACCEPTED}>{(c) => <li>{c}</li>}</For>
+              </ul>
+              <Input
+                class="text-input"
+                aria-label="Your category"
+                placeholder="Your category"
+                value={d.other()}
+                onValueChange={d.setOther}
+              />
+            </div>
+          </div>
+        </Show>
       </Field>
     </>
   )
