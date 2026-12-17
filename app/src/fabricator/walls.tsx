@@ -1,7 +1,9 @@
 import { Button } from "@ui-sdk/solid/button"
+import { Popover, PopoverContent, PopoverDescription, PopoverTrigger } from "@ui-sdk/solid/popover"
+import { Textarea } from "@ui-sdk/solid/textarea"
 import { createSignal, For, Show } from "solid-js"
 import { downloadBatch } from "./logos"
-import { cutoffOn, jobStatus, nextBatch, short, STATUS_LABEL, todayIso, venuesWithWalls, wallBatch, wallOf, type Batch, type BlocStatus } from "./data"
+import { cutoff, cutoffOn, jobStatus, nextBatch, short, STATUS_LABEL, todayIso, venuesWithWalls, wallBatch, wallOf, type Batch, type BlocStatus } from "./data"
 import { BlocDetail } from "./job"
 import { PhotoPanel, PhotoStage, reviewing, startReview } from "./photo"
 import { ReportPage } from "./report"
@@ -14,6 +16,59 @@ const FAR_DAYS = 15 // further off than this, an install day isn't pressing yet
 // "28 DEC": the install day, big.
 const bigDate = (iso: string) => `${Number(iso.slice(8))} ${new Date(`${iso}T00:00`).toLocaleDateString("en-US", { month: "short" }).toUpperCase()}`
 const inDays = (n: number) => (n === 0 ? "Today" : n < 0 ? `${-n} day${n === -1 ? "" : "s"} ago` : `In ${n} day${n === 1 ? "" : "s"}`)
+
+// Blocparty sets the cutoff at onboarding; the fabricator can ask to change it.
+function CutoffInfo() {
+  const [open, setOpen] = createSignal(false)
+  const [asking, setAsking] = createSignal(false)
+  const [text, setText] = createSignal("")
+  const close = () => {
+    setOpen(false)
+    setAsking(false)
+    setText("")
+  }
+  return (
+    <Popover open={open()} onOpenChange={(next) => (next ? setOpen(true) : close())}>
+      <PopoverTrigger class="info-button" aria-label="About the cutoff">
+        i
+      </PopoverTrigger>
+      <PopoverContent class="cutoff-card" side="bottom" align="end" sideOffset={6}>
+        <PopoverDescription class="hint">Cutoff is {cutoff()} days before the install day.</PopoverDescription>
+        <Show
+          when={asking()}
+          fallback={
+            <button type="button" class="link-button" onClick={() => setAsking(true)}>
+              Request a change
+            </button>
+          }
+        >
+          <form
+            class="cutoff-form"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!text().trim()) return
+              close()
+              toaster("Sent to Blocparty")
+            }}
+          >
+            <Textarea
+              class="text-input"
+              rows={3}
+              aria-label="Cutoff you'd like, and why"
+              placeholder="Cutoff you'd like, and why"
+              ref={(el: HTMLTextAreaElement) => queueMicrotask(() => el.focus())}
+              value={text()}
+              onValueChange={setText}
+            />
+            <Button type="submit" class="primary" disabled={!text().trim()} focusableWhenDisabled>
+              Send
+            </Button>
+          </form>
+        </Show>
+      </PopoverContent>
+    </Popover>
+  )
+}
 
 // Downloading a batch's logos confirms it: its blocs go from Approved to Scheduled.
 const download = (b: Batch) => {
@@ -98,7 +153,11 @@ export function WallsList() {
                   </ul>
                   <Show when={next()}>
                     {(d) => (
-                      <Show when={batch()} fallback={<p class="batch-arrives">Batch arrives {short(cutoffOn(d().due))}</p>}>
+                      <Show when={batch()} fallback={
+                          <p class="batch-arrives">
+                            Batch arrives {short(cutoffOn(d().due))} <CutoffInfo />
+                          </p>
+                        }>
                         {(b) => (
                           <Button class="venue-print" aria-label={`Download logos for ${venue.name}`} onClick={() => download(b())}>
                             <DownloadIcon />

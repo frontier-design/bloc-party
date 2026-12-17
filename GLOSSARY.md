@@ -24,7 +24,7 @@ The one day each month, set by the venue, when its fabricator installs new logos
 _Avoid_: Delivery
 
 **Cutoff**:
-How many days before an install day a logo must be approved to go up on it, set by the fabricator. Later approvals go up on the following install day; checkout shows the expected start.
+How many days before an install day a logo must be approved to go up on it. Blocparty sets it for each fabricator when they're onboarded; the fabricator can ask Blocparty staff to change it. Later approvals go up on the following install day; checkout shows the expected start.
 
 **Batch**:
 Every logo approved by the cutoff for one venue's install day, released to the fabricator on the cutoff date. The fabricator downloads and confirms it; before then they see nothing for that install day.
