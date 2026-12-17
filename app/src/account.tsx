@@ -24,7 +24,7 @@ function Account(props: {
           <section class="step-card pad stack gap-12 account-section" aria-labelledby="draft-title">
             <div class="stack gap-6">
               <h2 id="draft-title" class="step-title">
-                Continue your booking
+                Continue booking
               </h2>
               <p class="hint">
                 {draft().title} · {draft().step}

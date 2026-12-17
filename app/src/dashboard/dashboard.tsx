@@ -1,7 +1,6 @@
 import { Button } from "@ui-sdk/solid/button"
 import { Toast, ToastAction, ToastRegion, ToastTitle } from "@ui-sdk/solid/toast"
 import { createSignal, For, Match, onCleanup, Show, Switch } from "solid-js"
-import { AddWall } from "./add-wall"
 import { Home } from "./home"
 import { Money } from "./money"
 import { Rules } from "./rules"
@@ -12,7 +11,7 @@ import { toaster } from "./review"
 import { WallView } from "./wall-view"
 import { WallsList } from "./walls-list"
 
-// Hash routes, so a refresh keeps your place: #/home, #/walls, #/walls/new, #/walls/<id>, #/walls/<id>/<bloc>, #/rules, #/money, #/team.
+// Hash routes, so a refresh keeps your place: #/home, #/walls, #/walls/<id>, #/walls/<id>/<bloc>, #/rules, #/money, #/team.
 const parse = () => location.hash.replace(/^#\/?/, "").split("/").filter(Boolean)
 
 const TABS = ["Walls", "Rules", "Money", "Team"]
@@ -40,7 +39,7 @@ export function Dashboard() {
   })
   requestAnimationFrame(() => enterPage(sync))
 
-  const wallId = () => (route()[0] === "walls" && route()[1] && route()[1] !== "new" ? route()[1] : null)
+  const wallId = () => (route()[0] === "walls" && route()[1] ? route()[1] : null)
   const draft = () => {
     const id = wallId()
     const w = id ? findWall(id) : undefined
@@ -88,9 +87,6 @@ export function Dashboard() {
         </Match>
         <Match when={route()[0] === "team"}>
           <Team />
-        </Match>
-        <Match when={route()[1] === "new"}>
-          <AddWall />
         </Match>
         <Match when={route()[0] === "empty"}>
           <WallsList empty />

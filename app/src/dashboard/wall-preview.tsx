@@ -5,9 +5,17 @@ import { navigate } from "./motion"
 const PX_PER_CM = 1.1
 const GAP = 4
 
-const FILL: Record<BlocStatus, string> = { open: "empty", review: "pending", approved: "pending", installed: "filled", removal: "filled" }
+const FILL: Record<BlocStatus, string> = {
+  open: "empty",
+  closed: "closed",
+  review: "pending",
+  changes: "pending",
+  approved: "pending",
+  scheduled: "pending",
+  installed: "filled",
+}
 
-// The whole wall in miniature, bricks only: grey is on the wall, light grey is booked, white is open.
+// The whole wall in miniature, bricks only: grey is on the wall, light grey is booked, white is open, dashed is closed.
 // Always laid as offset brickwork, half bricks closing every row, and scaled up if needed so it
 // runs past the frame on every side. Starts half a brick in and a row and a half down; pans by
 // drag, and a click without a drag opens the wall.

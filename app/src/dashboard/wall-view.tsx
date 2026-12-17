@@ -1,12 +1,11 @@
 import { Button } from "@ui-sdk/solid/button"
 import { createEffect, createSignal, For, Show } from "solid-js"
 import { BrickMap } from "./brick-map"
-import { blocCount, findWall, STATUS_LABEL, today, totals, updateWall, type BlocStatus, type Wall } from "./data"
+import { blocCount, findWall, STATUS_LABEL, STATUSES, today, totals, updateWall, type Wall } from "./data"
 import { BlocDetail, WallSettings } from "./panels"
 
 type PanelState = { kind: "bloc"; code: string } | null
 
-const LEGEND: BlocStatus[] = ["open", "review", "approved", "installed", "removal"]
 
 export function WallView(props: { id: string; code?: string }) {
   const wall = () => findWall(props.id)
@@ -50,7 +49,7 @@ export function WallView(props: { id: string; code?: string }) {
               when={w().state === "draft"}
               fallback={
                 <ul class="legend">
-                  <For each={LEGEND}>
+                  <For each={STATUSES}>
                     {(status) => (
                       <li>
                         <span class="swatch-brick" data-status={status} aria-hidden="true" />
@@ -113,9 +112,9 @@ function Stats(props: { wall: Wall }) {
   const t = () => totals(props.wall)
   return (
     <div class="stats">
-      <Stat label="Approved" value={t().approved} />
-      <Stat label="Awaiting" value={t().review} />
-      <Stat label="Installed" value={t().installed} />
+      <Stat label="Awaiting approval" value={t().review} />
+      <Stat label="Scheduled" value={t().scheduled} />
+      <Stat label="On the wall" value={t().installed} />
     </div>
   )
 }
@@ -142,7 +141,7 @@ function Checks(props: { wall: Wall }) {
             <li data-state={done ? "done" : undefined}>
               <span class="progress-box" />
               <span class="check-label">{label}</span>
-              <span class="hint">{done ? "Done" : "Pending"}</span>
+              <span class="hint">{done ? "Done" : "To do"}</span>
             </li>
           )}
         </For>

@@ -1,6 +1,6 @@
 import { Button } from "@ui-sdk/solid/button"
 import { For } from "solid-js"
-import { installDate, shortDate, termEnd, type Term } from "./bloc-step"
+import { longDate, shortDate, termEnd, termStart, type Term } from "./bloc-step"
 import type { Business } from "./business-step"
 import { SaveButton } from "./save-button"
 import type { Venue } from "./venues"
@@ -24,6 +24,9 @@ const priceOf = (venue: Venue, term: Term) => {
   return { tax, taxAmount, total: term.price + taxAmount }
 }
 
+// The statuses a supporter's bloc moves through, as everyone sees them.
+const STATUSES = ["Awaiting approval", "Approved", "Scheduled", "On the wall"]
+
 // A row of boxes: filled once done, shaded for where it is now.
 function Progress(props: { items: string[]; current: number }) {
   return (
@@ -43,7 +46,7 @@ function Progress(props: { items: string[]; current: number }) {
   )
 }
 
-// Step 4 of booking: everything in one place, where the money goes, then pay.
+// Step 4 of booking: everything in one place, where the money goes, then pay (pre-authorised until the venue approves).
 function ReviewStep(props: {
   venue: Venue
   bloc: { name: string; term: Term }
@@ -54,6 +57,7 @@ function ReviewStep(props: {
 }) {
   const term = () => props.bloc.term
   const price = () => priceOf(props.venue, term())
+  const start = () => termStart(props.venue)
   const split = () => {
     const p = term().price
     const cause = p * CAUSE_SHARE
@@ -62,7 +66,7 @@ function ReviewStep(props: {
       { short: "Fab", label: "Fabricator", amount: FAB_FEE },
       { short: "Cause", label: "Your cause", amount: cause },
       { short: "Venue", label: "Your venue", amount: venue },
-      { short: "Platform", label: "Platform", amount: p - FAB_FEE - cause - venue },
+      { short: "Blocparty", label: "Blocparty", amount: p - FAB_FEE - cause - venue },
     ]
   }
 
@@ -80,7 +84,7 @@ function ReviewStep(props: {
             {props.business.trading} · {props.business.category}
           </span>
           <span class="hint">
-            {term().label} · {shortDate(installDate)} – {shortDate(termEnd(term().months))}
+            {term().label} · {shortDate(start())} – {shortDate(termEnd(props.venue, term(), start()))}
           </span>
         </span>
         <Button class="text-button" onClick={props.onEdit}>
@@ -127,14 +131,10 @@ function ReviewStep(props: {
         <h2 id="next-title" class="step-title">
           What happens next
         </h2>
-        <Progress
-          items={["Pending payment", "Venue reviews your mark", "Scheduled for install", "On the wall"]}
-          current={0}
-        />
+        <Progress items={STATUSES} current={-1} />
         <ol class="hint notes">
-          <li>The venue reviews your mark within 5 business days.</li>
-          <li>If it's not approved, you get a full refund.</li>
-          <li>Once approved, it goes up at the next monthly install.</li>
+          <li>The venue reviews your logo within 5 business days.</li>
+          <li>Once approved, it goes up on the install day, expected {longDate(start())}.</li>
         </ol>
       </section>
 
@@ -142,11 +142,11 @@ function ReviewStep(props: {
         <Button class="continue strong" onClick={props.onPay}>
           Pay {money(price().total)}
         </Button>
-        <p class="hint center">Secure checkout with Stripe</p>
+        <p class="hint center">You're charged only when the venue approves your logo.</p>
         <SaveButton onClick={props.onSave} />
       </div>
     </>
   )
 }
 
-export { Progress, ReviewStep }
+export { Progress, ReviewStep, STATUSES }

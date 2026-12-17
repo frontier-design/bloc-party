@@ -34,7 +34,7 @@ export const columns: { detail?: HTMLElement } = {}
 
 // `change` runs inside the transition, so what's shown updates in step.
 // One move at a time: a page change that starts mid-swap fights it for the same elements.
-// A change asked for mid-move (a job marked done) still happens, just without the transition.
+// A change asked for mid-move (a problem sent) still happens, just without the transition.
 let moving = false
 export async function go(hash: string, change?: () => void) {
   if (moving) return change?.()

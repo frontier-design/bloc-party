@@ -267,7 +267,7 @@ function MarkFields(props: { mark: ReturnType<typeof createMark>; previewLabel: 
         </div>
       </div>
       <Field class="field">
-        <FieldLabel>Website or address under your mark (optional)</FieldLabel>
+        <FieldLabel>Website or address under your logo (optional)</FieldLabel>
         <Input
           class="text-input"
           placeholder="yourshop.ca · 123 Queen St"

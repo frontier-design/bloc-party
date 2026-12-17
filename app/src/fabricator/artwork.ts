@@ -1,13 +1,13 @@
-import { short, wallOf, type Delivery, type Job } from "./data"
+import { confirmBatch, short, wallOf, type Batch, type Job } from "./data"
 
-// A plain stand-in for a mark's artwork file, so a download gives you something real.
+// A plain stand-in for a logo file, so a download gives you something real.
 export const artworkSvg = (job: Job) => {
   const wall = wallOf(job.wallId)
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${wall.brickWidth * 10} ${wall.brickHeight * 10}"><rect width="100%" height="100%" fill="none" stroke="black"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" font-size="24">${job.business}</text></svg>`
 }
 export const artworkName = (job: Job) => `${job.code}-${job.business}.svg`
 
-// Several marks' artwork as one zip (stored, no compression), so it's a single download.
+// Several logo files as one zip (stored, no compression), so it's a single download.
 const CRC = Array.from({ length: 256 }, (_, n) => {
   let c = n
   for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
@@ -69,7 +69,11 @@ export function save(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-// Every mark still to install on an install day, as one zip of artwork to print.
-export const downloadToPrint = (d: Delivery) => {
-  save(zip(d.todo.map((j) => ({ name: `${wallOf(j.wallId).name}/${artworkName(j)}`, text: artworkSvg(j) }))), `To print · ${d.venue} · ${short(d.due)}.zip`)
+// A batch's logo files as one zip, with what comes down listed beside them. Downloading it confirms the batch.
+export const downloadBatch = (b: Batch) => {
+  const files = b.installs.map((j) => ({ name: `${wallOf(j.wallId).name}/${artworkName(j)}`, text: artworkSvg(j) }))
+  if (b.removals.length)
+    files.push({ name: "Remove.txt", text: b.removals.map((r) => `${wallOf(r.wallId).name} · ${r.code} · ${r.business}`).join("\n") + "\n" })
+  save(zip(files), `Logos · ${b.venue} · ${short(b.due)}.zip`)
+  confirmBatch(b.key)
 }

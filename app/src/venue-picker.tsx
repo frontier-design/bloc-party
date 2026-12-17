@@ -81,7 +81,7 @@ function VenueOption(props: { venue: Venue }) {
         {/* Hidden from the option's name so it's chosen by venue name; still read as its description. */}
         <span id={details} class="hint" aria-hidden="true">
           {props.venue.city} · {plural(props.venue.walls.length, "wall")} ·{" "}
-          {plural(spotsOpen(props.venue), "spot")} open
+          {plural(spotsOpen(props.venue), "bloc")} open
         </span>
       </span>
     </ComboboxItem>
@@ -443,7 +443,7 @@ function VenuePicker(props: VenuePickerProps) {
                           </span>
                           <span class="wall-card-name">{option.location}</span>
                           <span class="hint" aria-hidden="true">
-                            {option.spotsOpen === 0 ? "Sold out" : `${plural(option.spotsOpen, "spot")} open`}
+                            {option.spotsOpen === 0 ? "Sold out" : `${plural(option.spotsOpen, "bloc")} open`}
                           </span>
                           <Radio
                             value={option.id}
@@ -507,7 +507,7 @@ function VenuePicker(props: VenuePickerProps) {
                         </span>
                         <span class="wall-card-name">{w.location}</span>
                         <span id={details} class="hint" aria-hidden="true">
-                          {w.spotsOpen === 0 ? "Sold out" : `${plural(w.spotsOpen, "spot")} open`}
+                          {w.spotsOpen === 0 ? "Sold out" : `${plural(w.spotsOpen, "bloc")} open`}
                         </span>
                         <Radio
                           value={w.id}
@@ -553,7 +553,7 @@ function VenuePicker(props: VenuePickerProps) {
                         {name()} · {plural(wallsIn(name()).length, "wall")} ·{" "}
                         {plural(
                           wallsIn(name()).reduce((sum, w) => sum + w.spotsOpen, 0),
-                          "spot",
+                          "bloc",
                         )}{" "}
                         open
                       </p>

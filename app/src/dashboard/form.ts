@@ -1,50 +1,24 @@
 import { createSignal } from "solid-js"
-import type { Wall } from "./data"
+import { newTermId, type Term, type Wall } from "./data"
 
-// The editable side of a wall, as the strings the inputs hold. Shared by Add wall and Wall settings.
+// What the venue can change on a wall, as the strings the inputs hold. Blocparty sets the layout.
+export type TermValues = { id: number; name: string; months: string; price: string }
 export type WallValues = {
   name: string
   location: string
-  photo: string | null
   colour: string
+  logoColour: string
   affiliation: string
-  brickWidth: string
-  brickHeight: string
-  rows: string
-  perRow: string
-  p1: string
-  p3: string
-  p6: string
-}
-
-const BLANK: WallValues = {
-  name: "",
-  location: "",
-  photo: null,
-  colour: "Navy",
-  affiliation: "None",
-  brickWidth: "60",
-  brickHeight: "27",
-  rows: "6",
-  perRow: "6",
-  p1: "150",
-  p3: "420",
-  p6: "780",
+  terms: TermValues[]
 }
 
 const valuesOf = (w: Wall): WallValues => ({
   name: w.name,
   location: w.location,
-  photo: w.photo,
   colour: w.colour,
+  logoColour: w.logoColour,
   affiliation: w.affiliation,
-  brickWidth: String(w.brickWidth),
-  brickHeight: String(w.brickHeight),
-  rows: String(w.rows),
-  perRow: String(w.perRow),
-  p1: String(w.prices["1"]),
-  p3: String(w.prices["3"]),
-  p6: String(w.prices["6"]),
+  terms: w.terms.map((t) => ({ id: t.id, name: t.name, months: String(t.months), price: String(t.price) })),
 })
 
 const num = (s: string, min: number, max: number) => Math.min(max, Math.max(min, Number(s) || min))
@@ -52,33 +26,27 @@ const num = (s: string, min: number, max: number) => Math.min(max, Math.max(min,
 export const patchOf = (v: WallValues) => ({
   name: v.name.trim() || "Untitled wall",
   location: v.location.trim(),
-  photo: v.photo,
   colour: v.colour,
+  logoColour: v.logoColour,
   affiliation: v.affiliation,
-  brickWidth: num(v.brickWidth, 10, 300),
-  brickHeight: num(v.brickHeight, 10, 300),
-  rows: num(v.rows, 1, 26),
-  perRow: num(v.perRow, 1, 26),
-  prices: { "1": num(v.p1, 0, 99999), "3": num(v.p3, 0, 99999), "6": num(v.p6, 0, 99999) },
+  terms: v.terms.map(
+    (t): Term => ({ id: t.id, name: t.name.trim() || "Untitled term", months: num(t.months, 1, 120), price: num(t.price, 0, 99999) }),
+  ),
 })
 
-export function createWallForm(from?: Wall) {
-  const [values, setValues] = createSignal<WallValues>(from ? valuesOf(from) : BLANK)
+export function createWallForm(from: Wall) {
+  const [values, setValues] = createSignal<WallValues>(valuesOf(from))
   const set =
     <K extends keyof WallValues>(key: K) =>
     (value: WallValues[K]) =>
       setValues((prev) => ({ ...prev, [key]: value }))
-  // A wall built from the current values, for the live brick preview.
-  const preview = (): Wall => ({
-    ...(from ?? {
-      id: "preview",
-      state: "draft",
-      checks: { measurements: false, layout: false },
-      edited: "",
-      blocs: {},
-    }),
-    ...patchOf(values()),
-  }) as Wall
+  const setTerm = (id: number, key: "name" | "months" | "price") => (value: string) =>
+    setValues((prev) => ({ ...prev, terms: prev.terms.map((t) => (t.id === id ? { ...t, [key]: value } : t)) }))
+  const addTerm = () =>
+    setValues((prev) => ({ ...prev, terms: [...prev.terms, { id: newTermId(), name: "", months: "12", price: "" }] }))
+  // A wall always keeps at least one term.
+  const removeTerm = (id: number) =>
+    setValues((prev) => (prev.terms.length > 1 ? { ...prev, terms: prev.terms.filter((t) => t.id !== id) } : prev))
   const reset = (wall: Wall) => setValues(valuesOf(wall))
-  return { values, set, preview, reset }
+  return { values, set, setTerm, addTerm, removeTerm, reset }
 }

@@ -1,9 +1,22 @@
+// A term as a venue sets it on a wall. `months` is only for working out the end date:
+// the term ends on the install day that many months after it starts.
+type Term = { id: string; label: string; note: string; months: number; price: number; best?: boolean }
+
+// Every wall starts with these until its venue changes them (exact season dates are still open).
+const DEFAULT_TERMS: Term[] = [
+  { id: "season", label: "Full season", note: "6–8 months on the wall.", months: 7, price: 1000 },
+  { id: "annual", label: "Annual", note: "A full season, every event.", months: 12, price: 1800, best: true },
+  { id: "three-years", label: "Three years", note: "Paid up front, one install for three years.", months: 36, price: 3200 },
+]
+
 type Wall = {
   id: string
   name: string
   location: string
   area: string
   spotsOpen: number
+  /** The venue's own terms for this wall, 1 to 4 of them; the defaults otherwise. */
+  terms?: Term[]
 }
 
 type Venue = {
@@ -11,8 +24,15 @@ type Venue = {
   name: string
   city: string
   distanceKm: number
+  /** Day of the month the venue's fabricator installs new logos and removes ended ones. */
+  installDay: number
+  /** The fabricator's cutoff: days before an install day a logo must be approved to go up on it. */
+  cutoffDays: number
   walls: Wall[]
 }
+
+const [, ANNUAL, THREE_YEARS] = DEFAULT_TERMS
+const termsOf = (wall: Wall) => wall.terms ?? DEFAULT_TERMS
 
 const venues: Venue[] = [
   {
@@ -20,6 +40,8 @@ const venues: Venue[] = [
     name: "Rogers Centre",
     city: "Toronto",
     distanceKm: 1.2,
+    installDay: 1,
+    cutoffDays: 10,
     walls: [
       { id: "1", name: "Wall 1", location: "North concourse", area: "North concourse", spotsOpen: 14 },
       { id: "2", name: "Wall 2", location: "East entrance", area: "North concourse", spotsOpen: 6 },
@@ -32,9 +54,32 @@ const venues: Venue[] = [
     name: "Scotiabank Arena",
     city: "Toronto",
     distanceKm: 1.6,
+    installDay: 15,
+    cutoffDays: 7,
     walls: [
-      { id: "1", name: "Wall 1", location: "Galleria", area: "Galleria", spotsOpen: 11 },
-      { id: "2", name: "Wall 2", location: "Upper bowl", area: "Upper bowl", spotsOpen: 4 },
+      {
+        id: "1",
+        name: "Wall 1",
+        location: "Galleria",
+        area: "Galleria",
+        spotsOpen: 11,
+        // This venue offers only two terms, at its own prices.
+        terms: [
+          { ...ANNUAL, price: 2200 },
+          { ...THREE_YEARS, price: 4000 },
+        ],
+      },
+      {
+        id: "2",
+        name: "Wall 2",
+        location: "Upper bowl",
+        area: "Upper bowl",
+        spotsOpen: 4,
+        terms: [
+          { ...ANNUAL, price: 1500 },
+          { ...THREE_YEARS, price: 2700 },
+        ],
+      },
     ],
   },
   {
@@ -42,6 +87,8 @@ const venues: Venue[] = [
     name: "BMO Field",
     city: "Toronto",
     distanceKm: 4.1,
+    installDay: 5,
+    cutoffDays: 10,
     walls: [
       { id: "1", name: "Wall 1", location: "West stand", area: "West stand", spotsOpen: 8 },
       { id: "2", name: "Wall 2", location: "Supporters end", area: "South end", spotsOpen: 12 },
@@ -53,6 +100,8 @@ const venues: Venue[] = [
     name: "Budweiser Stage",
     city: "Toronto",
     distanceKm: 4.8,
+    installDay: 20,
+    cutoffDays: 10,
     walls: [{ id: "1", name: "Wall 1", location: "Lawn entrance", area: "Lawn", spotsOpen: 7 }],
   },
   {
@@ -60,6 +109,8 @@ const venues: Venue[] = [
     name: "Bell Centre",
     city: "Montréal",
     distanceKm: 505,
+    installDay: 10,
+    cutoffDays: 14,
     walls: [
       { id: "1", name: "Wall 1", location: "Main concourse", area: "Main concourse", spotsOpen: 10 },
       { id: "2", name: "Wall 2", location: "Club level", area: "Club level", spotsOpen: 2 },
@@ -70,11 +121,13 @@ const venues: Venue[] = [
     name: "Rogers Arena",
     city: "Vancouver",
     distanceKm: 3360,
+    installDay: 1,
+    cutoffDays: 10,
     walls: [{ id: "1", name: "Wall 1", location: "Gate A", area: "Gate A", spotsOpen: 5 }],
   },
 ]
 
-// A taken spot knows who holds it and since when.
+// A taken bloc knows whose it is and since when.
 type Holder = { name: string; since: Date }
 type Spot = { id: string; row: number; col: number; taken: boolean; holder?: Holder }
 
@@ -91,21 +144,21 @@ const HOLDERS = [
 
 const WALL_ROWS = 4
 const WALL_COLS = 6
-// A large ad already on every wall covers these cells (rows 1-3, columns 3-4).
-const BIG_AD = { row: 1, col: 3, rows: 3, cols: 2 }
+// The venue's own centrepiece on every wall covers these cells (rows 1-3, columns 3-4).
+const CENTREPIECE = { row: 1, col: 3, rows: 3, cols: 2 }
 
-const underBigAd = (row: number, col: number) =>
-  row >= BIG_AD.row &&
-  row < BIG_AD.row + BIG_AD.rows &&
-  col >= BIG_AD.col &&
-  col < BIG_AD.col + BIG_AD.cols
+const underCentrepiece = (row: number, col: number) =>
+  row >= CENTREPIECE.row &&
+  row < CENTREPIECE.row + CENTREPIECE.rows &&
+  col >= CENTREPIECE.col &&
+  col < CENTREPIECE.col + CENTREPIECE.cols
 
-// Mock layout: the same seed always takes the same spots, leaving `spotsOpen` free.
+// Mock layout: the same seed always takes the same blocs, leaving `spotsOpen` open.
 function spotsOf(wall: Wall, seed: string): Spot[] {
   const spots: Spot[] = []
   for (let row = 1; row <= WALL_ROWS; row++) {
     for (let col = 1; col <= WALL_COLS; col++) {
-      if (!underBigAd(row, col)) spots.push({ id: `${row}-${col}`, row, col, taken: false })
+      if (!underCentrepiece(row, col)) spots.push({ id: `${row}-${col}`, row, col, taken: false })
     }
   }
   let hash = [...seed].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
@@ -118,7 +171,7 @@ function spotsOf(wall: Wall, seed: string): Spot[] {
   const now = new Date()
   for (const { spot, key } of order.slice(0, taken)) {
     spot.taken = true
-    // Held for 1 to 18 months, starting on the 1st like every install.
+    // On the wall for 1 to 18 months so far.
     const months = 1 + (key % 18)
     spot.holder = {
       name: HOLDERS[(key >>> 8) % HOLDERS.length],
@@ -139,5 +192,5 @@ const spotsOpen = (venue: Venue) => venue.walls.reduce((sum, wall) => sum + wall
 
 const findVenue = (id: string | null | undefined) => venues.find((venue) => venue.id === id)
 
-export { BIG_AD, fileOf, findVenue, rankOf, spotName, spotsOf, spotsOpen, venues, WALL_COLS, WALL_ROWS }
-export type { Holder, Spot, Venue, Wall }
+export { CENTREPIECE, DEFAULT_TERMS, fileOf, findVenue, rankOf, spotName, spotsOf, spotsOpen, termsOf, venues, WALL_COLS, WALL_ROWS }
+export type { Holder, Spot, Term, Venue, Wall }

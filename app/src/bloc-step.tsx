@@ -7,39 +7,54 @@ import { closeFold, openFold } from "./folds"
 import { easeOut } from "./motion-prefs"
 import { SaveButton } from "./save-button"
 import {
-  BIG_AD,
+  CENTREPIECE,
+  DEFAULT_TERMS,
   fileOf,
   rankOf,
   spotName,
   spotsOf,
+  termsOf,
   WALL_COLS,
   WALL_ROWS,
   type Holder,
   type Spot,
+  type Term,
   type Venue,
   type Wall,
 } from "./venues"
 
-export type Term = { id: string; label: string; months: number; price: number; best?: boolean }
-
-export const TERMS: Term[] = [
-  { id: "1m", label: "1 month", months: 1, price: 150 },
-  { id: "3m", label: "3 months", months: 3, price: 420 },
-  { id: "6m", label: "6 months", months: 6, price: 780, best: true },
-]
+export type { Term }
+export const TERMS = DEFAULT_TERMS
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1)
 
-// Installs happen on the 1st of each month, so every term starts on the next one.
-const now = new Date()
-export const installDate = new Date(now.getFullYear(), now.getMonth() + 1, 1)
-export const termEnd = (months: number) =>
-  new Date(installDate.getFullYear(), installDate.getMonth() + months, 0)
-export const shortDate = (date: Date) => date.toLocaleDateString(undefined, { month: "short", day: "numeric" })
+// When a term runs, all in one place. Terms start and end on the venue's install day.
+// A term starts on the first install day whose cutoff falls after the venue has had time to approve.
+const APPROVAL_DAYS = 7
+const installOn = (venue: Venue, year: number, month: number) => new Date(year, month, venue.installDay)
+const addDays = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
+export const termStart = (venue: Venue, from = new Date()) => {
+  const approved = addDays(from, APPROVAL_DAYS)
+  for (let month = from.getMonth(); ; month++) {
+    const day = installOn(venue, from.getFullYear(), month)
+    if (addDays(day, -venue.cutoffDays) >= approved) return day
+  }
+}
+// A term ends on the install day its length in months after it starts (exact seasons are still open).
+export const termEnd = (venue: Venue, term: Term, start = termStart(venue)) =>
+  installOn(venue, start.getFullYear(), start.getMonth() + term.months)
+// Secure renewal closes one install day before the term ends.
+export const renewBy = (venue: Venue, term: Term, start = termStart(venue)) => {
+  const end = termEnd(venue, term, start)
+  return installOn(venue, end.getFullYear(), end.getMonth() - 1)
+}
+export const shortDate = (date: Date) =>
+  date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
 export const longDate = (date: Date) =>
   date.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })
+const dollars = (n: number) => `$${n.toLocaleString("en-CA")}`
 
-// The wall as a grid of spots around the big ad; the chosen spot says "You".
+// The wall as a grid of blocs around the venue's centrepiece; the chosen bloc says "You".
 export function SpotGrid(props: {
   wall: Wall
   spots: Spot[]
@@ -60,8 +75,8 @@ export function SpotGrid(props: {
           class="placeholder-img x-box"
           aria-hidden="true"
           style={{
-            "grid-row": `${BIG_AD.row} / span ${BIG_AD.rows}`,
-            "grid-column": `${BIG_AD.col + 1} / span ${BIG_AD.cols}`,
+            "grid-row": `${CENTREPIECE.row} / span ${CENTREPIECE.rows}`,
+            "grid-column": `${CENTREPIECE.col + 1} / span ${CENTREPIECE.cols}`,
           }}
         />
         <For each={range(WALL_ROWS)}>
@@ -102,14 +117,8 @@ export function SpotGrid(props: {
   )
 }
 
-const monthsSince = (date: Date) => {
-  const now = new Date()
-  return (now.getFullYear() - date.getFullYear()) * 12 + now.getMonth() - date.getMonth()
-}
-
-// A taken spot isn't selectable; tapping it shows who holds it and for how long.
+// A taken bloc isn't selectable; tapping it shows whose it is and since when.
 function TakenSpot(props: { spot: Spot; holder: Holder }) {
-  const months = () => monthsSince(props.holder.since)
   return (
     <Popover>
       <PopoverTrigger
@@ -120,7 +129,7 @@ function TakenSpot(props: { spot: Spot; holder: Holder }) {
       >
         Taken
       </PopoverTrigger>
-      {/* On the edge columns the card lines up with the spot's outer edge so it stays inside the phone. */}
+      {/* On the edge columns the card lines up with the bloc's outer edge so it stays inside the phone. */}
       <PopoverContent
         class="taken-card"
         side="top"
@@ -131,16 +140,21 @@ function TakenSpot(props: { spot: Spot; holder: Holder }) {
         <PopoverArrow class="taken-arrow" />
         <PopoverTitle class="taken-name">{props.holder.name}</PopoverTitle>
         <PopoverDescription class="hint">
-          Since {props.holder.since.toLocaleDateString(undefined, { month: "long", year: "numeric" })} ·{" "}
-          {months()} {months() === 1 ? "month" : "months"}
+          Since {props.holder.since.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
         </PopoverDescription>
       </PopoverContent>
     </Popover>
   )
 }
 
-// The three terms as cards, then when the term starts.
-export function TermCards(props: { labelledBy: string; value: string | null; onChange: (id: string) => void }) {
+// The wall's terms as cards (one to four), then when the term is expected to start.
+export function TermCards(props: {
+  venue: Venue
+  terms: Term[]
+  labelledBy: string
+  value: string | null
+  onChange: (id: string) => void
+}) {
   return (
     <>
       <RadioGroup
@@ -149,18 +163,16 @@ export function TermCards(props: { labelledBy: string; value: string | null; onC
         value={props.value}
         onValueChange={(next) => next && props.onChange(next)}
       >
-        <For each={TERMS}>
+        <For each={props.terms}>
           {(term) => (
             <label class="term-card">
               <Show when={term.best}>
-                <span class="term-badge">Best value</span>
+                <span class="term-badge">Recommended</span>
               </Show>
               <span class="term-text">
                 <strong>{term.label}</strong>
-                <strong class="term-price">${term.price}</strong>
-                <span class="hint">
-                  {shortDate(installDate)} – {shortDate(termEnd(term.months))}
-                </span>
+                <strong class="term-price">{dollars(term.price)}</strong>
+                <span class="hint">{term.note}</span>
               </span>
               <span class="term-pick" aria-hidden="true">
                 <span class="tick-box">
@@ -175,7 +187,7 @@ export function TermCards(props: { labelledBy: string; value: string | null; onC
           )}
         </For>
       </RadioGroup>
-      <p class="term-note">Installs happen monthly. Your term starts {longDate(installDate)}.</p>
+      <p class="term-note">Expected start {longDate(termStart(props.venue))}</p>
     </>
   )
 }
@@ -188,12 +200,12 @@ export function TickIcon() {
   )
 }
 
-// Step 2 of booking: pick a spot on the wall, confirm it, then pick a term.
+// Step 2 of booking: pick a bloc on the wall, confirm it, then pick one of the wall's terms.
 function BlocStep(props: {
   venue: Venue
   wall: Wall
   collapsed?: boolean
-  /** Coming back to this step: the spot stays confirmed and the term picked. */
+  /** Coming back to this step: the bloc stays confirmed and the term picked. */
   initial?: { spotId: string; termId: string }
   onConfirm?: () => void
   onContinue: (bloc: { name: string; spotId: string; term: Term }) => void
@@ -201,6 +213,7 @@ function BlocStep(props: {
 }) {
   const init = props.initial
   const spots = createMemo(() => spotsOf(props.wall, `${props.venue.id}/${props.wall.id}`))
+  const terms = () => termsOf(props.wall)
   const [spotId, setSpotId] = createSignal<string | null>(init?.spotId ?? null)
   const [confirmed, setConfirmed] = createSignal(Boolean(init))
   const [termId, setTermId] = createSignal<string | null>(init?.termId ?? null)
@@ -231,7 +244,7 @@ function BlocStep(props: {
 
   const appear = (el: HTMLElement) => animate(el, { opacity: [0, 1], y: [6, 0] }, easeOut(200))
 
-  // The spot section folds into its header, then the term section opens and its cards stagger in.
+  // The bloc section folds into its header, then the term section opens and its cards stagger in.
   const confirm = async () => {
     props.onConfirm?.()
     await closeFold(spotFold)
@@ -257,7 +270,7 @@ function BlocStep(props: {
           <span class="step-num">2</span>
           <span class="venue-bar-text">
             <h2 id="spot-title" class="step-title">
-              Select a spot
+              Select a bloc
             </h2>
             <Show when={confirmed() && spot()}>
               {(s) => (
@@ -268,7 +281,7 @@ function BlocStep(props: {
             </Show>
           </span>
           <Show when={confirmed()}>
-            <Button class="icon-button" aria-label="Change spot" onClick={changeSpot}>
+            <Button class="icon-button" aria-label="Change bloc" onClick={changeSpot}>
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
               </svg>
@@ -313,7 +326,7 @@ function BlocStep(props: {
               Select a term
             </h2>
             <Show when={!confirmed()}>
-              <span class="hint">Pick a spot first</span>
+              <span class="hint">Pick a bloc first</span>
             </Show>
           </span>
         </div>
@@ -326,7 +339,7 @@ function BlocStep(props: {
           inert={!confirmed() || props.collapsed}
         >
           <div class="step-body">
-            <TermCards labelledBy="term-title" value={termId()} onChange={setTermId} />
+            <TermCards venue={props.venue} terms={terms()} labelledBy="term-title" value={termId()} onChange={setTermId} />
           </div>
         </div>
       </section>
@@ -336,13 +349,13 @@ function BlocStep(props: {
           disabled={!ready()}
           focusableWhenDisabled
           onClick={() =>
-            props.onContinue({ name: spotName(spot()!), spotId: spotId()!, term: TERMS.find((t) => t.id === termId())! })
+            props.onContinue({ name: spotName(spot()!), spotId: spotId()!, term: terms().find((t) => t.id === termId())! })
           }
         >
           Continue
         </Button>
       <SaveButton class="bloc-section" onClick={props.onSave} />
-      <p class="hint center bloc-section">Your spot is held for 10 minutes once selected</p>
+      <p class="hint center bloc-section">Your bloc is held for 10 minutes once selected</p>
     </>
   )
 }

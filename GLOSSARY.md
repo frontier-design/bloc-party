@@ -31,8 +31,17 @@ Every logo approved by the cutoff for one venue's install day, released to the f
 _Avoid_: Delivery, job list
 
 **Term**:
-How long a supporter has their bloc, sold in seasons. It starts on the install day their logo goes up and ends on a later install day, when the logo comes down.
-_Avoid_: Length, duration, period
+How long a supporter has their bloc. Each venue sets its own terms per wall: name, length and price, and which are offered; new walls start with Full season, Annual and Three years. A term starts on the install day the logo goes up and ends on a later install day, when the logo comes down.
+_Avoid_: Length, duration, period, months
+
+**Full season**:
+The default shortest term: one season, about 6 to 8 months on the wall.
+
+**Annual**:
+The default standard term: a full year, every event.
+
+**Three years**:
+The default longest term, paid up front, with one install for all three years.
 
 **Secure renewal**:
 The window, ending one install day before a supporter's term ends, when only they can renew their bloc. After it closes, anyone can book that bloc for the next term; if nobody has by the cutoff, the supporter can still renew.

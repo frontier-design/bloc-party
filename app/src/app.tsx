@@ -2,7 +2,7 @@ import { Portal } from "@solidjs/web"
 import { animate, stagger } from "motion"
 import { createEffect, createMemo, createSignal, flush, For, onCleanup, Show, untrack } from "solid-js"
 import { AccountSheet } from "./account-sheet"
-import { BlocStep, TERMS, type Term } from "./bloc-step"
+import { BlocStep, type Term } from "./bloc-step"
 import { BusinessStep, sampleBusiness, type Business } from "./business-step"
 import { DetailsStep, SpotStep } from "./logo-first"
 import { Account } from "./account"
@@ -14,11 +14,11 @@ import { ProcessView, type ProcessContext } from "./process-view"
 import { setSignedIn, signedIn } from "./session"
 import { ReviewStep } from "./review-step"
 import { VenuePicker } from "./venue-picker"
-import { findVenue, spotName, spotsOf } from "./venues"
+import { findVenue, spotName, spotsOf, termsOf } from "./venues"
 
 type Stage = "venue" | "bloc" | "business" | "review" | "booked" | "account"
 type Picked = { venueId: string; wallId: string }
-// Primary: spot first, then details, logo and term. Alt: spot and term first, then business and logo.
+// Primary: bloc first, then details, logo and term. Alt: bloc and term first, then business and logo.
 type Flow = "primary" | "alt"
 type Spot = { name: string; spotId: string }
 type Draft = {
@@ -57,7 +57,10 @@ const clock = (ms: number) => {
 type Held = { name: string; spotId: string; term: Term }
 type Linked = { flow: Flow; stage: Stage; picked: Picked | null; spot: Spot | null; bloc: Held | null }
 
-// The booking lives in the URL (?venue=…&wall=…&spot=c3&term=6m&step=review&flow=alt), so any step
+// Links made before terms were named still open on the nearest term.
+const OLD_TERMS: Record<string, string> = { "1m": "season", "3m": "season", "6m": "annual" }
+
+// The booking lives in the URL (?venue=…&wall=…&spot=c3&term=annual&step=review&flow=alt), so any step
 // can be linked to, reloaded or gone back to. A step missing what it needs falls back to an earlier one.
 function readUrl(): Linked {
   const params = new URLSearchParams(location.search)
@@ -67,7 +70,9 @@ function readUrl(): Linked {
   const picked = venue && wall ? { venueId: venue.id, wallId: wall.id } : null
   const open = venue && wall ? spotsOf(wall, `${venue.id}/${wall.id}`).find((s) => !s.taken && spotName(s) === params.get("spot")) : undefined
   const spot = open ? { name: spotName(open), spotId: open.id } : null
-  const term = TERMS.find((t) => t.id === params.get("term"))
+  const terms = wall ? termsOf(wall) : []
+  const termId = params.get("term") ?? ""
+  const term = terms.find((t) => t.id === termId) ?? terms.find((t) => t.id === OLD_TERMS[termId])
   const bloc = spot && term ? { ...spot, term } : null
   const asked = params.get("step") as Stage | null
   const reachable: Stage[] = ["venue"]
@@ -118,7 +123,7 @@ function App() {
   const [picked, setPicked] = createSignal<Picked | null>(qr)
   const [editingVenue, setEditingVenue] = createSignal(false)
   const [bloc, setBloc] = createSignal<Held | null>(linked.bloc)
-  // The confirmed spot is held for a while; the clock ticks every second.
+  // The confirmed bloc is held for a while; the clock ticks every second.
   const [holdUntil, setHoldUntil] = createSignal<number | null>(holds(linked) ? Date.now() + HOLD_MS : null)
   const [now, setNow] = createSignal(Date.now())
   const tick = setInterval(() => setNow(Date.now()), 1000)
@@ -130,7 +135,7 @@ function App() {
   const [business, setBusiness] = createSignal<Business | null>(
     storedBusiness() ?? (needsBusiness(linked.stage) ? sampleBusiness : null),
   )
-  // Primary flow only: the spot from its first step, before the term is picked.
+  // Primary flow only: the bloc from its first step, before the term is picked.
   const [spot, setSpot] = createSignal<Spot | null>(linked.spot)
   const [paidOn, setPaidOn] = createSignal(new Date())
   // Why the account sheet is up: to pay, to save and come back later, or to leave the booking.
@@ -185,7 +190,7 @@ function App() {
   })
   const all = (selector: string) => [...main.querySelectorAll<HTMLElement>(selector)]
   const showsSteps = () => stepOf(stage()) !== undefined
-  // Which open questions sit beside the phone: picking a spot and holding one are told apart by the hold.
+  // Which open questions sit beside the phone: picking a bloc and holding one are told apart by the hold.
   const questionScreen = (): QuestionScreen | null => {
     const s = stage()
     if (s === "venue") return "landing"
@@ -202,7 +207,7 @@ function App() {
     return {
       venue: b?.venue.name ?? "Rogers Centre",
       wall: b?.wall.location ?? "North concourse",
-      spotsOpen: open === 0 ? "Sold out" : `${open} ${open === 1 ? "spot" : "spots"} open`,
+      spotsOpen: open === 0 ? "Sold out" : `${open} ${open === 1 ? "bloc" : "blocs"} open`,
       spot: spot()?.name ?? bloc()?.name ?? null,
       steps: STEPS[flow()],
       current: stepOf(stage()),
@@ -269,7 +274,7 @@ function App() {
     await animate(entering, { opacity: [0, 1], y: [12, 0] }, { ...easeOut(250), delay: stagger(0.08) })
   }
 
-  // Confirming a spot starts the hold: the page makes room, then the timer fades in.
+  // Confirming a bloc starts the hold: the page makes room, then the timer fades in.
   const startHold = async () => {
     const shown = holdUntil() !== null
     setNow(Date.now())
@@ -436,7 +441,7 @@ function App() {
       <Show when={showsSteps()}>
         {/* The wordmark takes you home; the booking is kept so home can pick it back up. */}
         <div class="top-bar step-bar">
-          <button class="logo-button" aria-label="Blocparty home, saves your booking" onClick={saveForLater}>
+          <button class="logo-button" aria-label="Blocparty home, saves your progress" onClick={saveForLater}>
             BLOCPARTY
           </button>
           <Show when={!signedIn()}>
@@ -514,9 +519,11 @@ function App() {
           />
         )}
       </Show>
-      <Show when={stage() === "business" && flow() === "primary" && spot()}>
+      <Show when={stage() === "business" && flow() === "primary" && spot() && booking() ? spot() : false}>
         {(s) => (
           <DetailsStep
+            venue={booking()!.venue}
+            wall={booking()!.wall}
             blocName={s().name}
             initial={untrack(() => {
               const b = business()

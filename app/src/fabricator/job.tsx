@@ -1,7 +1,7 @@
 import { Button } from "@ui-sdk/solid/button"
-import { createSignal, Show } from "solid-js"
-import { blocAt, findJob, overdue, short, todayIso, todoOn, updateJob, wallOf, type Bloc, type FabWall, type Job } from "./data"
-import { go, toaster } from "./routes"
+import { Show } from "solid-js"
+import { blocAt, findJob, jobStatus, short, STATUS_LABEL, wallOf, type Bloc, type FabWall, type Job } from "./data"
+import { go } from "./routes"
 import { artworkName, artworkSvg } from "./artwork"
 import { $, RATE } from "./pay"
 
@@ -15,15 +15,18 @@ export const openOnWall =
   (code, report, change) =>
     go(code ? `#/wall/${wallId}/${code}${report ? "/report" : ""}` : `#/wall/${wallId}`, change)
 
-// A clicked brick, beside the wall: the mark to install, or the one on the wall.
+// A clicked brick, beside the wall: the logo going up, or the one on the wall.
 // Given its own way to move (`open`), it has its own way back too, so no ×.
 export function BlocDetail(props: { wall: FabWall; code: string; open?: Open }) {
   const bloc = () => blocAt(props.wall, props.code)
   const open = () => props.open ?? openOnWall(props.wall.id)
   return (
-    // Keyed on the job, so a new one starts fresh (no photo carried over) but an edit to it doesn't.
-    <Show when={bloc().job && !bloc().job!.installed ? bloc().job!.id : undefined} keyed fallback={<Installed wall={props.wall} code={props.code} bloc={bloc()} closes={!props.open} />}>
-      {(id) => <JobView id={id} open={open()} closes={!props.open} />}
+    <Show
+      when={bloc().job && !bloc().job!.installed ? bloc().job!.id : undefined}
+      keyed
+      fallback={<OnWall wall={props.wall} code={props.code} bloc={bloc()} closes={!props.open} />}
+    >
+      {(id) => <JobView id={id} bloc={bloc()} open={open()} closes={!props.open} />}
     </Show>
   )
 }
@@ -42,56 +45,42 @@ function Head(props: { wall: FabWall; code: string; title: string; closes: boole
   )
 }
 
-function Installed(props: { wall: FabWall; code: string; bloc: Bloc; closes: boolean }) {
+function OnWall(props: { wall: FabWall; code: string; bloc: Bloc; closes: boolean }) {
   return (
     <section class="job">
       <Head wall={props.wall} code={props.code} title={props.bloc.business ?? "Open"} closes={props.closes} />
-      <Show when={props.bloc.on}>{(on) => <p class="due-line">Installed {short(on())}</p>}</Show>
-      <Show when={props.bloc.job?.photo} fallback={<div class="mark x-box"><span>On the wall</span></div>}>
-        {(src) => <img class="mark" src={src()} alt="Photo of the installed mark" />}
+      <Show when={props.bloc.status === "on-wall"}>
+        <p class="due-line">
+          On the wall
+          <Show when={props.bloc.on}>{(on) => <> since {short(on())}</>}</Show>
+          <Show when={props.bloc.comesDown}>{(r) => <> · remove {short(r().due)}</>}</Show>
+        </p>
+        <Show when={props.bloc.job?.photo} fallback={<div class="mark x-box"><span>On the wall</span></div>}>
+          {(src) => <img class="mark" src={src()} alt="Install photo" />}
+        </Show>
       </Show>
     </section>
   )
 }
 
-const artwork = (job: Job) => `data:image/svg+xml,${encodeURIComponent(artworkSvg(job))}`
+const logo = (job: Job) => `data:image/svg+xml,${encodeURIComponent(artworkSvg(job))}`
 
-function JobView(props: { id: string; open: Open; closes: boolean }) {
+function JobView(props: { id: string; bloc: Bloc; open: Open; closes: boolean }) {
   const job = () => findJob(props.id)!
   const wall = () => wallOf(job().wallId)
-  const [photo, setPhoto] = createSignal<string | null>(null)
-  let camera: HTMLInputElement | undefined
-  const take = (event: Event) => {
-    const file = (event.currentTarget as HTMLInputElement).files?.[0]
-    if (file) setPhoto(URL.createObjectURL(file))
-  }
-
-  // Installed opens the next mark on this wall, or closes; Undo puts it back.
-  // Installing it settles a problem reported before; Undo brings the problem back.
-  const install = () => {
-    const { id, business, code, wallId, problem } = job()
-    const next = todoOn(wallId).find((j) => j.id !== id)
-    props.open(next?.code ?? null, false, () => updateJob(id, { installed: todayIso(), photo: photo() ?? undefined, problem: undefined }))
-    toaster(`Installed ${business} · ${code}`, {
-      action: { label: "Undo", onAction: () => updateJob(id, { installed: undefined, photo: undefined, problem }) },
-    })
-  }
-
   return (
     <section class="job">
       <Head wall={wall()} code={job().code} title={job().business} closes={props.closes} />
       <p class="due-line">
-        Installs {short(job().due)}
-        <Show when={overdue(job())}>
-          <strong> · overdue</strong>
-        </Show>
+        {STATUS_LABEL[jobStatus(job())]} · installs {short(job().due)}
       </p>
+      <Show when={props.bloc.comesDown}>{(r) => <p class="hint">Remove {r().business} first</p>}</Show>
       <Show when={job().problem}>
         <span class="pill">Problem reported</span>
       </Show>
 
       <div class="mark x-box">
-        <span>Mark on {wall().colour.toLowerCase()}</span>
+        <span>Logo on {wall().colour.toLowerCase()}</span>
       </div>
 
       <dl class="specs">
@@ -111,38 +100,11 @@ function JobView(props: { id: string; open: Open; closes: boolean }) {
         </div>
       </dl>
 
-      <a class="button dark" href={artwork(job())} download={artworkName(job())}>
-        Download artwork
+      <a class="button dark" href={logo(job())} download={artworkName(job())}>
+        Download logo
       </a>
 
-      {/* The camera opens straight away on a phone; on a computer it's a file picker. */}
-      <input ref={camera} class="visually-hidden" type="file" accept="image/*" capture="environment" tabindex="-1" onChange={take} />
       <div class="job-bar">
-        <Show when={photo()}>
-          {(src) => (
-            <div class="photo-row">
-              <img class="thumb photo-thumb" src={src()} alt="Your photo" />
-              <span class="job-text">
-                <span class="job-name">Photo added</span>
-                <button type="button" class="link-button" onClick={() => camera?.click()}>
-                  Retake
-                </button>
-              </span>
-            </div>
-          )}
-        </Show>
-        <Show
-          when={photo()}
-          fallback={
-            <Button class="primary" onClick={() => camera?.click()}>
-              Take photo
-            </Button>
-          }
-        >
-          <Button class="primary" onClick={install}>
-            Mark installed
-          </Button>
-        </Show>
         <Button class="report-button" onClick={() => props.open(job().code, true)}>
           Report a problem
         </Button>

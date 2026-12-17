@@ -1,46 +1,44 @@
 import { Button } from "@ui-sdk/solid/button"
-import { longDate, shortDate, termEnd, type Term } from "./bloc-step"
-import { Progress } from "./review-step"
+import { longDate, renewBy, termEnd, termStart, type Term } from "./bloc-step"
+import { Progress, STATUSES } from "./review-step"
 import type { Venue } from "./venues"
 
-type BookedBloc = { venue: Venue; bloc: { name: string; term: Term }; paidOn: Date }
+type Status = "Awaiting approval" | "Changes requested" | "Approved" | "Scheduled" | "On the wall"
+// `paidOn` is when the payment was pre-authorised; it's charged once the venue approves.
+type BookedBloc = { venue: Venue; bloc: { name: string; term: Term }; paidOn: Date; status?: Status }
 
-// Where a paid bloc stands: preview, progress, the term ahead and receipts.
+// Where a booked bloc stands: preview, status, the term ahead and receipts.
 // `section` tags each piece so page transitions can stagger them.
 function BlocStatus(props: BookedBloc & { section: string; id: string }) {
+  const status = () => props.status ?? "Awaiting approval"
+  // Changes requested sits where Awaiting approval does: the new logo goes back to it.
+  const items = () => (status() === "Changes requested" ? [status(), ...STATUSES.slice(1)] : STATUSES)
+  const current = () => Math.max(0, STATUSES.indexOf(status()))
+  const start = () => termStart(props.venue, props.paidOn)
+  const charged = () => current() > 0
   return (
     <>
       <div class={`placeholder-img x-box preview-wall ${props.section}`}>
         <span class="preview-label">Your bloc on the wall (preview)</span>
       </div>
       <div class={`step-card pad ${props.section}`}>
-        <Progress
-          items={[
-            `Paid · ${shortDate(props.paidOn)}`,
-            "Venue reviewing your mark",
-            "Scheduled for install",
-            "On the wall",
-          ]}
-          current={1}
-        />
+        <Progress items={items()} current={current()} />
       </div>
       <section class={`step-card pad stack gap-12 ${props.section}`} aria-labelledby={`${props.id}-term`}>
         <div class="section-head">
           <h2 id={`${props.id}-term`} class="step-title">
             Your term
           </h2>
-          <span class="hint">Ends {longDate(termEnd(props.bloc.term.months))}</span>
+          <span class="hint">Ends {longDate(termEnd(props.venue, props.bloc.term, start()))}</span>
         </div>
-        <p class="hint">
-          Renewal opens 30 days before your term ends. We'll remind you at 30, 14 and 3 days.
-        </p>
-        <Button class="continue">Keep my Bloc — renew</Button>
+        <p class="hint">Only you can renew until {longDate(renewBy(props.venue, props.bloc.term, start()))}.</p>
+        <Button class="continue">Renew my bloc</Button>
       </section>
       <section class={`step-card pad section-head ${props.section}`} aria-labelledby={`${props.id}-receipts`}>
         <h2 id={`${props.id}-receipts`} class="step-title">
           Receipts
         </h2>
-        <span class="hint">1 receipt</span>
+        <span class="hint">{charged() ? "1 receipt" : "None yet"}</span>
       </section>
     </>
   )
@@ -64,4 +62,4 @@ function Confirmation(props: BookedBloc & { onDone: () => void }) {
   )
 }
 
-export { BlocStatus, Confirmation, type BookedBloc }
+export { BlocStatus, Confirmation, type BookedBloc, type Status }

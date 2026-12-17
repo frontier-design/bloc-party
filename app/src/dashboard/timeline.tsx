@@ -1,5 +1,5 @@
 import { For } from "solid-js"
-import { deliveries, todayIso } from "../fabricator/data"
+import { batches, todayIso } from "../fabricator/data"
 import { walls } from "./data"
 
 // The venue's coming dates on one pannable strip: decisions due, install days, terms ending, payouts.
@@ -65,9 +65,9 @@ const marks = (): Mark[] => {
     blocs.filter((x) => x.b.status === "installed" && x.b.dates?.end).map((x) => ({ day: iso(Date.parse(x.b.dates!.end)), name: x.b.business ?? x.code, href: x.href })),
     (n) => plural(n, "term", "terms"),
   )
-  const install: Mark[] = deliveries()
-    .filter((d) => d.venue === VENUE && !d.installed)
-    .map((d) => ({ lane: "install", day: d.due, text: plural(d.jobs.length, "bloc", "blocs") }))
+  const install: Mark[] = batches()
+    .filter((b) => b.venue === VENUE && !b.done && b.installs.length)
+    .map((b) => ({ lane: "install", day: b.due, text: plural(b.installs.length, "bloc", "blocs") }))
   const payout: Mark[] = []
   for (let d = nextMonth(todayIso()); span(todayIso(), d) <= AFTER; d = nextMonth(d)) payout.push({ lane: "payout", day: d, text: payout.length ? "Payout" : NEXT_PAYOUT })
   return [...approve, ...install, ...ends, ...payout]

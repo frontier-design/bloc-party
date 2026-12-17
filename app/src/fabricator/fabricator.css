@@ -20,9 +20,10 @@ a { color: inherit; }
 .job-name { font-size: 14px; font-weight: 500; }
 .due { flex: none; font-size: 13px; color: #555; }
 .due[data-late] { color: #000; font-weight: bold; }
-/* One dot per bloc still to install. */
+/* One dot per logo in the batch: filled to install, a ring to remove. */
 .dots { display: inline-flex; gap: 4px; vertical-align: middle; }
-.dots i { width: 7px; height: 7px; border-radius: 50%; background: #000; }
+.dots i { width: 7px; height: 7px; box-sizing: border-box; border-radius: 50%; background: #000; }
+.dots i.out { border: 1px solid; background: none; }
 
 /* A wall: the bricks first, then whatever's open beside them (under them on the phone). */
 .back-link { align-self: flex-start; font-size: 14px; text-decoration: none; }
@@ -43,7 +44,8 @@ a { color: inherit; }
 a.brick:hover { background-color: #f2f2f2; }
 .brick[aria-current] { z-index: 1; outline: 1px solid; outline-offset: 3px; }
 .brick:focus-visible { outline: 1px dashed; outline-offset: 3px; }
-.brick[data-status="todo"] { border-style: dashed; }
+.brick[data-status="approved"] { border-style: dotted; }
+.brick[data-status="scheduled"] { border-style: dashed; }
 .brick-flag { font-size: 10px; }
 .brick-name { overflow: hidden; padding-right: 16px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; }
 .brick-mark { width: 40%; height: 28%; flex: none; border: 1px solid; }
@@ -55,14 +57,15 @@ a.brick:hover { background-color: #f2f2f2; }
   .brick { display: grid; place-items: center; padding: 0; }
   .brick-name, .brick-note, .brick-flag, .brick-mark { display: none; }
   .brick-code { position: static; padding: 0 2px; background: #fff; color: #000; font-weight: bold; }
-  .brick[data-status="installed"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)), linear-gradient(to bottom right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
+  .brick[data-status="on-wall"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)), linear-gradient(to bottom right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
 }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
 .legend li { display: flex; align-items: center; gap: 6px; }
 .swatch-brick { width: 14px; height: 14px; flex: none; box-sizing: border-box; border: 1px solid; }
 .swatch-problem { display: grid; place-items: center; border-style: dashed; font-size: 10px; font-weight: bold; line-height: 1; }
-.swatch-brick[data-status="todo"] { border-style: dashed; }
-.swatch-brick[data-status="installed"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)), linear-gradient(to bottom right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
+.swatch-brick[data-status="approved"] { border-style: dotted; }
+.swatch-brick[data-status="scheduled"] { border-style: dashed; }
+.swatch-brick[data-status="on-wall"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)), linear-gradient(to bottom right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
 
 /* A brick's job */
 .job { display: flex; flex-direction: column; gap: 16px; flex: 1; padding-bottom: 8px; }
@@ -213,7 +216,7 @@ button.venue-chevron { position: absolute; left: 50%; bottom: 0; display: flex; 
 .brick-tile { position: relative; display: flex; align-items: center; justify-content: center; border: 1px solid #ccc; background: #fff; text-decoration: none; }
 .brick-tile:hover, .brick-tile:focus-visible { border-color: #000; }
 .brick-logo { padding: 0 8px; font-size: 14px; font-weight: bold; text-align: center; }
-.brick-code { position: absolute; left: 6px; bottom: 4px; font-size: 11px; color: #777; }
+.brick-tile .brick-code { position: absolute; left: 6px; right: auto; bottom: 4px; font-size: 11px; color: #777; }
 /* The brick's wall, lit while one is hovered. */
 .venue-walls li { margin: 0 -8px; padding: 0 8px; transition: background 0.1s; }
 .venue-walls li[data-lit] { background: #f2f2f2; }
@@ -257,3 +260,19 @@ button.venue-print:hover { background: #fff; color: #000; }
 .tabs button.home-button[aria-current] { padding: 0; }
 .home-button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
 .home-button[aria-current] svg { stroke-width: 2.25; }
+
+/* Before its cutoff date a venue's install day has no batch yet: just when it arrives. */
+.batch-arrives { margin: 0; font-size: 14px; color: #555; }
+.venue-group[data-waiting] { cursor: default; }
+
+/* The wall photo, where the wall map was: each logo boxed where it was found. Tap to place one it missed. */
+.photo-stage { position: relative; flex: 0 1 auto; min-width: 0; max-width: 100%; margin: auto; line-height: 0; }
+.photo-stage img { display: block; max-width: 100%; max-height: 50vh; }
+@media (min-width: 900px) { .photo-stage img { max-height: calc(100vh - 260px); } }
+.photo-stage[data-tapping] { cursor: crosshair; }
+.photo-spot { position: absolute; box-sizing: border-box; display: grid; place-items: end start; border: 2px solid #fff; outline: 1px solid #000; padding: 2px 4px; color: #fff; font-size: 11px; font-weight: bold; line-height: 1.2; text-shadow: 0 0 2px #000; pointer-events: none; }
+.tap-prompt { margin: -6px 0 0; border: 2px solid; padding: 12px; font-size: 15px; font-weight: bold; }
+.check-list { list-style: none; margin: 0; padding: 0; }
+.check-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid #ddd; padding: 12px 0; }
+.check-list li:not([data-done]) .hint { color: #000; font-weight: bold; }
+button.close { padding: 0; background: none; color: inherit; cursor: pointer; }

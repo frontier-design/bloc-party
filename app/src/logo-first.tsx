@@ -1,7 +1,7 @@
 import { Button } from "@ui-sdk/solid/button"
 import { animate, stagger } from "motion"
 import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js"
-import { SpotGrid, TermCards, TERMS, type Term } from "./bloc-step"
+import { SpotGrid, TermCards, type Term } from "./bloc-step"
 import {
   createDetails,
   createMark,
@@ -13,7 +13,7 @@ import {
 import { closeFold, openFold } from "./folds"
 import { SaveButton } from "./save-button"
 import { easeOut } from "./motion-prefs"
-import { spotName, spotsOf, type Venue, type Wall } from "./venues"
+import { spotName, spotsOf, termsOf, type Venue, type Wall } from "./venues"
 
 const PencilIcon = () => (
   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -29,8 +29,8 @@ const reveal = async (fold: HTMLElement, parts: string) => {
   animate(items, { opacity: [0, 1], y: [12, 0] }, { ...easeOut(250), delay: stagger(0.06) })
 }
 
-// Step 1 of the primary flow: a spot on the wall, under the venue card.
-// Nothing follows it on the page, so picking a spot is enough to continue.
+// Step 1 of the primary flow: a bloc on the wall, under the venue card.
+// Nothing follows it on the page, so picking a bloc is enough to continue.
 function SpotStep(props: {
   venue: Venue
   wall: Wall
@@ -45,7 +45,7 @@ function SpotStep(props: {
   const spot = () => spots().find((s) => s.id === spotId())
   let spotFold!: HTMLDivElement
 
-  // While the venue card is open for a change, the spot folds away, then comes back.
+  // While the venue card is open for a change, the bloc folds away, then comes back.
   let wasCollapsed = Boolean(props.collapsed)
   createEffect(
     () => Boolean(props.collapsed),
@@ -61,7 +61,7 @@ function SpotStep(props: {
 
   const pick = (id: string) => {
     setSpotId(id)
-    // The new id isn't readable until the next flush, so look the spot up directly.
+    // The new id isn't readable until the next flush, so look the bloc up directly.
     const picked = spots().find((s) => s.id === id)
     if (picked) props.onPick?.({ name: spotName(picked), spotId: id })
   }
@@ -72,7 +72,7 @@ function SpotStep(props: {
         <div class="step-head">
           <span class="step-num">2</span>
           <h2 id="spot-title" class="step-title">
-            Select a spot
+            Select a bloc
           </h2>
         </div>
         <div ref={spotFold} class="step-fold" inert={props.collapsed}>
@@ -104,19 +104,24 @@ function SpotStep(props: {
 
 type Phase = "details" | "logo" | "term"
 
-// Step 2 of the primary flow: business details, then the logo, then the term.
+// Step 2 of the primary flow: business details, then the logo, then one of the wall's terms.
 // Each card has its own Next; Continue under them goes on to Review.
 function DetailsStep(props: {
+  venue: Venue
+  wall: Wall
   blocName: string
   initial?: { business: Business; termId: string | null }
   onContinue: (next: { business: Business; term: Term }) => void
   onSave: () => void
 }) {
   const init = props.initial
+  const terms = () => termsOf(props.wall)
   const details = createDetails(init?.business)
   const mark = createMark(init?.business)
   const [phase, setPhase] = createSignal<Phase>(init ? "term" : "details")
-  const [termId, setTermId] = createSignal<string | null>(init?.termId ?? null)
+  const [termId, setTermId] = createSignal<string | null>(
+    terms().some((t) => t.id === init?.termId) ? init!.termId : null,
+  )
   const folds = {} as Record<Phase, HTMLDivElement>
   const ready = () => details.valid() && mark.logo() !== null && termId() !== null && phase() === "term"
 
@@ -134,7 +139,7 @@ function DetailsStep(props: {
     event.preventDefault()
     if (phase() === "details") details.fill()
     else if (phase() === "logo") mark.fill()
-    else setTermId(TERMS.find((t) => t.best)!.id)
+    else setTermId((terms().find((t) => t.best) ?? terms()[0]).id)
   }
   document.addEventListener("keydown", autofill)
   onCleanup(() => document.removeEventListener("keydown", autofill))
@@ -219,7 +224,7 @@ function DetailsStep(props: {
         </div>
         <div ref={foldRef("term")} class="step-fold" inert={phase() !== "term"}>
           <div class="step-body">
-            <TermCards labelledBy="term-title" value={termId()} onChange={setTermId} />
+            <TermCards venue={props.venue} terms={terms()} labelledBy="term-title" value={termId()} onChange={setTermId} />
           </div>
         </div>
       </section>
@@ -231,7 +236,7 @@ function DetailsStep(props: {
         onClick={() =>
           props.onContinue({
             business: { ...details.value(), ...mark.value() },
-            term: TERMS.find((t) => t.id === termId())!,
+            term: terms().find((t) => t.id === termId())!,
           })
         }
       >

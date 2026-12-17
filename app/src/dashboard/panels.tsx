@@ -3,11 +3,11 @@ import { Field, FieldLabel } from "@ui-sdk/solid/field"
 import { Input } from "@ui-sdk/solid/input"
 import type { JSX } from "@solidjs/web"
 import { createSignal, For, Match, Show, Switch } from "solid-js"
-import { AFFILIATIONS, blocAt, blocCount, COLOURS, STATUS_LABEL, today, updateWall, type Wall } from "./data"
+import { AFFILIATIONS, blocAt, blocCount, COLOURS, restoreBloc, setClosed, STATUS_LABEL, today, updateWall, type Wall } from "./data"
 import { ChoiceField, Lock, Rows, Swatch, TextField, Timeline } from "./fields"
 import { createWallForm, patchOf } from "./form"
 import { foldOpen, panelIn } from "./motion"
-import { Review } from "./review"
+import { Review, toaster } from "./review"
 
 export function Panel(props: { title: string; tag?: string; onClose?: () => void; children: JSX.Element }) {
   return (
@@ -36,28 +36,30 @@ export function BlocDetail(props: { wall: Wall; code: string; onClose: () => voi
   const bloc = () => blocAt(props.wall, props.code)
   const d = () => bloc().dates ?? {}
   return (
-    // The business leads; the Bloc's code rides beside it. An open Bloc is just its status.
-    <Panel title={bloc().business ?? STATUS_LABEL.open} tag={props.code} onClose={props.onClose}>
+    // The business leads; the Bloc's code rides beside it. A Bloc with nobody on it is just its status.
+    <Panel title={bloc().business ?? STATUS_LABEL[bloc().status]} tag={props.code} onClose={props.onClose}>
       <Show when={bloc().business}>
         <p class="hint panel-sub">
           {bloc().legal} · {bloc().category} · {bloc().website}
         </p>
         <span class="pill">{STATUS_LABEL[bloc().status]}</span>
         <section class="panel-section">
-          <div class="placeholder-img x-box mark-preview">
-            <span class="preview-label">Mark on the wall colour</span>
+          <div class="placeholder-img x-box logo-preview">
+            <span class="preview-label">
+              Logo · {props.wall.logoColour} on {props.wall.colour}
+            </span>
           </div>
         </section>
       </Show>
       <Switch>
         <Match when={bloc().status === "installed"}>
           <section class="panel-section">
-            <Timeline start={d().start ?? ""} end={d().end ?? ""} />
+            <Timeline start={d().start ?? ""} end={d().end ?? ""} label={bloc().term} />
             <Rows pairs={[["Renewal", "Saved card · renews automatically"]]} />
           </section>
           <section class="panel-section">
             <Rows pairs={[["Installed", d().installed]]} />
-            <div class="placeholder-img x-box mark-preview">
+            <div class="placeholder-img x-box logo-preview">
               <span class="preview-label">Install photo</span>
             </div>
           </section>
@@ -65,27 +67,72 @@ export function BlocDetail(props: { wall: Wall; code: string; onClose: () => voi
         <Match when={bloc().status === "review"}>
           <Review wall={props.wall} code={props.code} />
         </Match>
-        <Match when={bloc().status === "approved"}>
+        <Match when={bloc().status === "changes"}>
           <section class="panel-section">
-            <Timeline start={d().start ?? ""} end={d().end ?? ""} label={d().length} />
+            <Rows pairs={[["Note", bloc().note], ["New logo by", d().by]]} />
+            <Timeline start={d().start ?? ""} end={d().end ?? ""} label={bloc().term} />
           </section>
         </Match>
-        <Match when={bloc().status === "removal"}>
+        <Match when={bloc().status === "approved" || bloc().status === "scheduled"}>
           <section class="panel-section">
-            <Rows pairs={[["Term ended", d().ended], ["Remove by", d().remove], ["Removed by", "Fabricator"]]} />
+            <Rows pairs={[["Install day", d().install]]} />
+            <Timeline start={d().start ?? ""} end={d().end ?? ""} label={bloc().term} />
           </section>
         </Match>
       </Switch>
+      <CloseBloc wall={props.wall} code={props.code} />
     </Panel>
+  )
+}
+
+// Close or reopen one Bloc. Closing one a supporter is on asks first.
+function CloseBloc(props: { wall: Wall; code: string }) {
+  const bloc = () => blocAt(props.wall, props.code)
+  const [confirming, setConfirming] = createSignal(false)
+  const apply = (closed: boolean) => {
+    const { wall, code } = props
+    const before = bloc()
+    setClosed(wall, code, closed)
+    setConfirming(false)
+    toaster(`${closed ? "Closed" : "Reopened"} ${code}`, {
+      action: { label: "Undo", onAction: () => restoreBloc(wall.id, code, before) },
+    })
+  }
+  return (
+    <Show
+      when={bloc().status !== "closed"}
+      fallback={
+        <div class="panel-actions">
+          <Button onClick={() => apply(false)}>Reopen bloc</Button>
+        </div>
+      }
+    >
+      <Show
+        when={confirming()}
+        fallback={
+          <button type="button" class="link-button" onClick={() => (bloc().business ? setConfirming(true) : apply(true))}>
+            Close bloc
+          </button>
+        }
+      >
+        <div class="close-confirm" ref={foldOpen}>
+          <p>Blocparty will offer {bloc().business} another bloc.</p>
+          <div class="panel-actions">
+            <Button class="strong" data-primary="" onClick={() => apply(true)}>
+              Close bloc
+            </Button>
+            <Button onClick={() => setConfirming(false)}>Cancel</Button>
+          </div>
+        </div>
+      </Show>
+    </Show>
   )
 }
 
 // ---------- Wall settings ----------
 
-const PRICE_TERMS = [["1 month", "1"], ["3 months", "3"], ["6 months", "6"]] as const
-
 // Always shown, read-only. Live walls are locked: a password unlocks editing and saving locks again.
-// Draft walls don't lock until they're published, so Edit needs no password.
+// Draft walls don't lock until they're published, so Edit needs no password. Blocparty sets the layout.
 export function WallSettings(props: { wall: Wall }) {
   const draft = () => props.wall.state === "draft"
   const [mode, setMode] = createSignal<"locked" | "unlock" | "edit">("locked")
@@ -121,6 +168,12 @@ export function WallSettings(props: { wall: Wall }) {
                   </dd>
                 </div>
                 <div>
+                  <dt>Logo colour</dt>
+                  <dd>
+                    <Swatch name={props.wall.logoColour} /> {props.wall.logoColour} · {COLOURS[props.wall.logoColour]}
+                  </dd>
+                </div>
+                <div>
                   <dt>Affiliation</dt>
                   <dd>{props.wall.affiliation}</dd>
                 </div>
@@ -132,23 +185,23 @@ export function WallSettings(props: { wall: Wall }) {
                   ["Rows", String(props.wall.rows)],
                   ["Bricks per row", String(props.wall.perRow)],
                   ["Brick size", `${props.wall.brickWidth} × ${props.wall.brickHeight} cm`],
+                  ["Blocs on this wall", String(blocCount(props.wall))],
                 ]}
               />
             </Section>
             <Section>
               <div class="stats">
-                <For each={PRICE_TERMS}>
-                  {([label, key]) => (
+                <For each={props.wall.terms}>
+                  {(t) => (
                     <div class="stat">
-                      <span class="hint">{label}</span>
-                      <span class="stat-value">${props.wall.prices[key]}</span>
+                      <span class="hint">
+                        {t.name} · {t.months} mo
+                      </span>
+                      <span class="stat-value">${t.price.toLocaleString()}</span>
                     </div>
                   )}
                 </For>
               </div>
-            </Section>
-            <Section>
-              <Rows pairs={[["Blocs on this wall", String(blocCount(props.wall))]]} />
             </Section>
             <p class="hint">Last edited by {props.wall.edited}</p>
             <Show when={mode() === "locked"}>
@@ -189,21 +242,33 @@ export function WallSettings(props: { wall: Wall }) {
         </Section>
         <Section>
           <ChoiceField inline colour label="Wall colour" items={Object.keys(COLOURS)} value={v().colour} onChange={form.set("colour")} />
+          <ChoiceField inline colour label="Logo colour" items={Object.keys(COLOURS)} value={v().logoColour} onChange={form.set("logoColour")} />
           <ChoiceField inline label="Affiliation" items={AFFILIATIONS} value={v().affiliation} onChange={form.set("affiliation")} />
         </Section>
+        {/* Terms: name, months, price, remove. A wall keeps at least one. */}
         <Section>
-          <TextField inline numeric label="Rows" value={v().rows} onChange={form.set("rows")} />
-          <TextField inline numeric label="Bricks per row" value={v().perRow} onChange={form.set("perRow")} />
-          <TextField inline numeric label="Brick width" suffix="cm" value={v().brickWidth} onChange={form.set("brickWidth")} />
-          <TextField inline numeric label="Brick height" suffix="cm" value={v().brickHeight} onChange={form.set("brickHeight")} />
-        </Section>
-        <Section>
-          <TextField inline numeric label="1 month" prefix="$" value={v().p1} onChange={form.set("p1")} />
-          <TextField inline numeric label="3 months" prefix="$" value={v().p3} onChange={form.set("p3")} />
-          <TextField inline numeric label="6 months" prefix="$" value={v().p6} onChange={form.set("p6")} />
-        </Section>
-        <Section>
-          <Rows pairs={[["Blocs on this wall", String(blocCount(form.preview()))]]} />
+          <ul class="term-rows">
+            <For each={v().terms}>
+              {(t) => (
+                <li>
+                  <TextField hideLabel label="Term name" value={t.name} placeholder="Term" onChange={form.setTerm(t.id, "name")} />
+                  <TextField hideLabel numeric label="Months" suffix="mo" value={t.months} onChange={form.setTerm(t.id, "months")} />
+                  <TextField hideLabel numeric label="Price" prefix="$" value={t.price} onChange={form.setTerm(t.id, "price")} />
+                  <Button
+                    class="icon-button"
+                    aria-label={`Remove ${t.name || "term"}`}
+                    disabled={v().terms.length < 2}
+                    onClick={() => form.removeTerm(t.id)}
+                  >
+                    ×
+                  </Button>
+                </li>
+              )}
+            </For>
+          </ul>
+          <button type="button" class="link-button" onClick={form.addTerm}>
+            Add term
+          </button>
         </Section>
         <div class="panel-actions">
           <Button class="strong" data-primary="" onClick={save}>

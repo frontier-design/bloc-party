@@ -1,12 +1,12 @@
 import { jobs, todayIso, wallOf } from "./data"
 
-// Made-up rate: Blocparty pays per mark installed, once a month on the 1st, for last month's installs.
+// Made-up rate: Blocparty pays per logo installed, once a month on the 1st, for last month's installs.
 export const RATE = 45
 export const BANK = "RBC ····2290"
 
 type Line = { on: string; business: string; code: string; wallId: string }
 
-// Installs from before this prototype's job list.
+// Installs from before this prototype's batches.
 const EARLIER: Line[] = [
   { on: "2026-09-10", business: "Cabbagetown Cycles", code: "a3", wallId: "north-concourse" },
   { on: "2026-09-01", business: "Riverdale Books", code: "b1", wallId: "entrance-a" },
@@ -40,7 +40,7 @@ export type Statement = {
   paid: boolean
 }
 
-// One statement per month: marks installed here (live, so marking one installed shows up) plus earlier ones.
+// One statement per month: logos installed here (live, so a confirmed wall photo shows up) plus earlier ones.
 export const statements = (): Statement[] =>
   MONTHS.map((id) => {
     const installed = jobs()
@@ -67,7 +67,7 @@ export const day = short
 
 export const csv = (s: Statement) => {
   const rows = [
-    ["Installed", "Mark", "Brick", "Wall", "Amount"],
+    ["Install day", "Logo", "Bloc", "Wall", "Amount"],
     ...s.lines.map((l) => [l.on, l.business, l.code, wallOf(l.wallId).name, String(l.amount)]),
     ["", "", "", "Total", String(s.total)],
   ]

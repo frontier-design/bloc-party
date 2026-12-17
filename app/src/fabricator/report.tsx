@@ -6,7 +6,7 @@ import { blocAt, updateJob, type FabWall } from "./data"
 import { toaster } from "./routes"
 import { openOnWall, type Open } from "./job"
 
-const REASONS = ["Print file problem", "Artwork doesn't fit the brick", "Wrong colour for the wall", "Something else"]
+const REASONS = ["Logo file won't print", "Logo doesn't fit the brick", "Wrong colour for the wall", "Something else"]
 
 // Its own screen on the phone; beside the wall on a wide screen. Back returns to the Bloc.
 export function ReportPage(props: { wall: FabWall; code: string; open?: Open }) {
@@ -27,7 +27,7 @@ export function ReportPage(props: { wall: FabWall; code: string; open?: Open }) 
     const job = blocAt(props.wall, props.code).job
     if (!reason() || !job) return
     open()(props.code, false, () => updateJob(job.id, { problem: [reason(), note().trim()].filter(Boolean).join(" · ") }))
-    toaster("Problem sent")
+    toaster("Sent to Blocparty")
   }
 
   return (

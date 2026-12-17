@@ -46,7 +46,7 @@ export function Money(props: { selected?: string }) {
                 <span class="job-text">
                   <span class="job-name">{s.month}</span>
                   <span class="hint">
-                    {s.lines.length} installed · {payLabel(s)}
+                    {s.lines.length} logo{s.lines.length === 1 ? "" : "s"} · {payLabel(s)}
                   </span>
                 </span>
                 <span class="amount">{$(s.total)}</span>

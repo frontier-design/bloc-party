@@ -4,27 +4,26 @@ import type { Ctx, Script } from '../walkthrough/engine'
 const booking = '/app/?venue=rogers-centre&wall=1'
 const phone = (src: string) => (c: Ctx) => c.frame('supporter', { src, device: 'phone' })
 const venue = (src: string) => (c: Ctx) => c.frame('venue', { src, device: 'desktop' })
-// Yorkville Florist open on its wall, where the install steps pick up.
-const yorkvilleOnWall = (c: Ctx) => c.frame('fabricator', { src: '/fabricator/#/wall/galleria/a2', device: 'desktop' })
-// The fabricator's section starts on Venues, their home, where Scotiabank's card opens to its bricks.
-const SCOTIABANK = 'section[aria-label="Scotiabank Arena"] .venue-when'
+// Ford's Entrance wall A, whose batch is confirmed: where the install steps pick up.
+const fordWall = (c: Ctx) => c.frame('fabricator', { src: '/fabricator/#/wall/entrance-a', device: 'desktop' })
+// The fabricator's section starts on Venues, their home, where Rogers Centre's batch is released.
+const ROGERS = 'section[aria-label="Rogers Centre"] .venue-when'
 const fabricator = async (c: Ctx, ...clicks: string[]) => {
   await c.frame('fabricator', { src: '/fabricator/', device: 'desktop' })
-  await c.waitFor('text=Scotiabank Arena')
+  await c.waitFor('text=Rogers Centre')
   // A freshly loaded page plays its entrance first; clicks before it ends are lost. Real time, since
   // c.wait is skipped while jumping.
   await new Promise((done) => setTimeout(done, 700))
-  await c.click(SCOTIABANK)
-  await c.waitFor('text*=Yorkville Florist')
+  await c.click(ROGERS)
   for (const target of clicks) await c.click(target)
 }
 
 // The whole flow, as far as there are screens for it: a supporter books a bloc on their phone, the
-// venue approves it, the fabricator prints it, and it goes live on the venue's wall until its term
-// ends. Renewal and removal have no screens yet, so the minimap passes over them.
+// venue approves the logo, the fabricator prints it from the batch, and it's on the venue's wall until
+// its term ends. Renewal has no screens yet, so the minimap passes over it.
 // Each step's node is where the minimap sits while it plays.
 export const supporterToVenue: Script = {
-  title: 'Book, approve, print, go live',
+  title: 'Book, approve, print, install',
   // Typed business details carry across reloads in this tab; start every run blank.
   reset: () => sessionStorage.removeItem('blocparty.business'),
   steps: [
@@ -56,14 +55,14 @@ export const supporterToVenue: Script = {
         await c.waitFor('text=Use the logo maker')
         await c.key('Meta+Shift+Enter')
         await c.click('text=Next')
-        await c.click('.term-card:has([aria-label="6 months"])')
+        await c.click('.term-card:has([aria-label="Annual"])')
         await c.click('text=Continue')
       },
     },
     {
       title: 'Review and pay',
       node: 'pay',
-      from: phone(`${booking}&spot=b3&term=6m&step=review`),
+      from: phone(`${booking}&spot=b3&term=annual&step=review`),
       run: async (c) => {
         await c.click('text^=Pay $')
         await c.click('text=Continue with Google')
@@ -73,20 +72,20 @@ export const supporterToVenue: Script = {
     {
       title: 'Booked: waiting on the venue',
       node: 'confirmation',
-      from: phone(`${booking}&spot=b3&term=6m&step=booked`),
-      run: async (c) => { await c.move('text^=Venue reviewing your mark'); await c.wait(600) },
+      from: phone(`${booking}&spot=b3&term=annual&step=booked`),
+      run: async (c) => { await c.move('text=Awaiting approval'); await c.wait(600) },
     },
     {
       title: 'Venue: a bloc to review',
       node: 'review',
-      from: phone(`${booking}&spot=b3&term=6m&step=booked`),
+      from: phone(`${booking}&spot=b3&term=annual&step=booked`),
       run: async (c) => {
         await c.frame('venue', { src: '/dashboard/#/home', device: 'desktop', enter: 'right' })
         await c.move('text=Blocs to approve')
       },
     },
     {
-      title: 'Review Bloc',
+      title: 'Review logo',
       node: 'review',
       from: venue('/dashboard/#/home'),
       run: async (c) => {
@@ -96,13 +95,13 @@ export const supporterToVenue: Script = {
       },
     },
     {
-      title: 'Decline: the supporter is refunded',
+      title: 'Decline: the payment is released',
       node: 'decline',
       from: venue('/dashboard/#/walls/entrance-a/b5'),
       run: async (c) => {
         await c.click('text=Decline')
         await c.type('.decline textarea', 'Logo is too small to read from the concourse.')
-        await c.click('text=Decline and refund')
+        await c.click('.decline button[type=submit]')
         await c.waitFor('text^=Declined')
         await c.wait(900)
         // Undo puts it back, to take the approval path instead.
@@ -111,53 +110,51 @@ export const supporterToVenue: Script = {
       },
     },
     {
-      title: 'Approve: added to the next install',
+      title: 'Approve: into the next batch',
       node: 'approved',
       from: venue('/dashboard/#/walls/entrance-a/b5'),
       run: async (c) => {
         await c.click('text=Approve')
-        await c.waitFor('text=Approved, awaiting install')
-        await c.move('text=Approved, awaiting install')
+        await c.waitFor('text=Approved')
+        await c.move('text=Approved')
         await c.wait(600)
       },
     },
     {
-      title: 'Fabricator: venues',
+      title: 'Fabricator: the batch',
       node: 'venues',
       from: async (c) => { await venue('/dashboard/#/walls/entrance-a/b5')(c); await c.click('text=Approve') },
       run: async (c) => {
         await c.frame('fabricator', { src: '/fabricator/', device: 'desktop', enter: 'right' })
-        await c.waitFor('text=Scotiabank Arena')
+        await c.waitFor('text=Rogers Centre')
         await c.wait(600)
-        await c.click(SCOTIABANK)
-        await c.waitFor('text*=Yorkville Florist')
+        await c.click(ROGERS)
       },
     },
     {
-      title: 'Download artwork',
-      node: 'artwork',
+      title: 'Download logos',
+      node: 'download',
       from: (c) => fabricator(c),
       run: async (c) => {
-        await c.click('text*=Yorkville Florist')
         // Moving, not clicking: a click would really download the file.
-        await c.move('text=Download artwork')
+        await c.move('[aria-label="Download logos for Rogers Centre"]')
         await c.wait(600)
       },
     },
     {
       title: 'Print',
       node: 'print',
-      from: (c) => fabricator(c, 'text*=Yorkville Florist'),
+      from: (c) => fordWall(c),
       run: async (c) => {
-        // Printing happens off the platform: nothing to mark. Next, install it.
-        await c.move('text=Take photo')
+        // Printing happens off the platform: nothing to mark. Next, install the batch.
+        await c.move('text=Take wall photo')
         await c.wait(600)
       },
     },
     {
       title: 'Problem at the wall',
       node: 'report',
-      from: (c) => yorkvilleOnWall(c),
+      from: (c) => c.frame('fabricator', { src: '/fabricator/#/wall/entrance-a/a4', device: 'desktop' }),
       run: async (c) => {
         await c.click('text=Report a problem')
         await c.click('text=Wrong colour for the wall')
@@ -165,51 +162,55 @@ export const supporterToVenue: Script = {
         await c.wait(600)
         // Back out: the print is fine, so on to install it.
         await c.click('[aria-label="Back"]')
-        await c.waitFor('text=Take photo')
+        await c.waitFor('text=Download logo')
       },
     },
     {
-      title: 'Install: take a photo',
+      title: 'Install: wall photo',
       node: 'photo',
-      from: (c) => yorkvilleOnWall(c),
+      from: (c) => fordWall(c),
       run: async (c) => {
-        await c.click('text=Take photo')
+        await c.click('text=Take wall photo')
         // A click can't take a real photo, so a stand-in goes straight into the camera input.
         await c.photo('input[type=file]')
-        await c.waitFor('text=Photo added')
+        await c.waitFor('text*=on your photo')
         await c.wait(600)
       },
     },
     {
-      title: 'Mark installed',
-      node: 'installed',
+      title: 'On the wall',
+      node: 'photo',
       from: async (c) => {
-        await yorkvilleOnWall(c)
+        await fordWall(c)
+        await c.click('text=Take wall photo')
         await c.photo('input[type=file]')
       },
       run: async (c) => {
-        await c.click('text=Mark installed')
-        await c.waitFor('text^=Installed Yorkville Florist')
+        // Recognition missed one logo: tap where it is, then confirm the wall.
+        await c.waitFor('text*=on your photo')
+        await c.click('.photo-stage')
+        await c.click('text=Confirm')
+        await c.waitFor('text*=on the wall')
         await c.wait(900)
       },
     },
     {
-      title: 'Live: on the venue\'s wall',
+      title: 'On the venue\'s wall',
       node: 'live-venue',
       from: (c) => fabricator(c),
       run: async (c) => {
         await c.frame('venue', { src: '/dashboard/#/walls/entrance-a', device: 'desktop', enter: 'left' })
-        await c.move('text=Installed')
+        await c.move('text=On the wall')
         await c.wait(600)
       },
     },
     {
-      title: 'Term ends: pending removal',
-      node: 'pending-remove',
+      title: 'Term ends: removed on the install day',
+      node: 'remove',
       from: venue('/dashboard/#/walls/entrance-a'),
       run: async (c) => {
         await c.click('[aria-label="e5, Harbour Yoga"]')
-        await c.waitFor('text*=Remov')
+        await c.waitFor('text*=Full season')
         await c.wait(600)
       },
     },

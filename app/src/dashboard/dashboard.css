@@ -59,7 +59,7 @@ button.icon-button { display: grid; place-items: center; width: 32px; height: 32
 .panel-actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 4px; }
 .panel-actions button { padding: 12px; }
 .panel .wide { width: 100%; padding: 12px; }
-.mark-preview { display: grid; place-items: center; height: 120px; }
+.logo-preview { display: grid; place-items: center; height: 120px; }
 .rows { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .rows div { display: flex; justify-content: space-between; gap: 12px; }
 .rows dt { color: #555; }
@@ -88,7 +88,8 @@ button.icon-button { display: grid; place-items: center; width: 32px; height: 32
 .swatch-brick[data-status="review"] { border-width: 2px; }
 .swatch-brick[data-status="approved"] { border-style: dashed; }
 .swatch-brick[data-status="installed"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)), linear-gradient(to bottom right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
-.swatch-brick[data-status="removal"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
+.swatch-brick[data-status="changes"] { border-style: dashed; }
+.swatch-brick[data-status="closed"] { background: #e6e6e6; }
 
 /* The wall */
 .wall-frame { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; min-height: 0; border: 1px solid; padding: 10px; }
@@ -102,11 +103,12 @@ button.icon-button { display: grid; place-items: center; width: 32px; height: 32
 .brick:focus-visible { outline: 1px dashed; outline-offset: 3px; }
 .brick[data-status="review"] { border-width: 2px; padding: 5px 7px; }
 .brick[data-status="approved"] { border-style: dashed; }
-.brick[data-status="removal"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
-.brick-flag { font-size: 11px; }
+.brick[data-status="changes"] { border-style: dashed; }
+.brick[data-status="closed"] { background: #e6e6e6; color: #555; }
+.brick-flag { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 14px; }
 .brick-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 14px; }
 .brick[data-status="review"] .brick-name { color: #555; }
-.brick-mark { width: 40px; height: 18px; flex: none; border: 1px solid; }
+.brick-logo { width: 40px; height: 18px; flex: none; border: 1px solid; }
 .brick-note { margin-top: auto; color: #555; }
 .brick-code { position: absolute; right: 6px; bottom: 5px; color: #555; }
 .brick-viewport[data-bare] .brick { cursor: default; }
@@ -133,6 +135,7 @@ button.icon-button { display: grid; place-items: center; width: 32px; height: 32
 .wall-preview-wall span { position: absolute; box-sizing: border-box; border: 1px solid #c8c8c8; background: #fff; }
 .wall-preview-wall [data-fill="pending"] { background: #e2e2e2; border-color: #e2e2e2; }
 .wall-preview-wall [data-fill="filled"] { background: #999; border-color: #999; }
+.wall-preview-wall [data-fill="closed"] { border-style: dashed; border-color: #999; }
 .wall-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 16px; }
 .wall-card-figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid #ddd; }
 .wall-card-figures dt { font-size: 12px; }
@@ -196,6 +199,15 @@ button.select-trigger:hover { background: #fff; color: #000; }
 .review-checks .stat[data-flag] { border-width: 2px; padding: 9px 11px; }
 .review-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
 .review-actions button { padding: 12px; font-size: 15px; }
+.review-actions > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
+
+/* Terms in wall settings: name, months, price, remove */
+.term-rows { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.term-rows li { display: grid; grid-template-columns: 1fr 76px 92px 32px; gap: 6px; align-items: center; }
+.term-rows .field { min-width: 0; }
+.term-rows .text-input { min-width: 0; width: 100%; padding: 8px 6px; }
+.term-rows .affix-text { padding: 0 6px; }
+.close-confirm { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
 
 /* Holds the routed page without boxing it, so page transitions can find its sections. */
 .view { display: contents; }
@@ -252,7 +264,6 @@ button.select-trigger:hover { background: #fff; color: #000; }
 .rules-table .link-button { text-decoration: none; }
 .rules-table .link-button:hover { text-decoration: underline; }
 .rules-table tr[data-selected] td { background: #f2f2f2; }
-.pill[data-kind="Locked"] { background: #000; color: #fff; border-color: #000; }
 
 /* Money and Team */
 .page-head { display: flex; align-items: center; justify-content: space-between; }
@@ -307,7 +318,9 @@ button.select-trigger:hover { background: #fff; color: #000; }
 :is(.brick, .swatch-brick)[data-status="review"] { --state: #f2a65a; }
 :is(.brick, .swatch-brick)[data-status="approved"] { --state: #7cc49a; }
 :is(.brick, .swatch-brick)[data-status="installed"] { --state: #8fb6e3; }
-:is(.brick, .swatch-brick)[data-status="removal"] { --state: #ee9a9a; }
+:is(.brick, .swatch-brick)[data-status="changes"] { --state: #f2a65a; }
+:is(.brick, .swatch-brick)[data-status="scheduled"] { --state: #3f9e68; }
+:is(.brick, .swatch-brick)[data-status="closed"] { --state: #999; }
 .brick[data-status]:not([data-status="open"]) { border-width: 2px; padding: 5px 7px; }
 .swatch-brick[data-status]:not([data-status="open"]) { border-width: 2px; }
 

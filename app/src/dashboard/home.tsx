@@ -1,6 +1,7 @@
 import { For, Show } from "solid-js"
-import { deliveries, short, todayIso } from "../fabricator/data"
-import { findWall, totals, walls } from "./data"
+import { batches, short, todayIso } from "../fabricator/data"
+import { findWall, installDay, ordinal, setInstallDay, totals, walls } from "./data"
+import { ChoiceField } from "./fields"
 import { Upcoming } from "./timeline"
 
 // Home: what needs the venue and the next install on the left, the coming dates on the right.
@@ -62,12 +63,14 @@ export function Home() {
   )
 }
 
-// The fabricator printing and installing this venue's next monthly batch of marks.
+// The fabricator printing and installing this venue's next batch of logos, and the venue's install day.
 const VENUE = "Ford Performance Centre"
 const FABRICATOR = "Northline Signs"
+// An install day falls on the same date every month, so it stops at the 28th.
+const DAYS = Array.from({ length: 28 }, (_, i) => ordinal(i + 1))
 
 function Installs() {
-  const next = () => deliveries().find((d) => d.venue === VENUE && (!d.installed || d.due >= todayIso()))
+  const next = () => batches().find((b) => b.venue === VENUE && !b.done)
   return (
     <section class="home-section">
       <header>
@@ -79,11 +82,11 @@ function Installs() {
           return (
             <>
               <div class="install-next">
-                <span class="hint">{d().late ? "Overdue install" : "Next install"}</span>
+                <span class="hint">{d().due < todayIso() ? "Overdue install" : "Next install"}</span>
                 <span class="payout-value">{short(d().due)}</span>
               </div>
               <ul class="install-rows">
-                <For each={d().jobs}>
+                <For each={d().installs}>
                   {(j) => (
                     <li>
                       <a href={`#/walls/${j.wallId}/${j.code}`}>
@@ -100,6 +103,13 @@ function Installs() {
           )
         }}
       </Show>
+      <ChoiceField
+        inline
+        label="Install day"
+        items={DAYS}
+        value={ordinal(installDay())}
+        onChange={(day) => setInstallDay(parseInt(day))}
+      />
     </section>
   )
 }

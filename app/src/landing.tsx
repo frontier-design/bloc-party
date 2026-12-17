@@ -10,9 +10,9 @@ import { For } from "solid-js"
 import { LogoWall } from "./logo-wall"
 
 const HOW = [
-  { title: "Pick your spot + term", text: "Choose a bloc on the wall and how long." },
-  { title: "Add your business + logo", text: "Tell us who you are, upload your mark." },
-  { title: "Venue approves, we install", text: "Full refund if it isn't approved." },
+  { title: "Pick your bloc + term", text: "Choose a bloc on the wall and a term." },
+  { title: "Add your business + logo", text: "Tell us who you are, upload your logo." },
+  { title: "Venue approves, we install", text: "You're charged only once it's approved." },
 ]
 
 const FAQ = [
@@ -20,10 +20,13 @@ const FAQ = [
     q: "What is Blocparty?",
     a: "A way to put your business's logo on a wall at a stadium or venue near you.",
   },
-  { q: "How long does a term last?", a: "1, 3 or 6 months. Installs happen on the 1st of each month." },
+  {
+    q: "How long does a term last?",
+    a: "Each venue sets its own terms, usually Full season, Annual or Three years. Your term starts on the venue's next install day after approval.",
+  },
   {
     q: "What if my bloc isn't approved?",
-    a: "The venue reviews your mark within 5 business days. If it isn't approved, you get a full refund.",
+    a: "The venue reviews your logo within 5 business days. If it isn't approved, your payment is released and you're never charged.",
   },
   { q: "Can I have multiple blocs?", a: "Yes. Book each one on its own, at the same venue or another." },
 ]
@@ -47,8 +50,8 @@ function LandingInfo(props: { onSignUp: () => void; onFind: () => void }) {
       <hr class="rule landing-section" />
 
       <section class="stack landing-section pitch">
-        <h2 class="pitch-title">Put your business on the BlocParty</h2>
-        <p class="pitch-text">One Bloc. Your mark. On the wall your neighbours walk past every game day.</p>
+        <h2 class="pitch-title">Put your business on the Blocparty wall</h2>
+        <p class="pitch-text">One bloc. Your logo. On the wall your neighbours walk past every game day.</p>
       </section>
 
       <hr class="rule landing-section" />

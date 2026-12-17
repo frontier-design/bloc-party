@@ -1,5 +1,5 @@
 import { createSignal, For, onCleanup, Show } from "solid-js"
-import { blocAt, codeAt, overdue, short, type FabWall } from "./data"
+import { blocAt, codeAt, short, type FabWall } from "./data"
 
 // Big enough to read every brick, but never taller than the frame: a wide wall scrolls sideways only.
 const PX_PER_CM = 4
@@ -50,17 +50,18 @@ export function WallMap(props: { wall: FabWall; selected?: string }) {
                 aria-label={`${b.code}, ${bloc().business}`}
                 style={style()}
               >
-                <Show when={bloc().job?.problem && !bloc().job?.installed}>
+                <Show when={bloc().job?.problem && bloc().status !== "on-wall"}>
                   <strong class="brick-flag">Problem</strong>
                 </Show>
                 <span class="brick-name">{bloc().business}</span>
-                <Show when={bloc().status === "installed"}>
+                <Show when={bloc().status === "on-wall"}>
                   <span class="brick-mark x-box" aria-hidden="true" />
                 </Show>
-                                <Show when={bloc().status === "todo"}>
-                  <span class="brick-note" data-late={overdue(bloc().job!) ? "" : undefined}>
-                    {overdue(bloc().job!) ? "Overdue" : `Installs ${short(bloc().job!.due)}`}
-                  </span>
+                <Show when={bloc().status === "approved" || bloc().status === "scheduled"}>
+                  <span class="brick-note">Installs {short(bloc().job!.due)}</span>
+                </Show>
+                <Show when={bloc().status === "on-wall" && bloc().comesDown}>
+                  {(r) => <span class="brick-note">Remove {short(r().due)}</span>}
                 </Show>
                 <span class="brick-code">{b.code}</span>
               </a>

@@ -4,7 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { For, Show } from "solid-js"
 import { COLOURS } from "./data"
 
-// Shared by the Add wall form (label above) and Wall settings (label beside, class "inline").
+// Label above, or beside with "inline" (Wall settings), or hidden where the row speaks for itself.
 export function TextField(props: {
   label: string
   value: string
@@ -14,10 +14,11 @@ export function TextField(props: {
   prefix?: string
   suffix?: string
   inline?: boolean
+  hideLabel?: boolean
 }) {
   return (
     <Field class="field" data-inline={props.inline ? "" : undefined}>
-      <FieldLabel>{props.label}</FieldLabel>
+      <FieldLabel class={props.hideLabel ? "visually-hidden" : undefined}>{props.label}</FieldLabel>
       <div class="affix">
         <Show when={props.prefix}>
           <span class="affix-text">{props.prefix}</span>

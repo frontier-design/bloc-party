@@ -1,5 +1,5 @@
 import { For, Show } from "solid-js"
-import { blocAt, codeOf, type Wall } from "./data"
+import { blocAt, codeOf, STATUS_LABEL, type Wall } from "./data"
 
 const PX_PER_CM = 2.2
 const GAP = 10
@@ -44,24 +44,21 @@ export function BrickMap(props: {
                       class="brick"
                       data-status={bloc().status}
                       aria-pressed={props.selected === code() ? "true" : "false"}
-                      aria-label={`${code()}, ${bloc().business ?? "open"}`}
+                      aria-label={`${code()}, ${bloc().business ?? STATUS_LABEL[bloc().status]}`}
                       style={style()}
                       onClick={() => props.onSelect?.(code())}
                     >
-                      <Show when={bloc().status === "review"}>
-                        <strong class="brick-flag">Review</strong>
+                      <Show when={["review", "changes", "closed"].includes(bloc().status)}>
+                        <strong class="brick-flag">{STATUS_LABEL[bloc().status]}</strong>
                       </Show>
                       <Show when={bloc().business}>
                         <span class="brick-name">{bloc().business}</span>
                       </Show>
-                      <Show when={["installed", "approved", "removal"].includes(bloc().status)}>
-                        <span class="brick-mark x-box" aria-hidden="true" />
+                      <Show when={["installed", "approved", "scheduled"].includes(bloc().status)}>
+                        <span class="brick-logo x-box" aria-hidden="true" />
                       </Show>
-                      <Show when={bloc().status === "approved"}>
+                      <Show when={bloc().status === "scheduled"}>
                         <span class="brick-note">Installs {bloc().dates?.install}</span>
-                      </Show>
-                      <Show when={bloc().status === "removal"}>
-                        <span class="brick-note">Remove by {bloc().dates?.remove}</span>
                       </Show>
                       <span class="brick-code">{code()}</span>
                     </button>
