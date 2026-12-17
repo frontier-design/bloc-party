@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js"
 
-// The fabricator's side: marks to print for every venue they serve, then installed at the wall, with a photo,
+// The fabricator's side: marks for every venue they serve, printed and installed at the wall, with a photo,
 // on each venue's install day. Blocparty removes them.
 
 export type FabWall = {
@@ -23,7 +23,6 @@ export type Job = {
   code: string
   business: string
   due: string // the venue's install day, yyyy-mm-dd
-  printed?: string
   installed?: string
   photo?: string
   problem?: string
@@ -142,29 +141,29 @@ export const deliveryDay = (venue: string) => DELIVERY_DAY[venue]
 export const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`
 export const deliveryOn = (wallId: string, month: string) => `${month}-${String(DELIVERY_DAY[wallOf(wallId).venue]).padStart(2, "0")}`
 
-// Compact rows: id, wall, code, business, install month, then printed date, installed, or a problem.
+// Compact rows: id, wall, code, business, install month, then installed or a problem.
 // Every install day before today is done, so nothing starts out overdue.
-type Row = [string, string, string, string, string, { printed?: string; installed?: true; problem?: string }?]
+type Row = [string, string, string, string, string, { installed?: true; problem?: string }?]
 const ROWS: Row[] = [
   // Ford Performance Centre, the 1st
-  ["7", "entrance-a", "c3", "Northside Coffee", "2026-12", { printed: "2026-11-27", installed: true }],
-  ["8", "upper-c", "h1", "Danforth Bakery", "2026-12", { printed: "2026-11-29", installed: true }],
+  ["7", "entrance-a", "c3", "Northside Coffee", "2026-12", { installed: true }],
+  ["8", "upper-c", "h1", "Danforth Bakery", "2026-12", { installed: true }],
   ["5", "entrance-a", "a4", "Bloor Street Books", "2027-01"],
   ["6", "upper-c", "f3", "Leslieville Pets", "2027-01"],
-  ["12", "entrance-a", "e4", "Corso Gelato", "2027-01", { printed: "2026-12-11" }],
-  ["13", "upper-c", "b1", "Riverdale Vet", "2027-01", { printed: "2026-12-12" }],
+  ["12", "entrance-a", "e4", "Corso Gelato", "2027-01"],
+  ["13", "upper-c", "b1", "Riverdale Vet", "2027-01"],
   ["14", "entrance-a", "b6", "Bathurst Bikes", "2027-02"],
   // Rogers Centre, the 22nd
-  ["9", "north-concourse", "f1", "Ossington Tacos", "2026-11", { printed: "2026-11-06", installed: true }],
+  ["9", "north-concourse", "f1", "Ossington Tacos", "2026-11", { installed: true }],
   ["15", "south-gate", "d1", "Roncesvalles Deli", "2026-12", { problem: "Print file problem" }],
-  ["16", "north-concourse", "c2", "Parkdale Print", "2026-12", { printed: "2026-12-08" }],
-  ["17", "south-gate", "b3", "Trinity Bellwoods Tea", "2026-12", { printed: "2026-12-09" }],
+  ["16", "north-concourse", "c2", "Parkdale Print", "2026-12"],
+  ["17", "south-gate", "b3", "Trinity Bellwoods Tea", "2026-12"],
   ["2", "north-concourse", "b2", "Roncy Flowers", "2027-01"],
   ["3", "north-concourse", "d3", "Junction Climbing", "2027-01"],
   ["18", "south-gate", "a1", "St. Lawrence Cheese", "2027-01"],
   ["20", "north-concourse", "a3", "Corktown Cycles", "2027-02"],
   // Scotiabank Arena, the 28th
-  ["22", "galleria", "d3", "Chinatown Tea", "2026-12", { printed: "2026-12-13" }],
+  ["22", "galleria", "d3", "Chinatown Tea", "2026-12"],
   ["23", "galleria", "a2", "Yorkville Florist", "2026-12"],
   ["24", "galleria", "c1", "Spadina Dumplings", "2026-12"],
   ["26", "upper-bowl", "b2", "Leslie St Brewing", "2026-12"],
@@ -181,7 +180,6 @@ const SEED: Job[] = ROWS.map(([id, wallId, code, business, month, extra]) => {
     code,
     business,
     due,
-    ...(extra?.printed ? { printed: extra.printed } : {}),
     ...(extra?.installed ? { installed: due } : {}),
     ...(extra?.problem ? { problem: extra.problem } : {}),
   }
@@ -207,30 +205,29 @@ export const overdue = (job: Job) => !job.installed && job.due < todayIso()
 export const visits = () => {
   const todo = jobs()
     .filter((j) => !j.installed)
-    .sort((a, b) => a.due.localeCompare(b.due) || Number(!!a.printed) - Number(!!b.printed))
+    .sort((a, b) => a.due.localeCompare(b.due))
   const order: string[] = []
   for (const j of todo) if (!order.includes(j.wallId)) order.push(j.wallId)
   return order.map((id) => ({ wall: wallOf(id), jobs: todo.filter((j) => j.wallId === id) }))
 }
 
 // Every brick on a wall is one of these to the fabricator.
-export type BlocStatus = "print" | "printed" | "installed" | "open"
+export type BlocStatus = "todo" | "installed" | "open"
 export type Bloc = { status: BlocStatus; business?: string; job?: Job; on?: string }
 
 export const STATUS_LABEL: Record<BlocStatus, string> = {
-  print: "To print",
-  printed: "Printed",
+  todo: "To install",
   installed: "Installed",
   open: "Open",
 }
 
-export const statusOfJob = (j: Job): BlocStatus => (j.installed ? "installed" : j.printed ? "printed" : "print")
+export const statusOfJob = (j: Job): BlocStatus => (j.installed ? "installed" : "todo")
 
 // The latest job on a brick wins; otherwise whatever was installed before.
 export const blocAt = (wall: FabWall, code: string): Bloc => {
   const here = jobs().filter((j) => j.wallId === wall.id && j.code === code)
   const job = here.find((j) => !j.installed) ?? here.sort((a, b) => b.due.localeCompare(a.due))[0]
-  if (job) return { status: statusOfJob(job), business: job.business, job, on: job.installed ?? job.printed }
+  if (job) return { status: statusOfJob(job), business: job.business, job, on: job.installed }
   const up = wall.up.find((u) => u.code === code)
   return up ? { status: "installed", business: up.business, on: up.on } : { status: "open" }
 }
@@ -251,7 +248,7 @@ export const venuesWithWalls = () => {
 }
 
 // An install day is one venue's monthly batch: every mark due on its day, across its walls.
-export type Delivery = { key: string; due: string; venue: string; jobs: Job[]; todo: Job[]; printed: number; installed: boolean; late: boolean }
+export type Delivery = { key: string; due: string; venue: string; jobs: Job[]; todo: Job[]; installed: boolean; late: boolean }
 export const deliveries = (): Delivery[] => {
   const all = [...jobs()].sort((a, b) => a.due.localeCompare(b.due))
   const keys = [...new Set(all.map((j) => `${j.due}|${wallOf(j.wallId).venue}`))]
@@ -260,6 +257,6 @@ export const deliveries = (): Delivery[] => {
     const list = all.filter((j) => j.due === due && wallOf(j.wallId).venue === venue)
     const todo = list.filter((j) => !j.installed)
     const installed = todo.length === 0
-    return { key, due, venue, jobs: list, todo, printed: list.filter((j) => j.printed).length, installed, late: !installed && due < todayIso() }
+    return { key, due, venue, jobs: list, todo, installed, late: !installed && due < todayIso() }
   })
 }

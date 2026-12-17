@@ -100,7 +100,7 @@ const side = (a: FlowNode, b: FlowNode) => {
 }
 // Routed by hand in route(); takes no slot on the usual sides.
 // Notifications to the supporter that would cut through the venue's box below it: the venue box they go around.
-const around: Record<string, string> = { 'installed>live-business': 'live-venue', 'print>print-supporter': 'print-venue' }
+const around: Record<string, string> = { 'installed>live-business': 'live-venue' }
 const detoured = (edge: typeof edges[number]) => ['decline>refund-email', 'report>resubmit'].includes(`${edge.from.id}>${edge.to.id}`) || `${edge.from.id}>${edge.to.id}` in around
 // Long returns travel the bottom gutter, so they come up into their target from below.
 const longReturn = (edge: typeof edges[number]) => edge.to.x < edge.from.x - 500 && !detoured(edge)

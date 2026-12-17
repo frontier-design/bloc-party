@@ -1,6 +1,6 @@
 import { jobs, todayIso, wallOf } from "./data"
 
-// Made-up rate: Blocparty pays per mark printed and installed, once a month on the 1st, for last month's installs.
+// Made-up rate: Blocparty pays per mark installed, once a month on the 1st, for last month's installs.
 export const RATE = 45
 export const BANK = "RBC ····2290"
 

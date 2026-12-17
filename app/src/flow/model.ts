@@ -11,19 +11,17 @@ export const nodes: FlowNode[] = [
  {id:'renew',text:'Renew',x:4340,y:130,next:[['Renewal complete','renewed']]},
  {id:'renewed',text:'Renewed',x:4570,y:130,shape:'end',next:[]},
  {id:'term-end',text:'Term ends',x:4110,y:260,alternate:true,next:[['Pending removal','pending-remove']]},
- {id:'resubmit',text:'Resubmit mark',x:2420,y:260,next:[['Back to install calendar','calendar']]},
- {id:'print-supporter',text:'Printed',x:2910,y:260,next:[]},
+ {id:'resubmit',text:'Resubmit mark',x:2420,y:260,next:[['Back to venues','calendar']]},
  {id:'refund-email',text:'Refund email',x:1760,y:260,alternate:true,next:[['Find another bloc','find']]},
  {id:'review',text:'Review Bloc',x:1590,y:400,screen:'review',next:[['Make decision','approve']]},
  {id:'approve',text:'Approve?',x:1900,y:400,shape:'decision',screen:'review',next:[['Yes · approve','approved'],['No · decline','decline']]},
  {id:'approved',text:'Approved',x:2140,y:400,screen:'review',next:[['Update customer account','account'],['Auto-added to next install','calendar']]},
  {id:'live-venue',text:'On the wall',x:3880,y:400,screen:'venue-wall',next:[]},
  {id:'pending-remove',text:'Pending removal',x:4110,y:530,alternate:true,screen:'venue-wall',next:[['Create removal job','remove']]},
- {id:'print-venue',text:'Printed',x:2910,y:530,next:[]},
  {id:'decline',text:'Decline',x:1900,y:530,alternate:true,screen:'review',next:[['Automatic refund','refund-email']]},
- {id:'calendar',text:'Install calendar',x:2420,y:670,screen:'calendar',next:[['Download artwork','artwork']]},
+ {id:'calendar',text:'Venues',x:2420,y:670,screen:'calendar',next:[['Download artwork','artwork']]},
  {id:'artwork',text:'Download artwork',x:2670,y:670,screen:'install',next:[['Print','print']]},
- {id:'print',text:'Print',x:2910,y:670,next:[['Check print','draft-right'],['Notify venue','print-venue'],['Notify supporter','print-supporter']]},
+ {id:'print',text:'Print',x:2910,y:670,next:[['Check print','draft-right']]},
  {id:'draft-right',text:'Print right?',x:3150,y:670,shape:'decision',next:[['Yes · install','install'],['No · report','report']]},
  {id:'install',text:'Install at the wall',x:3390,y:670,next:[['Take photo','photo'],['Problem at the wall','report']]},
  {id:'photo',text:'Take photo',x:3635,y:670,next:[['Mark installed','installed']]},
@@ -36,7 +34,7 @@ export const nodes: FlowNode[] = [
 // Messages sent to someone (email or notification): drawn purple.
 // Top of each lane, then the bottom of the last. Rows are packed to fit the diamonds and the return gutter.
 export const laneEdges = [45, 315, 585, 915]
-export const notifications = new Set(['print>print-venue', 'print>print-supporter', 'print-venue', 'print-supporter', 'installed>live-venue', 'installed>live-business', 'decline>refund-email', 'refund-email', 'live-venue', 'live-business'])
+export const notifications = new Set(['installed>live-venue', 'installed>live-business', 'decline>refund-email', 'refund-email', 'live-venue', 'live-business'])
 export const getNode = (id: string) => nodes.find((node) => node.id === id)!
 export const phases = [{text:'Book',x:120},{text:'Approve',x:1240},{text:'Fabricate',x:2320},{text:'Install',x:3290},{text:'Live · end of term',x:4000}]
 // Only people get a lane: what the platform does by itself is the label on the line between their steps.
@@ -46,7 +44,7 @@ const pages: Record<string, string> = {
   checkout: '/app/?venue=rogers-centre&wall=1&spot=a4&term=6m&step=review', paid: '/app/?venue=rogers-centre&wall=1&spot=a4&term=6m&step=booked',
   'venue-wall': '/dashboard/#/walls/entrance-a',
   review: '/dashboard/#/walls/entrance-a/b5',
-  calendar: '/fabricator/#/calendar', install: '/fabricator/#/wall/north-concourse/b2',
+  calendar: '/fabricator/#/venues', install: '/fabricator/#/wall/north-concourse/b2',
   problem: '/fabricator/#/wall/north-concourse/b2/report',
 }
 export const pageFor = (node: FlowNode) => node.screen ? pages[node.screen] : undefined

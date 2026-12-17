@@ -4,18 +4,20 @@ import type { Ctx, Script } from '../walkthrough/engine'
 const booking = '/app/?venue=rogers-centre&wall=1'
 const phone = (src: string) => (c: Ctx) => c.frame('supporter', { src, device: 'phone' })
 const venue = (src: string) => (c: Ctx) => c.frame('venue', { src, device: 'desktop' })
-// Yorkville Florist printed, then open on its wall, where the install steps pick up.
-const printedYorkville = ['text*=Yorkville Florist', 'text=Mark printed']
+// Yorkville Florist open on its wall, where the install steps pick up.
 const yorkvilleOnWall = (c: Ctx) => c.frame('fabricator', { src: '/fabricator/#/wall/galleria/a2', device: 'desktop' })
-// The fabricator's section starts on Home and opens Scotiabank's install day from Needs you. Jumping
-// into a later step loads that day in the calendar straight away, then clicks on from there.
-const DEC_28 = '.home-todo a[href="#/calendar/2026-12-28"]'
+// The fabricator's section starts on Home and goes to Venues from Needs you, where Scotiabank's card
+// opens to its bricks. Jumping into a later step loads Venues straight away, then clicks on from there.
+const TO_VENUES = '.home-todo a[href="#/venues"]'
+const SCOTIABANK = 'section[aria-label="Scotiabank Arena"] .venue-when'
 const fabricator = async (c: Ctx, ...clicks: string[]) => {
-  await c.frame('fabricator', { src: '/fabricator/#/calendar/2026-12-28', device: 'desktop' })
-  await c.waitFor('text*=Yorkville Florist')
+  await c.frame('fabricator', { src: '/fabricator/#/venues', device: 'desktop' })
+  await c.waitFor('text=Scotiabank Arena')
   // A freshly loaded page plays its entrance first; clicks before it ends are lost. Real time, since
   // c.wait is skipped while jumping.
   await new Promise((done) => setTimeout(done, 700))
+  await c.click(SCOTIABANK)
+  await c.waitFor('text*=Yorkville Florist')
   for (const target of clicks) await c.click(target)
 }
 
@@ -122,14 +124,15 @@ export const supporterToVenue: Script = {
       },
     },
     {
-      title: 'Fabricator: install calendar',
+      title: 'Fabricator: venues',
       node: 'calendar',
       from: async (c) => { await venue('/dashboard/#/walls/entrance-a/b5')(c); await c.click('text=Approve') },
       run: async (c) => {
         await c.frame('fabricator', { src: '/fabricator/', device: 'desktop', enter: 'right' })
         await c.waitFor('text=Needs you')
         await c.wait(600)
-        await c.click(DEC_28)
+        await c.click(TO_VENUES)
+        await c.click(SCOTIABANK)
         await c.waitFor('text*=Yorkville Florist')
       },
     },
@@ -149,18 +152,15 @@ export const supporterToVenue: Script = {
       node: 'print',
       from: (c) => fabricator(c, 'text*=Yorkville Florist'),
       run: async (c) => {
-        await c.click('text=Mark printed')
-        await c.waitFor('text^=Printed Yorkville Florist')
+        // Printing happens off the platform: nothing to mark. Next, install it.
+        await c.move('text=Take photo')
         await c.wait(600)
-        // Printing moves the panel on to the next mark; open this one on its wall to install it.
-        await yorkvilleOnWall(c)
-        await c.waitFor('text=Take photo')
       },
     },
     {
       title: 'Problem at the wall',
       node: 'report',
-      from: (c) => fabricator(c, ...printedYorkville).then(() => yorkvilleOnWall(c)),
+      from: (c) => yorkvilleOnWall(c),
       run: async (c) => {
         await c.click('text=Report a problem')
         await c.click('text=Wrong colour for the wall')
@@ -174,7 +174,7 @@ export const supporterToVenue: Script = {
     {
       title: 'Install: take a photo',
       node: 'photo',
-      from: (c) => fabricator(c, ...printedYorkville).then(() => yorkvilleOnWall(c)),
+      from: (c) => yorkvilleOnWall(c),
       run: async (c) => {
         await c.click('text=Take photo')
         // A click can't take a real photo, so a stand-in goes straight into the camera input.
@@ -187,7 +187,7 @@ export const supporterToVenue: Script = {
       title: 'Mark installed',
       node: 'installed',
       from: async (c) => {
-        await fabricator(c, ...printedYorkville).then(() => yorkvilleOnWall(c))
+        await yorkvilleOnWall(c)
         await c.photo('input[type=file]')
       },
       run: async (c) => {

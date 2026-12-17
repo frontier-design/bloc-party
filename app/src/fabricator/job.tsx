@@ -15,7 +15,7 @@ export const openOnWall =
   (code, report, change) =>
     go(code ? `#/wall/${wallId}/${code}${report ? "/report" : ""}` : `#/wall/${wallId}`, change)
 
-// A clicked brick, beside the wall: the mark to print and install, or the one on the wall.
+// A clicked brick, beside the wall: the mark to install, or the one on the wall.
 // Elsewhere (the calendar's panel) it's given its own way to move and its own way back, so no ×.
 export function BlocDetail(props: { wall: FabWall; code: string; open?: Open }) {
   const bloc = () => blocAt(props.wall, props.code)
@@ -66,24 +66,14 @@ function JobView(props: { id: string; open: Open; closes: boolean }) {
     if (file) setPhoto(URL.createObjectURL(file))
   }
 
-  // Installed opens the next printed mark on this wall, or closes; Undo puts it back.
+  // Installed opens the next mark on this wall, or closes; Undo puts it back.
+  // Installing it settles a problem reported before; Undo brings the problem back.
   const install = () => {
-    const { id, business, code, wallId } = job()
-    const next = todoOn(wallId).find((j) => j.id !== id && j.printed)
-    props.open(next?.code ?? null, false, () => updateJob(id, { installed: todayIso(), photo: photo() ?? undefined }))
-    toaster(`Installed ${business} · ${code}`, {
-      action: { label: "Undo", onAction: () => updateJob(id, { installed: undefined, photo: undefined }) },
-    })
-  }
-
-  // Printed opens the next mark to print on this wall, or closes; Undo puts it back.
-  const print = () => {
     const { id, business, code, wallId, problem } = job()
-    const next = todoOn(wallId).find((j) => j.id !== id && !j.printed)
-    // Printing it again is what fixes a problem reported before it; Undo brings the problem back.
-    props.open(next?.code ?? null, false, () => updateJob(id, { printed: todayIso(), problem: undefined }))
-    toaster(`Printed ${business} · ${code}`, {
-      action: { label: "Undo", onAction: () => updateJob(id, { printed: undefined, problem }) },
+    const next = todoOn(wallId).find((j) => j.id !== id)
+    props.open(next?.code ?? null, false, () => updateJob(id, { installed: todayIso(), photo: photo() ?? undefined, problem: undefined }))
+    toaster(`Installed ${business} · ${code}`, {
+      action: { label: "Undo", onAction: () => updateJob(id, { installed: undefined, photo: undefined, problem }) },
     })
   }
 
@@ -128,45 +118,30 @@ function JobView(props: { id: string; open: Open; closes: boolean }) {
       {/* The camera opens straight away on a phone; on a computer it's a file picker. */}
       <input ref={camera} class="visually-hidden" type="file" accept="image/*" capture="environment" tabindex="-1" onChange={take} />
       <div class="job-bar">
+        <Show when={photo()}>
+          {(src) => (
+            <div class="photo-row">
+              <img class="thumb photo-thumb" src={src()} alt="Your photo" />
+              <span class="job-text">
+                <span class="job-name">Photo added</span>
+                <button type="button" class="link-button" onClick={() => camera?.click()}>
+                  Retake
+                </button>
+              </span>
+            </div>
+          )}
+        </Show>
         <Show
-          when={job().printed}
+          when={photo()}
           fallback={
-            <Button class="primary" onClick={print}>
-              Mark printed
+            <Button class="primary" onClick={() => camera?.click()}>
+              Take photo
             </Button>
           }
         >
-          {(on) => (
-            <>
-              <div class="photo-row">
-                <Show when={photo()} fallback={<span class="job-text"><span class="job-name">Printed {short(on())}</span><button type="button" class="link-button" onClick={() => updateJob(job().id, { printed: undefined })}>Undo</button></span>}>
-                  {(src) => (
-                    <>
-                      <img class="thumb photo-thumb" src={src()} alt="Your photo" />
-                      <span class="job-text">
-                        <span class="job-name">Photo added</span>
-                        <button type="button" class="link-button" onClick={() => camera?.click()}>
-                          Retake
-                        </button>
-                      </span>
-                    </>
-                  )}
-                </Show>
-              </div>
-              <Show
-                when={photo()}
-                fallback={
-                  <Button class="primary" onClick={() => camera?.click()}>
-                    Take photo
-                  </Button>
-                }
-              >
-                <Button class="primary" onClick={install}>
-                  Mark installed
-                </Button>
-              </Show>
-            </>
-          )}
+          <Button class="primary" onClick={install}>
+            Mark installed
+          </Button>
         </Show>
         <Button class="report-button" onClick={() => props.open(job().code, true)}>
           Report a problem

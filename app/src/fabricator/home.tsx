@@ -6,7 +6,8 @@ import { $, statements } from "./pay"
 
 const SOON_DAYS = 21
 const inDays = (iso: string) => Math.round((new Date(`${iso}T00:00`).getTime() - new Date(`${todayIso()}T00:00`).getTime()) / 86400000)
-const dayHref = (d: Delivery) => `#/calendar/${d.due}`
+// An install day opens on Venues, where its venue's card holds the files to print.
+const dayHref = (_d: Delivery) => "#/venues"
 const upcoming = () => deliveries().filter((d) => !d.installed)
 
 type Todo = { href: string; count: number | null; label: string; where: string }
@@ -19,14 +20,11 @@ const todo = (): Todo[] => {
   return [
     ...problems.map(({ j, d }) => ({ href: `#/wall/${j.wallId}/${j.code}`, count: null, label: j.problem!, where: `${j.business} · ${j.code} · ${short(d.due)}` })),
     ...soon.flatMap((d): Todo[] => {
-      const unprinted = d.jobs.filter((j) => !j.printed)
-      const toPrint = unprinted.filter((j) => !j.problem).length
+      const toInstall = d.todo.filter((j) => !j.problem).length
       const where = `${d.venue} · ${short(d.due)}`
       if (d.late) return [{ href: dayHref(d), count: d.todo.length, label: "Overdue install", where }]
-      if (toPrint) return [{ href: dayHref(d), count: toPrint, label: "To print", where }]
       // Only a problem left: its own row already says so.
-      if (unprinted.length) return []
-      return [{ href: dayHref(d), count: null, label: "Ready to install", where }]
+      return toInstall ? [{ href: dayHref(d), count: toInstall, label: "To install", where }] : []
     }),
   ]
 }
@@ -95,7 +93,7 @@ const addDays = (isoDay: string, n: number) => {
 }
 
 // A strip of days you can pan. The install days chain along it: each runs from the one before
-// (the first from today) to its own day, drawn as a box; green once all printed, orange until.
+// (the first from today) to its own day, drawn as a box.
 // Today is a line; Today brings it back into view.
 function Timeline() {
   const first = () => addDays(todayIso(), -7)
@@ -166,15 +164,13 @@ function Timeline() {
               {(d, i) => {
                 // Runs from the install before it (or today) up to its own day, which is the box.
                 const from = () => (i() === 0 ? x(todayIso()) + DAY / 2 : x(rows()[i() - 1].due) + DAY)
-                const ready = () => d.printed === d.jobs.length
                 return (
                   <li>
                     <a
                       class="gantt-run"
                       href={dayHref(d)}
-                      data-ready={ready() ? "" : undefined}
                       style={{ left: `${from()}px`, width: `${x(d.due) + DAY - from()}px` }}
-                      aria-label={`${d.venue}, installs ${short(d.due)}, ${d.printed} of ${d.jobs.length} printed`}
+                      aria-label={`${d.venue}, installs ${short(d.due)}, ${d.todo.length} to install`}
                     >
                       {/* The print cutoff: the days just before the install, after printing stops. */}
                       <span
@@ -183,7 +179,7 @@ function Timeline() {
                         style={{ left: `${Math.max(0, x(d.due) - PRINT_CUTOFF_DAYS * DAY - from())}px`, width: `${Math.min(PRINT_CUTOFF_DAYS * DAY, x(d.due) - from())}px` }}
                       />
                       <span class="gantt-name">{d.venue}</span>
-                      <span class="gantt-meta">{ready() ? "All printed" : `${d.printed}/${d.jobs.length} printed`}</span>
+                      <span class="gantt-meta">{d.todo.length} to install</span>
                       <span class="gantt-day">{Number(d.due.slice(8))}</span>
                     </a>
                   </li>

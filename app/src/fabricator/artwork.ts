@@ -1,4 +1,4 @@
-import { wallOf, type Job } from "./data"
+import { short, wallOf, type Delivery, type Job } from "./data"
 
 // A plain stand-in for a mark's artwork file, so a download gives you something real.
 export const artworkSvg = (job: Job) => {
@@ -67,4 +67,9 @@ export function save(blob: Blob, name: string) {
   a.download = name
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+// Every mark still to install on an install day, as one zip of artwork to print.
+export const downloadToPrint = (d: Delivery) => {
+  save(zip(d.todo.map((j) => ({ name: `${wallOf(j.wallId).name}/${artworkName(j)}`, text: artworkSvg(j) }))), `To print · ${d.venue} · ${short(d.due)}.zip`)
 }

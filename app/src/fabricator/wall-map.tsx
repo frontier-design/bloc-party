@@ -57,9 +57,9 @@ export function WallMap(props: { wall: FabWall; selected?: string }) {
                 <Show when={bloc().status === "installed"}>
                   <span class="brick-mark x-box" aria-hidden="true" />
                 </Show>
-                                <Show when={bloc().status === "print" || bloc().status === "printed"}>
+                                <Show when={bloc().status === "todo"}>
                   <span class="brick-note" data-late={overdue(bloc().job!) ? "" : undefined}>
-                    {overdue(bloc().job!) ? "Overdue" : bloc().status === "printed" ? "Printed" : `Installs ${short(bloc().job!.due)}`}
+                    {overdue(bloc().job!) ? "Overdue" : `Installs ${short(bloc().job!.due)}`}
                   </span>
                 </Show>
                 <span class="brick-code">{b.code}</span>
