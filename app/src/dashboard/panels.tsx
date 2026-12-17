@@ -194,9 +194,7 @@ export function WallSettings(props: { wall: Wall }) {
                 <For each={props.wall.terms}>
                   {(t) => (
                     <div class="stat">
-                      <span class="hint">
-                        {t.name} · {t.months} mo
-                      </span>
+                      <span class="hint">{t.name}</span>
                       <span class="stat-value">${t.price.toLocaleString()}</span>
                     </div>
                   )}
