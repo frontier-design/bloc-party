@@ -203,6 +203,7 @@ export function WallSettings(props: { wall: Wall }) {
             </Section>
             <Show when={props.wall.perks.length}>
               <Section>
+                <span class="hint">Perks</span>
                 <ul class="perk-list">
                   <For each={props.wall.perks}>{(perk) => <li>{perk}</li>}</For>
                 </ul>
