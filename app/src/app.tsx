@@ -14,7 +14,7 @@ import { ProcessView, type ProcessContext } from "./process-view"
 import { setSignedIn, signedIn } from "./session"
 import { ReviewStep } from "./review-step"
 import { VenuePicker } from "./venue-picker"
-import { findVenue, blocCode, blocsOf, termsOf } from "./venues"
+import { findVenue, blocCode, blocsOf, perksOf, termsOf } from "./venues"
 
 type Stage = "venue" | "bloc" | "business" | "review" | "booked" | "account"
 type Picked = { venueId: string; wallId: string }
@@ -495,7 +495,15 @@ function App() {
         />
       </Show>
       <Show when={stage() === "venue"}>
-        <LandingInfo onSignUp={() => setSheet("signup")} onFind={() => venueControls?.find()} />
+        <LandingInfo
+          onSignUp={() => setSheet("signup")}
+          onFind={() => venueControls?.find()}
+          perks={(() => {
+            const p = picked()
+            const wall = findVenue(p?.venueId)?.walls.find((w) => w.id === p?.wallId)
+            return wall ? perksOf(wall) : undefined
+          })()}
+        />
       </Show>
       <Show when={stage() === "bloc" && flow() === "primary" && booking()} keyed>
         {(b) => (

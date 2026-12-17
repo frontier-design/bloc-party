@@ -207,6 +207,9 @@ button.select-trigger:hover { background: #fff; color: #000; }
 .term-rows .field { min-width: 0; }
 .term-rows .text-input { min-width: 0; width: 100%; padding: 8px 6px; }
 .term-rows .affix-text { padding: 0 6px; }
+.perk-rows li { grid-template-columns: 1fr 24px 32px; }
+.perk-rows .hint { text-align: right; }
+.perk-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding-left: 18px; }
 .close-confirm { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
 
 /* Holds the routed page without boxing it, so page transitions can find its sections. */

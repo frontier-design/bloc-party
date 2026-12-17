@@ -47,6 +47,10 @@ The default longest term, paid up front, with one install for all three years.
 The window, ending one install day before a supporter's term ends, when only they can renew their bloc. After it closes, anyone can book that bloc for the next term; if nobody has by the cutoff, the supporter can still renew.
 _Avoid_: Priority, first refusal
 
+**Perk**:
+A short line, up to 60 characters, that the venue writes for a wall: something supporters with a bloc there get, or why the wall matters. A wall can have any number, and they show on the page a supporter lands on after scanning its wall sign.
+_Avoid_: Benefit, reward, feature
+
 **Hold**:
 The 10 minutes a bloc is kept for a supporter while they check out.
 _Avoid_: Held (for payment), reservation

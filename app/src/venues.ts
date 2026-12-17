@@ -17,6 +17,8 @@ type Wall = {
   blocsOpen: number
   /** The venue's own terms for this wall, 1 to 4 of them; the defaults otherwise. */
   terms?: Term[]
+  /** The venue's perks for this wall, each up to 60 characters; the defaults otherwise. */
+  perks?: string[]
 }
 
 type Venue = {
@@ -34,6 +36,9 @@ type Venue = {
 const [, ANNUAL, THREE_YEARS] = DEFAULT_TERMS
 const termsOf = (wall: Wall) => wall.terms ?? DEFAULT_TERMS
 
+const DEFAULT_PERKS = ["Two tickets to a home game each season", "Seen by fans walking in every game day"]
+const perksOf = (wall: Wall) => wall.perks ?? DEFAULT_PERKS
+
 const venues: Venue[] = [
   {
     id: "rogers-centre",
@@ -43,7 +48,14 @@ const venues: Venue[] = [
     installDay: 1,
     cutoffDays: 10,
     walls: [
-      { id: "1", name: "Wall 1", location: "North concourse", area: "North concourse", blocsOpen: 14 },
+      {
+        id: "1",
+        name: "Wall 1",
+        location: "North concourse",
+        area: "North concourse",
+        blocsOpen: 14,
+        perks: ["Your name on the big screen once a season", "Two tickets to a home game", "Right by the main food court"],
+      },
       { id: "2", name: "Wall 2", location: "East entrance", area: "North concourse", blocsOpen: 6 },
       { id: "3", name: "Wall 3", location: "South gate", area: "South gate", blocsOpen: 9 },
       { id: "4", name: "Wall 4", location: "Gate 9 ramp", area: "South gate", blocsOpen: 0 },
@@ -192,5 +204,5 @@ const blocsOpen = (venue: Venue) => venue.walls.reduce((sum, wall) => sum + wall
 
 const findVenue = (id: string | null | undefined) => venues.find((venue) => venue.id === id)
 
-export { CENTREPIECE, DEFAULT_TERMS, fileOf, findVenue, rankOf, blocCode, blocsOf, blocsOpen, termsOf, venues, WALL_COLS, WALL_ROWS }
+export { CENTREPIECE, DEFAULT_TERMS, fileOf, findVenue, rankOf, blocCode, blocsOf, blocsOpen, perksOf, termsOf, venues, WALL_COLS, WALL_ROWS }
 export type { Holder, Bloc, Term, Venue, Wall }

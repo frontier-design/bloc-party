@@ -31,6 +31,7 @@ export type Wall = {
   rows: number
   perRow: number
   terms: Term[]
+  perks: string[] // each up to PERK_MAX characters
   state: "draft" | "live"
   checks: { measurements: boolean; layout: boolean }
   edited: string
@@ -45,6 +46,8 @@ export const defaultTerms = (scale = 1): Term[] => [
   { id: ++termId, name: "Three years", months: 36, price: Math.round(3200 * scale) },
 ]
 export const newTermId = () => ++termId
+
+export const PERK_MAX = 60
 
 export const COLOURS: Record<string, string> = {
   Navy: "#13294B",
@@ -148,6 +151,7 @@ const SEED: Wall[] = [
     rows: 6,
     perRow: 6,
     terms: defaultTerms(),
+    perks: ["Two tickets to a Leafs practice", "Seen by every family walking in"],
     state: "live",
     checks: { measurements: true, layout: true },
     edited: "Sam Lee · Mar 2, 2026",
@@ -200,6 +204,7 @@ const SEED: Wall[] = [
     rows: 6,
     perRow: 6,
     terms: defaultTerms(),
+    perks: [],
     state: "draft",
     checks: { measurements: true, layout: false },
     edited: "Sam Lee · Dec 8, 2026",
@@ -218,6 +223,7 @@ const SEED: Wall[] = [
     rows: 4,
     perRow: 8,
     terms: defaultTerms(0.6),
+    perks: ["Your name on the rink board once a season"],
     state: "live",
     checks: { measurements: true, layout: true },
     edited: "Sam Lee · Feb 11, 2026",

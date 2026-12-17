@@ -6,7 +6,7 @@ import {
   AccordionTrigger,
 } from "@ui-sdk/solid/accordion"
 import { Button } from "@ui-sdk/solid/button"
-import { For } from "solid-js"
+import { For, Show } from "solid-js"
 import { LogoWall } from "./logo-wall"
 
 const HOW = [
@@ -32,7 +32,7 @@ const FAQ = [
 ]
 
 // The rest of the landing page, under the venue search.
-function LandingInfo(props: { onSignUp: () => void; onFind: () => void }) {
+function LandingInfo(props: { onSignUp: () => void; onFind: () => void; perks?: string[] }) {
   return (
     <>
       <div class="placeholder-img x-box hero landing-section">
@@ -46,6 +46,18 @@ function LandingInfo(props: { onSignUp: () => void; onFind: () => void }) {
           Join the party
         </Button>
       </div>
+
+      <Show when={props.perks?.length}>
+        <hr class="rule landing-section" />
+        <section class="stack gap-16 landing-section" aria-labelledby="perks-title">
+          <h2 id="perks-title" class="landing-title">
+            Perks
+          </h2>
+          <ul class="perks">
+            <For each={props.perks}>{(perk) => <li>{perk}</li>}</For>
+          </ul>
+        </section>
+      </Show>
 
       <hr class="rule landing-section" />
 

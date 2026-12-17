@@ -3,7 +3,7 @@ import { Field, FieldLabel } from "@ui-sdk/solid/field"
 import { Input } from "@ui-sdk/solid/input"
 import type { JSX } from "@solidjs/web"
 import { createSignal, For, Match, Show, Switch } from "solid-js"
-import { AFFILIATIONS, blocAt, blocCount, COLOURS, restoreBloc, setClosed, STATUS_LABEL, today, updateWall, type Wall } from "./data"
+import { AFFILIATIONS, blocAt, blocCount, COLOURS, PERK_MAX, restoreBloc, setClosed, STATUS_LABEL, today, updateWall, type Wall } from "./data"
 import { ChoiceField, Lock, Rows, Swatch, TextField, Timeline } from "./fields"
 import { createWallForm, patchOf } from "./form"
 import { foldOpen, panelIn } from "./motion"
@@ -203,6 +203,13 @@ export function WallSettings(props: { wall: Wall }) {
                 </For>
               </div>
             </Section>
+            <Show when={props.wall.perks.length}>
+              <Section>
+                <ul class="perk-list">
+                  <For each={props.wall.perks}>{(perk) => <li>{perk}</li>}</For>
+                </ul>
+              </Section>
+            </Show>
             <p class="hint">Last edited by {props.wall.edited}</p>
             <Show when={mode() === "locked"}>
               <Button
@@ -268,6 +275,25 @@ export function WallSettings(props: { wall: Wall }) {
           </ul>
           <button type="button" class="link-button" onClick={form.addTerm}>
             Add term
+          </button>
+        </Section>
+        {/* Perks: shown on this wall's page after its wall sign is scanned. */}
+        <Section>
+          <ul class="term-rows perk-rows">
+            <For each={v().perks}>
+              {(p) => (
+                <li>
+                  <TextField hideLabel label="Perk" value={p.text} placeholder="Perk" onChange={form.setPerk(p.id)} />
+                  <span class="hint">{PERK_MAX - p.text.length}</span>
+                  <Button class="icon-button" aria-label={`Remove ${p.text || "perk"}`} onClick={() => form.removePerk(p.id)}>
+                    ×
+                  </Button>
+                </li>
+              )}
+            </For>
+          </ul>
+          <button type="button" class="link-button" onClick={form.addPerk}>
+            Add perk
           </button>
         </Section>
         <div class="panel-actions">
