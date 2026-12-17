@@ -12,7 +12,6 @@ let nextId = 3
 export const [rules, setRules] = createSignal<Rule[]>([
   { id: 1, category: "Pizza", reason: "Clashes with the venue's naming partner" },
   { id: 2, category: "Sports betting", reason: "League rule" },
-  { id: 3, category: "Cannabis", reason: "" },
 ])
 
 export function Rules() {
