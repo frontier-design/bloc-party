@@ -48,14 +48,14 @@ a.brick:hover { background-color: #f2f2f2; }
 .brick[data-status="scheduled"] { border-style: dashed; }
 .brick-status { font-size: 10px; }
 .brick-name { overflow: hidden; padding-right: 16px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; }
-.brick-logo { width: 40%; height: 28%; flex: none; border: 1px solid; }
+.brick-logo-box { width: 40%; height: 28%; flex: none; border: 1px solid; }
 .brick-note { margin-top: auto; color: #555; }
 .brick-note[data-late] { color: #000; font-weight: bold; }
 .brick-code { position: absolute; right: 6px; bottom: 5px; color: #555; }
 /* Too small for words: just the code, and the installed logo crosses the whole brick, as in the legend. */
 @container (max-width: 560px) {
   .brick { display: grid; place-items: center; padding: 0; }
-  .brick-name, .brick-note, .brick-status, .brick-logo { display: none; }
+  .brick-name, .brick-note, .brick-status, .brick-logo-box { display: none; }
   .brick-code { position: static; padding: 0 2px; background: #fff; color: #000; font-weight: bold; }
   .brick[data-status="on-wall"] { background-image: linear-gradient(to top right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)), linear-gradient(to bottom right, transparent calc(50% - 0.5px), currentColor 50%, transparent calc(50% + 0.5px)); }
 }
