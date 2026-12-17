@@ -11,6 +11,7 @@ A design prototype: it works out how Bloc Party flows for supporters, venues and
 # Grilling and questions
 
 - Grilling sessions (`/grill-me`, `/grill-with-docs` and the like) dig into vocabulary (what each thing is called, used the same way across screens and the flow) and user experience (who does what, when, and what they see). Tests and clean code architecture are out of scope unless the user brings them up.
+- Copy frames a bloc as local support and pride: advertising words (ad, ad space, impressions, reach) stay out of the UI. Terms follow [GLOSSARY.md](GLOSSARY.md).
 - Small changes (copy, styling, layout, removing something): just make them.
 - Changes that alter how the system works or touch something crucial to it (a new step or state, who does what, money, a wall's or bloc's lifecycle, what a term means): grill first, asking about every unclear part before building.
 
